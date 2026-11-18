@@ -1,0 +1,57 @@
+{
+  "sesiPertama": {
+    "judul": "Apa yang terjadi di sesi pertama bersama konselor atau psikolog?",
+    "ringkasan": "Sesi pertama bukan ujian dan kamu tidak harus langsung punya cerita yang rapi. Tujuannya hanya mengenal situasi kamu dengan aman.",
+    "langkah": [
+      {
+        "tahap": "1. Persetujuan dan kerahasiaan (5 menit awal)",
+        "penjelasan": "Konselor menjelaskan aturan kerahasiaan profesional dan batasannya (misalnya bila ada ancaman keselamatan jiwa)."
+      },
+      {
+        "tahap": "2. Mendengar keluhan utama",
+        "penjelasan": "Kamu boleh membuka percakapan dengan membaca Lembar Cerita yang sudah disiapkan atau menyerahkannya langsung jika bingung mulai dari mana."
+      },
+      {
+        "tahap": "3. Pertanyaan konteks ringan",
+        "penjelasan": "Konselor menanyakan sejak kapan keluhan dirasakan, dampaknya pada tidur/kuliah/aktivitas, serta hal yang sudah pernah dicoba."
+      },
+      {
+        "tahap": "4. Menyepakati langkah lanjut",
+        "penjelasan": "Bersama-sama menentukan apakah cukup 1–2 sesi pendampingan, perlu jadwal rutin, atau rujukan lanjutan."
+      }
+    ],
+    "tipsBawa": [
+      "Bawa Lembar Cerita (PDF atau catatan di ponsel) agar tidak lupa poin penting saat gugup.",
+      "Tidak apa-apa bilang: 'Aku gugup dan bingung harus mulai dari mana.'",
+      "Kamu berhak bertanya balik tentang biaya, jadwal, atau alur sesi berikutnya."
+    ]
+  },
+  "bpjsFktp": {
+    "judul": "Panduan Alur BPJS Kesehatan ke Layanan Psikolog melalui FKTP",
+    "statusVerifikasi": "Draf alur umum — wajib diverifikasi ulang ke situs resmi BPJS Kesehatan (bpjs-kesehatan.go.id) atau Pandawa sebelum rilis (PRD Bagian 2 & F5).",
+    "ringkasan": "Layanan kesehatan jiwa ditanggung JKN/BPJS Kesehatan melalui sistem rujukan berjenjang dimulai dari Fasilitas Kesehatan Tingkat Pertama (FKTP).",
+    "syaratDokumen": [
+      "Kartu JKN/BPJS Kesehatan aktif (fisik atau kartu digital di aplikasi Mobile JKN).",
+      "KTP atau kartu identitas asli.",
+      "Lembar Cerita ringkas (opsional, membantu menyampaikan keluhan lebih cepat)."
+    ],
+    "alur": [
+      {
+        "langkah": "1. Cek FKTP terdaftar",
+        "detail": "Buka aplikasi Mobile JKN untuk melihat Puskesmas atau klinik pratama tempat kamu terdaftar. Jika sedang merantau dan butuh pindah sementara atau permanen, cek aturan perubahan FKTP di Mobile JKN."
+      },
+      {
+        "langkah": "2. Daftar kunjungan di FKTP",
+        "detail": "Ambil antrean poli umum atau poli psikologi (jika Puskesmas memiliki psikolog klinis) secara langsung atau melalui antrean online Mobile JKN."
+      },
+      {
+        "langkah": "3. Sampaikan keluhan ke dokter/psikolog FKTP",
+        "detail": "Ceritakan keluhan serta dampaknya pada aktivitas kuliah atau tidur. Jika FKTP memiliki psikolog klinis, penanganan bisa dimulai di FKTP."
+      },
+      {
+        "langkah": "4. Rujukan ke FKRTL (jika diperlukan)",
+        "detail": "Bila dokter FKTP menilai perlu penanganan spesialistik lanjutan, dokter akan menerbitkan surat rujukan ke Rumah Sakit (poli jiwa/psikologi klinis) sesuai ketentuan BPJS."
+      }
+    ]
+  }
+}

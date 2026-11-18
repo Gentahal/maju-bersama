@@ -1,0 +1,68 @@
+[
+  {
+    "id": "jeda-visual-20-20-20",
+    "judul": "Jeda Visual 20-20-20",
+    "kategori": "Pemulihan Fisik & Fokus",
+    "durasi": "1 menit",
+    "ringkasan": "Mengistirahatkan mata dan sistem saraf setelah menatap layar terlalu lama.",
+    "langkah": [
+      "Setiap 20 menit menatap layar, alihkan pandangan dari laptop atau ponsel.",
+      "Lihat objek yang berjarak sekitar 6 meter (20 kaki), seperti jendela atau dinding jauh.",
+      "Tahan pandangan dengan rileks selama 20 detik sambil melemaskan rahang dan bahu."
+    ],
+    "cocokUntuk": ["kelelahan menatap layar", "begadang mengerjakan tugas", "kepala terasa penuh"]
+  },
+  {
+    "id": "pernapasan-kotak-4-4-4",
+    "judul": "Pernapasan Kotak 4-4-4",
+    "kategori": "Menenangkan Tubuh",
+    "durasi": "2–3 menit",
+    "ringkasan": "Ritme napas teratur untuk membantu menurunkan ketegangan tubuh saat cemas atau kewalahan.",
+    "langkah": [
+      "Tarik napas pelan lewat hidung selama 4 hitungan.",
+      "Tahan napas dengan lembut selama 4 hitungan (tanpa memaksa).",
+      "Hembuskan napas perlahan lewat mulut atau hidung selama 4 hitungan.",
+      "Jeda sebentar selama 4 hitungan sebelum mengulang 4 siklus."
+    ],
+    "cocokUntuk": ["jantung berdebar", "pikiran berpacu", "sulit tenang sebelum tidur"]
+  },
+  {
+    "id": "peregangan-leher-bahu",
+    "judul": "Peregangan Leher dan Bahu",
+    "kategori": "Pelepasan Ketegangan",
+    "durasi": "2 menit",
+    "ringkasan": "Melepas tegang otot yang sering menumpuk saat duduk lama atau stres.",
+    "langkah": [
+      "Duduk tegak, turunkan kedua bahu menjauh dari telinga.",
+      "Miringkan kepala perlahan ke kanan selama 15 detik, lalu kembali ke tengah dan ulang ke kiri.",
+      "Putar bahu perlahan ke belakang 5 kali dan ke depan 5 kali sambil menghembuskan napas."
+    ],
+    "cocokUntuk": ["tegang di leher dan pundak", "duduk terlalu lama", "lelah fisik karena tugas"]
+  },
+  {
+    "id": "pomodoro-25-5",
+    "judul": "Ritme Kerja Pomodoro 25/5",
+    "kategori": "Mengurai Tugas",
+    "durasi": "30 menit (1 siklus)",
+    "ringkasan": "Memecah tugas yang terasa terlalu besar menjadi sesi singkat yang lebih ringan dimulai.",
+    "langkah": [
+      "Pilih satu bagian terkecil dari tugas yang ingin disentuh terlebih dahulu.",
+      "Pasang pengatur waktu 25 menit hanya untuk bagian kecil itu, tanpa menuntut selesai semua.",
+      "Setelah 25 menit, berhenti wajib 5 menit: minum air, berdiri, atau menjauh sebentar dari meja."
+    ],
+    "cocokUntuk": ["tugas menumpuk", "prokrastinasi karena kewalahan", "susah mulai mengerjakan"]
+  },
+  {
+    "id": "tiga-prioritas-hari-ini",
+    "judul": "Menulis Tiga Prioritas Hari Ini",
+    "kategori": "Merapikan Pikiran",
+    "durasi": "3–5 menit",
+    "ringkasan": "Mengeluarkan daftar beban pikiran ke kertas agar tidak semuanya terasa mendesak bersamaan.",
+    "langkah": [
+      "Tuliskan semua hal yang sedang membebani pikiran secara acak di kertas atau catatan.",
+      "Pilih maksimal 3 hal yang paling masuk akal untuk dikerjakan hari ini saja.",
+      "Sisanya pindahkan ke daftar 'besok atau nanti' agar kepala punya ruang bernapas."
+    ],
+    "cocokUntuk": ["pikiran berantakan", "terlalu banyak tuntutan bersamaan", "bingung mulai dari mana"]
+  }
+]
