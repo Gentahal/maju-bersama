@@ -64,7 +64,7 @@ const INITIAL_ASSISTANT_GREETING: ChatMessage = {
   id: "greeting-1",
   role: "assistant",
   content:
-    "Hai. Aku AI pendengar di Jembatan Curhat — bukan konselor atau dokter, dan kamu bisa berhenti kapan saja. Tidak apa-apa kalau belum tahu mulai dari mana. Hal apa yang paling membuatmu kepikiran belakangan ini?",
+    "Halo. Ini AI pendengar, bukan konselor. Kamu bisa berhenti kapan saja. Apa yang sedang terjadi akhir-akhir ini?",
 };
 
 export const useSessionStore = create<SessionState>()((set) => ({

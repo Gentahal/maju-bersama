@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import guidesData from "@/data/guides.json";
+import { useIsHydrated, useQueryParam } from "@/lib/hooks/client-only";
 import {
   filterServices,
   formatWhatsAppUrl,
@@ -15,42 +15,90 @@ import {
 } from "@/lib/services/directory";
 
 const JENIS_LABEL: Record<string, string> = {
-  konselor_kampus: "Konselor Kampus",
+  konselor_kampus: "Konselor kampus",
   puskesmas: "Puskesmas (FKTP)",
-  psikolog: "Psikolog Klinis",
-  layanan_krisis: "Layanan Krisis",
+  psikolog: "Psikolog klinis",
+  layanan_krisis: "Layanan krisis",
 };
 
 const BIAYA_LABEL: Record<string, string> = {
   gratis: "Gratis",
-  bpjs: "BPJS Kesehatan",
+  bpjs: "BPJS",
   berbayar: "Berbayar",
 };
 
 const MODE_LABEL: Record<string, string> = {
   daring: "Daring",
-  luring: "Tatap Muka (Luring)",
-  keduanya: "Daring & Tatap Muka",
+  luring: "Tatap muka",
+  keduanya: "Daring dan tatap muka",
 };
 
+const KEBUTUHAN_OPTIONS: Array<{ value: ServiceNeed | "semua"; label: string }> = [
+  { value: "semua", label: "Semua" },
+  { value: "ingin_didengar", label: "Didengar" },
+  { value: "ingin_konsultasi", label: "Konsultasi" },
+  { value: "butuh_segera", label: "Segera" },
+];
+
+const BIAYA_OPTIONS: Array<{ value: ServiceCost | "semua"; label: string }> = [
+  { value: "semua", label: "Semua" },
+  { value: "gratis", label: "Gratis" },
+  { value: "bpjs", label: "BPJS" },
+  { value: "berbayar", label: "Berbayar" },
+];
+
+const MODE_OPTIONS: Array<{
+  value: Exclude<ServiceMode, "keduanya"> | "semua";
+  label: string;
+}> = [
+  { value: "semua", label: "Semua" },
+  { value: "daring", label: "Daring" },
+  { value: "luring", label: "Luring" },
+];
+
+function CheckIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m5 13 4 4L19 7" />
+    </svg>
+  );
+}
+
 export function ServiceDirectory() {
-  const searchParams = useSearchParams();
-  const initialNeedParam = searchParams.get("kebutuhan");
+  // Filter awal bisa datang dari tautan (?kebutuhan=...). Dibaca lewat
+  // useSyncExternalStore supaya halaman tetap statis (DESIGN 13).
+  const needParam = useQueryParam("kebutuhan");
   const initialNeed: ServiceNeed | "semua" =
-    initialNeedParam === "ingin_didengar" ||
-    initialNeedParam === "ingin_konsultasi" ||
-    initialNeedParam === "butuh_segera"
-      ? initialNeedParam
+    needParam === "ingin_didengar" ||
+    needParam === "ingin_konsultasi" ||
+    needParam === "butuh_segera"
+      ? needParam
       : "semua";
 
-  const [kebutuhan, setKebutuhan] = useState<ServiceNeed | "semua">(
-    initialNeed,
-  );
+  const [overrideNeed, setOverrideNeed] = useState<
+    ServiceNeed | "semua" | null
+  >(null);
+  const kebutuhan = overrideNeed ?? initialNeed;
+  const setKebutuhan = (value: ServiceNeed | "semua") => setOverrideNeed(value);
+
   const [biaya, setBiaya] = useState<ServiceCost | "semua">("semua");
   const [mode, setMode] = useState<Exclude<ServiceMode, "keduanya"> | "semua">(
     "semua",
   );
   const [reportedId, setReportedId] = useState<string | null>(null);
+  // Jam dibaca hanya di klien supaya prerender tidak memakai waktu build.
+  const hydrated = useIsHydrated();
+  const today = useMemo(() => (hydrated ? new Date() : null), [hydrated]);
 
   const meta = getDirectoryMeta();
   const allServices = useMemo(() => getAllServices(), []);
@@ -60,283 +108,318 @@ export function ServiceDirectory() {
   );
 
   return (
-    <div className="space-y-8">
-      <section className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-6 sm:p-8">
-        <span className="inline-block rounded-full border border-sky-300/35 bg-sky-950/70 px-3 py-1 text-xs font-semibold text-sky-200">
-          Direktori Netral · Tanpa Iklan &amp; Tanpa Urutan Berbayar
-        </span>
-        <h1
-          id="konten-utama"
-          tabIndex={-1}
-          className="mt-3 text-3xl font-bold text-slate-50"
-        >
-          Peta Layanan &amp; Panduan Langkah Pertama
+    <div className="stack-8 mx-auto w-full max-w-[1040px]">
+      <section>
+        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
+          Layanan yang bisa dihubungi
         </h1>
-        <p className="mt-2 max-w-[65ch] text-base text-slate-200">
-          Pilih layanan dukungan sesuai kebutuhan, keterjangkauan biaya, dan
-          mode pertemuan. Wilayah awal: <strong>{meta.wilayah_awal}</strong>.
+        <p
+          className="t-body prose-measure mt-3"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Urutan tidak bisa dibeli dan tidak memakai iklan. Wilayah awal:{" "}
+          {meta.wilayah_awal}.
         </p>
-        <p className="mt-2 rounded-xl border border-amber-300/30 bg-amber-950/30 p-3 text-xs text-amber-100">
-          {meta.catatan_penting}
-        </p>
+        <p className="t-meta mt-2 prose-measure">{meta.catatan_penting}</p>
+      </section>
 
-        {/* Filter Controls */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div>
-            <label
-              htmlFor="filter-kebutuhan"
-              className="block text-sm font-semibold text-slate-100"
-            >
-              Kebutuhan saat ini
-            </label>
-            <select
-              id="filter-kebutuhan"
-              value={kebutuhan}
-              onChange={(e) =>
-                setKebutuhan(e.target.value as ServiceNeed | "semua")
-              }
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-600 bg-[#07131f] px-3 py-2 text-sm text-slate-100"
-            >
-              <option value="semua">Semua kebutuhan</option>
-              <option value="ingin_didengar">Ingin didengar</option>
-              <option value="ingin_konsultasi">Ingin konsultasi</option>
-              <option value="butuh_segera">Butuh segera / krisis</option>
-            </select>
+      <section aria-labelledby="filter-heading" className="stack-4">
+        <h2 id="filter-heading" className="visually-hidden">
+          Filter layanan
+        </h2>
+
+        <div>
+          <p className="field-label" id="label-kebutuhan">
+            Kebutuhan
+          </p>
+          <div
+            role="group"
+            aria-labelledby="label-kebutuhan"
+            className="flex flex-wrap gap-2"
+          >
+            {KEBUTUHAN_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={kebutuhan === opt.value}
+                onClick={() => setKebutuhan(opt.value)}
+                className="chip-filter"
+              >
+                {kebutuhan === opt.value && <CheckIcon />}
+                {opt.label}
+              </button>
+            ))}
           </div>
+        </div>
 
-          <div>
-            <label
-              htmlFor="filter-biaya"
-              className="block text-sm font-semibold text-slate-100"
-            >
-              Biaya
-            </label>
-            <select
-              id="filter-biaya"
-              value={biaya}
-              onChange={(e) =>
-                setBiaya(e.target.value as ServiceCost | "semua")
-              }
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-600 bg-[#07131f] px-3 py-2 text-sm text-slate-100"
-            >
-              <option value="semua">Semua biaya</option>
-              <option value="gratis">Gratis</option>
-              <option value="bpjs">BPJS Kesehatan</option>
-              <option value="berbayar">Berbayar</option>
-            </select>
+        <div>
+          <p className="field-label" id="label-biaya">
+            Biaya
+          </p>
+          <div
+            role="group"
+            aria-labelledby="label-biaya"
+            className="flex flex-wrap gap-2"
+          >
+            {BIAYA_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={biaya === opt.value}
+                onClick={() => setBiaya(opt.value)}
+                className="chip-filter"
+              >
+                {biaya === opt.value && <CheckIcon />}
+                {opt.label}
+              </button>
+            ))}
           </div>
+        </div>
 
-          <div>
-            <label
-              htmlFor="filter-mode"
-              className="block text-sm font-semibold text-slate-100"
-            >
-              Mode layanan
-            </label>
-            <select
-              id="filter-mode"
-              value={mode}
-              onChange={(e) =>
-                setMode(
-                  e.target.value as Exclude<ServiceMode, "keduanya"> | "semua",
-                )
-              }
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-600 bg-[#07131f] px-3 py-2 text-sm text-slate-100"
-            >
-              <option value="semua">Daring &amp; Tatap muka</option>
-              <option value="daring">Daring saja</option>
-              <option value="luring">Tatap muka (Luring)</option>
-            </select>
+        <div>
+          <p className="field-label" id="label-mode">
+            Cara bertemu
+          </p>
+          <div
+            role="group"
+            aria-labelledby="label-mode"
+            className="flex flex-wrap gap-2"
+          >
+            {MODE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={mode === opt.value}
+                onClick={() => setMode(opt.value)}
+                className="chip-filter"
+              >
+                {mode === opt.value && <CheckIcon />}
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Service Cards */}
-      <section aria-label="Daftar layanan" className="space-y-4">
-        <div className="flex items-center justify-between text-sm text-slate-300">
-          <p>
-            Menampilkan <strong>{filteredServices.length}</strong> dari{" "}
-            {allServices.length} entri direktori
-          </p>
-        </div>
+      <section aria-label="Daftar layanan" className="stack-4">
+        <p className="t-meta tnum">
+          Menampilkan {filteredServices.length} dari {allServices.length} entri
+        </p>
 
         {filteredServices.length === 0 ? (
-          <div className="rounded-2xl border border-slate-700 bg-slate-900/70 p-6 text-center text-slate-200">
-            Tidak ada layanan yang cocok dengan kombinasi filter tersebut. Coba
-            ubah salah satu filter di atas.
+          <div className="status-note">
+            <p className="t-body">
+              Belum ada layanan yang cocok dengan filter ini. Coba lepas filter
+              biaya.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setKebutuhan("semua");
+                setBiaya("semua");
+                setMode("semua");
+              }}
+              className="btn btn-secondary btn-sm mt-3"
+            >
+              Lepas semua filter
+            </button>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <ul
+            className="grid gap-4 lg:grid-cols-2"
+            style={{ listStyle: "none", padding: 0, margin: 0 }}
+          >
             {filteredServices.map((item) => {
-              const stale = isVerificationStale(item.tanggal_verifikasi);
+              const stale = today
+                ? isVerificationStale(item.tanggal_verifikasi, today)
+                : false;
               const waUrl = formatWhatsAppUrl(item.whatsapp);
 
               return (
-                <article
-                  key={item.id}
-                  className="glass-card flex flex-col justify-between rounded-2xl border border-sky-200/20 bg-[#0d1e30]/85 p-5"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-full border border-sky-300/35 bg-sky-950/70 px-2.5 py-0.5 font-semibold text-sky-200">
-                        {JENIS_LABEL[item.jenis] ?? item.jenis}
-                      </span>
-                      <span className="rounded-full border border-emerald-300/35 bg-emerald-950/50 px-2.5 py-0.5 font-semibold text-emerald-200">
-                        {BIAYA_LABEL[item.biaya] ?? item.biaya}
-                      </span>
-                      <span className="rounded-full border border-slate-600 bg-slate-800/80 px-2.5 py-0.5 text-slate-200">
-                        {MODE_LABEL[item.mode] ?? item.mode}
-                      </span>
-                      {stale && (
-                        <span className="rounded-full border border-amber-400/50 bg-amber-950/60 px-2.5 py-0.5 font-semibold text-amber-200">
-                          Perlu dicek ulang (&gt;90 hari)
-                        </span>
-                      )}
-                      {item.status_verifikasi === "perlu_verifikasi_manual" && (
-                        <span className="rounded-full border border-rose-400/45 bg-rose-950/50 px-2.5 py-0.5 font-semibold text-rose-200">
-                          Slot perlu verifikasi manual tim
-                        </span>
-                      )}
-                    </div>
+                <li key={item.id} className="glass card">
+                  <h3 className="t-h3">{item.nama}</h3>
+                  <p className="t-meta mt-0.5">
+                    {JENIS_LABEL[item.jenis] ?? item.jenis}
+                  </p>
 
-                    <h2 className="mt-3 text-lg font-bold text-slate-50">
-                      {item.nama}
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-300">{item.alamat}</p>
-                    <p className="mt-2 text-sm text-slate-200">{item.catatan}</p>
-
-                    <dl className="mt-3 space-y-1 text-xs text-slate-300">
-                      <div>
-                        <dt className="inline font-semibold text-slate-200">
-                          Jam layanan:{" "}
-                        </dt>
-                        <dd className="inline">{item.jam}</dd>
-                      </div>
-                      <div>
-                        <dt className="inline font-semibold text-slate-200">
-                          Sumber:{" "}
-                        </dt>
-                        <dd className="inline">{item.sumber}</dd>
-                      </div>
-                      <div>
-                        <dt className="inline font-semibold text-slate-200">
-                          Tanggal verifikasi:{" "}
-                        </dt>
-                        <dd className="inline">{item.tanggal_verifikasi}</dd>
-                      </div>
-                    </dl>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <span className="chip">
+                      {BIAYA_LABEL[item.biaya] ?? item.biaya}
+                    </span>
+                    <span className="chip">
+                      {MODE_LABEL[item.mode] ?? item.mode}
+                    </span>
+                    {stale && (
+                      <span
+                        className="chip"
+                        style={{
+                          borderColor: "var(--warning)",
+                          color: "var(--warning)",
+                        }}
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 8v5" />
+                          <path d="M12 16.5v.01" />
+                          <circle cx="12" cy="12" r="9" />
+                        </svg>
+                        Perlu dicek ulang
+                      </span>
+                    )}
+                    {item.status_verifikasi === "perlu_verifikasi_manual" && (
+                      <span className="chip">Menunggu verifikasi tim</span>
+                    )}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/70 pt-3">
-                    <div className="flex flex-wrap gap-2">
-                      {item.kontak && (
-                        <a
-                          href={`tel:${item.kontak.replace(/[^0-9+]/g, "")}`}
-                          className="inline-flex min-h-[44px] items-center rounded-xl bg-[#f59e0b] px-3.5 py-2 text-xs font-bold text-[#07131f] hover:bg-[#fbbf24]"
-                        >
-                          Kontak: {item.kontak}
-                        </a>
-                      )}
-                      {waUrl && (
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[44px] items-center rounded-xl border border-emerald-400/40 bg-emerald-950/50 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-900/60"
-                        >
-                          WhatsApp
-                        </a>
-                      )}
-                      {item.url && (
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-300/40 px-3.5 py-2 text-xs font-semibold text-sky-200 hover:bg-slate-800"
-                        >
-                          Situs Resmi
-                        </a>
-                      )}
+                  <dl className="mt-3 space-y-1">
+                    <div>
+                      <dt className="visually-hidden">Lokasi</dt>
+                      <dd className="t-body" style={{ color: "var(--text-secondary)" }}>
+                        {item.alamat}
+                      </dd>
                     </div>
+                    <div>
+                      <dt className="visually-hidden">Jam layanan</dt>
+                      <dd className="t-body" style={{ color: "var(--text-secondary)" }}>
+                        {item.jam}
+                      </dd>
+                    </div>
+                  </dl>
 
+                  <p
+                    className="t-body mt-2"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {item.catatan}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {waUrl && (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary btn-sm"
+                      >
+                        WhatsApp
+                      </a>
+                    )}
+                    {item.kontak && (
+                      <a
+                        href={`tel:${item.kontak.replace(/[^0-9+]/g, "")}`}
+                        className="btn btn-secondary btn-sm"
+                      >
+                        Telepon
+                      </a>
+                    )}
+                    {item.url && (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary btn-sm"
+                      >
+                        Situs resmi
+                      </a>
+                    )}
+                  </div>
+
+                  <div
+                    className="mt-3 flex flex-wrap items-center justify-between gap-2"
+                    style={{ borderTop: "1px solid var(--line)", paddingTop: "0.75rem" }}
+                  >
+                    <p className="t-meta">
+                      Terakhir dicek {item.tanggal_verifikasi}
+                      <span className="block">Sumber: {item.sumber}</span>
+                    </p>
                     <button
                       type="button"
                       onClick={() => setReportedId(item.id)}
-                      className="inline-flex min-h-[44px] items-center rounded-xl px-2.5 text-xs font-medium text-slate-300 underline decoration-slate-500 underline-offset-4 hover:text-amber-200"
+                      className="btn-text text-[0.875rem]"
                     >
-                      Laporkan data yang keliru
+                      Laporkan data keliru
                     </button>
                   </div>
 
                   {reportedId === item.id && (
-                    <p
-                      role="status"
-                      className="mt-2 rounded-lg border border-sky-300/30 bg-sky-950/60 px-3 py-2 text-xs text-sky-100"
-                    >
-                      Laporan dicatat lokal untuk tinjauan tim pengelola data
-                      direktori (ID entri: <code>{item.id}</code>).
+                    <p role="status" className="t-meta mt-2">
+                      Catatan diterima di perangkat ini untuk ditinjau tim
+                      pengelola data.
                     </p>
                   )}
-                </article>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </section>
 
-      {/* Guides: First Session & BPJS FKTP */}
-      <section
-        aria-labelledby="panduan-heading"
-        className="grid gap-6 md:grid-cols-2"
-      >
-        <article className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-6">
-          <h2 id="panduan-heading" className="text-xl font-bold text-slate-50">
-            {guidesData.sesiPertama.judul}
-          </h2>
-          <p className="mt-2 text-sm text-slate-200">
+      <section aria-labelledby="panduan-heading" className="stack-6">
+        <h2 id="panduan-heading" className="t-h2">
+          Panduan singkat
+        </h2>
+
+        <article className="glass panel">
+          <h3 className="t-h3">{guidesData.sesiPertama.judul}</h3>
+          <p
+            className="t-body mt-2 prose-measure"
+            style={{ color: "var(--text-secondary)" }}
+          >
             {guidesData.sesiPertama.ringkasan}
           </p>
-          <ol className="mt-4 space-y-3 text-sm text-slate-200">
+          <ol className="mt-4 space-y-3">
             {guidesData.sesiPertama.langkah.map((step) => (
-              <li
-                key={step.tahap}
-                className="rounded-xl border border-slate-700/70 bg-slate-900/60 p-3"
-              >
-                <p className="font-semibold text-sky-200">{step.tahap}</p>
-                <p className="mt-1 text-slate-300">{step.penjelasan}</p>
+              <li key={step.tahap}>
+                <p className="t-label">{step.tahap}</p>
+                <p
+                  className="t-body mt-0.5"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {step.penjelasan}
+                </p>
               </li>
             ))}
           </ol>
         </article>
 
-        <article className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-6">
-          <h2 className="text-xl font-bold text-slate-50">
-            {guidesData.bpjsFktp.judul}
-          </h2>
-          <p className="mt-1 text-xs text-amber-200">
-            {guidesData.bpjsFktp.statusVerifikasi}
-          </p>
-          <p className="mt-2 text-sm text-slate-200">
+        <article className="glass panel">
+          <h3 className="t-h3">{guidesData.bpjsFktp.judul}</h3>
+          <p className="t-meta mt-1">{guidesData.bpjsFktp.statusVerifikasi}</p>
+          <p
+            className="t-body mt-2 prose-measure"
+            style={{ color: "var(--text-secondary)" }}
+          >
             {guidesData.bpjsFktp.ringkasan}
           </p>
 
-          <h3 className="mt-4 text-sm font-bold text-slate-100">
-            Dokumen yang perlu disiapkan:
-          </h3>
-          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-200">
+          <h4 className="t-label mt-4">Dokumen yang perlu disiapkan</h4>
+          <ul
+            className="t-body mt-1.5 space-y-1 pl-5"
+            style={{ color: "var(--text-secondary)" }}
+          >
             {guidesData.bpjsFktp.syaratDokumen.map((doc) => (
               <li key={doc}>{doc}</li>
             ))}
           </ul>
 
-          <ol className="mt-4 space-y-2.5 text-sm text-slate-200">
+          <ol className="mt-4 space-y-3">
             {guidesData.bpjsFktp.alur.map((step) => (
-              <li
-                key={step.langkah}
-                className="rounded-xl border border-slate-700/70 bg-slate-900/60 p-3"
-              >
-                <p className="font-semibold text-emerald-200">{step.langkah}</p>
-                <p className="mt-1 text-slate-300">{step.detail}</p>
+              <li key={step.langkah}>
+                <p className="t-label">{step.langkah}</p>
+                <p
+                  className="t-body mt-0.5"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {step.detail}
+                </p>
               </li>
             ))}
           </ol>

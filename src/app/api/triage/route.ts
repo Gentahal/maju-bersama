@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
       {
         errorCode: "RATE_LIMITED",
         message:
-          "Batas permintaan sementara tercapai. Kamu tetap dapat melanjutkan ke Review Cerita atau membuka Peta Layanan.",
+          "Kamu sudah mengirim cukup banyak pesan untuk sesi ini. Kamu bisa menyiapkan ceritamu sekarang, atau membuka daftar layanan.",
       },
       { status: 429 },
     );
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
             encodeNdjsonLine({
               type: "error",
               message:
-                "Koneksi ke layanan AI terputus. Kamu bisa mencoba lagi atau langsung membuka Peta Layanan.",
+                "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.",
             }),
           );
         } finally {
@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
         errorCode:
           error instanceof AiServiceError ? error.code : "UPSTREAM_ERROR",
         message:
-          "Layanan percakapan AI belum tersedia saat ini. Kamu tetap bisa membuka Peta Layanan, Bantuan Sekarang, atau menyusun Lembar Cerita secara manual.",
+          "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.",
       },
       { status },
     );

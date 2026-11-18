@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { GuidedChat } from "@/components/chat/guided-chat";
 
 export const metadata: Metadata = {
-  title: "Percakapan Terpandu",
+  title: "Cerita",
   description:
-    "Ruang bercerita terpandu dengan indikator kedalaman, pengaman krisis deterministik, dan lembar cerita PDF.",
+    "Ruang bercerita terpandu dengan tali selam, pengaman krisis, dan lembar cerita.",
 };
 
 export default function CeritaPage() {
-  return <GuidedChat />;
+  return (
+    <div className="mx-auto w-full max-w-[680px]">
+      <GuidedChat />
+    </div>
+  );
 }

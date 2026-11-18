@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
         story: buildPartialManualFallback(messages),
         fallback: true,
         message:
-          "Ekstraksi otomatis tidak tersedia saat ini. Formulir sudah diisi sebagian dari ceritamu agar bisa langsung dilengkapi.",
+          "Ringkasan belum bisa dibuat otomatis. Isi lembar ini sendiri, beberapa bagian sudah kami isi.",
       },
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
@@ -17,7 +17,6 @@ export function GuidedChat() {
   const hasConsented = useSessionStore((s) => s.hasConsented);
   const stage = useSessionStore((s) => s.stage);
   const messages = useSessionStore((s) => s.messages);
-  const depthStep = useSessionStore((s) => s.depthStep);
   const sessionToken = useSessionStore((s) => s.sessionToken);
   const triageResult = useSessionStore((s) => s.triageResult);
 
@@ -30,6 +29,7 @@ export function GuidedChat() {
   const setTriageResult = useSessionStore((s) => s.setTriageResult);
   const setStorySheet = useSessionStore((s) => s.setStorySheet);
   const clearAllData = useSessionStore((s) => s.clearAllData);
+  const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
 
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -37,40 +37,48 @@ export function GuidedChat() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastFailedInput, setLastFailedInput] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   const userTurnCount = messages.filter((m) => m.role === "user").length;
   const reachedTurnLimit = userTurnCount >= MAX_USER_TURNS;
 
+  // textarea tumbuh otomatis sampai 5 baris (DESIGN 9.3)
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const line = 24;
+    el.style.height = `${Math.min(el.scrollHeight, line * 5 + 24)}px`;
+  }, [input]);
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages]);
+
   if (!hasConsented) {
     return (
-      <section className="glass-card rounded-3xl border border-amber-300/30 bg-[#0d1e30]/90 p-6 sm:p-8">
-        <h1
-          id="konten-utama"
-          tabIndex={-1}
-          className="text-2xl font-bold text-slate-50"
-        >
-          Persetujuan diperlukan sebelum memulai cerita
+      <div className="stack-6">
+        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
+          Persetujuan dulu, sebelum cerita
         </h1>
-        <p className="mt-2 max-w-[65ch] text-base text-slate-200">
-          Untuk menjaga keamanan dan transparansi penggunaan AI serta batas usia
-          18+, silakan baca ringkasan singkat dan centang persetujuan terlebih
-          dahulu di halaman Beranda.
+        <p
+          className="t-body prose-measure"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Supaya jelas apa yang terjadi dengan tulisanmu, baca ringkasannya dan
+          centang dua hal di beranda.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] items-center rounded-xl bg-[#f59e0b] px-5 py-2.5 text-sm font-bold text-[#07131f] hover:bg-[#fbbf24]"
-          >
-            Ke Beranda &amp; Persetujuan
+        <div className="flex flex-wrap gap-3">
+          <Link href="/" className="btn btn-primary">
+            Buka beranda
           </Link>
-          <Link
-            href="/layanan"
-            className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-300/40 px-5 py-2.5 text-sm font-semibold text-sky-200 hover:bg-slate-800"
-          >
-            Langsung Buka Peta Layanan
+          <Link href="/layanan" className="btn btn-secondary">
+            Lihat layanan
           </Link>
         </div>
-      </section>
+      </div>
     );
   }
 
@@ -81,7 +89,7 @@ export function GuidedChat() {
     setErrorMessage(null);
     setLastFailedInput(null);
 
-    // Client-side immediate deterministic safety check (PRD 7.1)
+    // Pemeriksaan keselamatan deterministik di klien (PRD 7.1)
     const clientCrisisCheck = detectCrisisSignals(trimmed);
     if (clientCrisisCheck.signal === "explicit") {
       if (!reuseLastUser) {
@@ -118,31 +126,24 @@ export function GuidedChat() {
       const response = await fetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: updatedHistory,
-          sessionToken,
-        }),
+        body: JSON.stringify({ messages: updatedHistory, sessionToken }),
       });
 
       if (!response.ok || !response.body) {
         let fallbackMsg =
-          "Layanan percakapan AI sedang tidak tersedia. Kamu tetap bisa melanjutkan manual atau melihat Peta Layanan.";
+          "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.";
         try {
           const errJson = (await response.json()) as { message?: string };
           if (errJson.message) fallbackMsg = errJson.message;
         } catch {
-          // keep default message
+          // biarkan pesan bawaan
         }
         setErrorMessage(fallbackMsg);
         setLastFailedInput(trimmed);
         return;
       }
 
-      addMessage({
-        id: `ai-${Date.now()}`,
-        role: "assistant",
-        content: "",
-      });
+      addMessage({ id: `ai-${Date.now()}`, role: "assistant", content: "" });
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -184,14 +185,14 @@ export function GuidedChat() {
           if (event.type === "error") {
             setErrorMessage(
               event.message ??
-                "Koneksi terputus saat menerima respons. Kamu bisa mencoba lagi.",
+                "Koneksi terputus saat menerima balasan. Kamu bisa mencoba lagi.",
             );
           }
         }
       }
     } catch {
       setErrorMessage(
-        "Koneksi gagal terhubung. Kamu bisa mencoba lagi atau langsung menyusun Lembar Cerita manual.",
+        "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.",
       );
       setLastFailedInput(trimmed);
     } finally {
@@ -211,7 +212,6 @@ export function GuidedChat() {
       });
 
       if (!classifyRes.ok) {
-        // Graceful fallback to manual StoryReview so user is never trapped
         setStage("review_cerita");
         return;
       }
@@ -236,9 +236,7 @@ export function GuidedChat() {
     }
   };
 
-  const extractAndOpenReview = async (
-    resultOverride?: typeof triageResult,
-  ) => {
+  const extractAndOpenReview = async (resultOverride?: typeof triageResult) => {
     setIsAnalyzing(true);
     try {
       const extractRes = await fetch("/api/extract", {
@@ -264,36 +262,43 @@ export function GuidedChat() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Page Title & Permanent AI Disclosure Badge (PRD F2) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/40 bg-sky-950/80 px-3 py-1 text-xs font-bold text-sky-200">
-            Ini AI, bukan konselor
-          </span>
-          <h1
-            id="konten-utama"
-            tabIndex={-1}
-            className="mt-2 text-2xl font-bold text-slate-50 sm:text-3xl"
-          >
-            Percakapan Terpandu
-          </h1>
-        </div>
-
-        {stage === "chat" && (
+  if (stage === "krisis") {
+    return (
+      <div className="stack-6 mx-auto max-w-[560px] text-center">
+        <h1 id="konten-utama" tabIndex={-1} className="t-h1">
+          Kamu tidak harus melewati ini sendirian.
+        </h1>
+        <p className="t-body-lg" style={{ color: "var(--text-secondary)" }}>
+          Ada orang terlatih yang bisa diajak bicara sekarang. Hubungi Healing119
+          atau orang terdekat. Jika kamu dalam bahaya langsung, hubungi layanan
+          gawat darurat setempat.
+        </p>
+        <div className="flex flex-col items-stretch gap-3 sm:items-center">
+          <a href="tel:119" className="btn btn-help">
+            Telepon Healing119 (119 ekstensi 8)
+          </a>
           <button
             type="button"
-            disabled={isStreaming || isAnalyzing}
-            onClick={handleFinishSession}
-            className="inline-flex min-h-[44px] items-center rounded-xl border border-amber-300/45 bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-400/25 disabled:opacity-50"
+            onClick={() => setHelpOpen(true)}
+            className="btn btn-secondary"
           >
-            {isAnalyzing ? "Menyiapkan ringkasan..." : "Akhiri sesi"}
+            Lihat semua kontak bantuan
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => setStage("chat")}
+            className="btn-text mx-auto"
+          >
+            Kembali ke percakapan
+          </button>
+        </div>
       </div>
+    );
+  }
 
-      <DepthIndicator depthStep={depthStep} />
+  return (
+    <div className="stack-6">
+      {stage === "chat" && <DepthIndicator />}
 
       <CrisisBanner />
 
@@ -307,67 +312,56 @@ export function GuidedChat() {
 
       {stage === "review_cerita" && <StoryReview />}
 
-      {stage === "krisis" && (
-        <section className="rounded-3xl border border-rose-300/45 bg-rose-950/35 p-6 text-slate-100">
-          <h2 className="text-xl font-bold text-rose-100">
-            Utamakan keselamatanmu terlebih dahulu
-          </h2>
-          <p className="mt-2 max-w-[65ch] text-base text-slate-200">
-            Kami mendeteksi ungkapan yang perlu perhatian segera. Silakan
-            hubungi <strong>119 ekstensi 8 (Healing119.id)</strong> atau
-            layanan darurat di panel <strong>Butuh bantuan sekarang?</strong>.
-            Bila kamu sudah merasa cukup aman untuk menyiapkan catatan atau
-            mencari layanan tatap muka, tombol di bawah tetap tersedia.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => extractAndOpenReview()}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-300/40 bg-slate-900/80 px-4 py-2 text-sm font-semibold text-sky-200 hover:bg-slate-800"
-            >
-              Lanjut ke Lembar Cerita (PDF)
-            </button>
-            <Link
-              href="/layanan?kebutuhan=butuh_segera"
-              className="inline-flex min-h-[44px] items-center rounded-xl bg-[#f59e0b] px-4 py-2 text-sm font-bold text-[#07131f] hover:bg-[#fbbf24]"
-            >
-              Buka Peta Layanan
-            </Link>
-          </div>
-        </section>
-      )}
-
       {stage === "chat" && (
         <section
-          aria-label="Ruang percakapan terpandu"
-          className="glass-card flex flex-col gap-4 rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-4 sm:p-6"
+          aria-labelledby="percakapan-title"
+          className="flex flex-col gap-4"
         >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 id="percakapan-title" tabIndex={-1} className="t-h2">
+                Percakapan
+              </h1>
+              <span className="chip chip-ai mt-2 md:hidden">
+                Ini AI, bukan konselor
+              </span>
+            </div>
+          </div>
+
           <div
+            ref={logRef}
             role="log"
             aria-live="polite"
-            className="flex max-h-[55dvh] flex-col gap-3 overflow-y-auto pr-1"
+            aria-busy={isStreaming}
+            className="flex max-h-[58dvh] flex-col gap-4 overflow-y-auto pr-1"
           >
             {messages.map((msg, idx) => {
               const isUser = msg.role === "user";
+              const isLast = idx === messages.length - 1;
+              const emptyStreaming =
+                !isUser && !msg.content && isStreaming && isLast;
+
               return (
                 <div
                   key={msg.id ?? `msg-${idx}`}
                   className={`flex ${isUser ? "justify-end" : "justify-start"}`}
                 >
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-base sm:max-w-[75%] ${
-                      isUser
-                        ? "bg-amber-400/18 text-slate-50 border border-amber-300/35"
-                        : "bg-slate-900/85 text-slate-100 border border-sky-200/20"
-                    }`}
-                  >
-                    <p className="mb-1 text-xs font-semibold text-slate-300">
-                      {isUser ? "Kamu" : "Pendengar AI"}
-                    </p>
-                    <p className="whitespace-pre-wrap">
-                      {msg.content || (isStreaming ? "Sedang mengetik..." : "")}
-                    </p>
-                  </div>
+                  {emptyStreaming ? (
+                    <div className="bubble bubble-ai">
+                      <span className="typing" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span className="visually-hidden">AI sedang menulis</span>
+                    </div>
+                  ) : (
+                    <div
+                      className={`bubble ${isUser ? "bubble-user" : "bubble-ai"}`}
+                    >
+                      {msg.content}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -376,15 +370,18 @@ export function GuidedChat() {
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-2xl border border-amber-300/40 bg-amber-950/35 p-4 text-sm text-amber-100"
+              className="status-note"
+              style={{ borderColor: "rgba(255,180,168,0.5)" }}
             >
-              <p>{errorMessage}</p>
-              <div className="mt-3 flex flex-wrap gap-2.5">
+              <p className="t-body" style={{ color: "var(--danger)" }}>
+                {errorMessage}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
                 {lastFailedInput && (
                   <button
                     type="button"
                     onClick={() => sendMessage(lastFailedInput, true)}
-                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#f59e0b] px-4 py-2 text-xs font-bold text-[#07131f] hover:bg-[#fbbf24]"
+                    className="btn btn-secondary btn-sm"
                   >
                     Coba lagi
                   </button>
@@ -392,15 +389,12 @@ export function GuidedChat() {
                 <button
                   type="button"
                   onClick={() => setStage("review_cerita")}
-                  className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-300/40 bg-slate-900/80 px-4 py-2 text-xs font-semibold text-sky-200 hover:bg-slate-800"
+                  className="btn btn-secondary btn-sm"
                 >
-                  Isi Lembar Cerita Manual
+                  Isi lembar sendiri
                 </button>
-                <Link
-                  href="/layanan"
-                  className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-500 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                >
-                  Buka Peta Layanan
+                <Link href="/layanan" className="btn btn-secondary btn-sm">
+                  Lihat layanan
                 </Link>
               </div>
             </div>
@@ -411,18 +405,19 @@ export function GuidedChat() {
               e.preventDefault();
               void sendMessage(input);
             }}
-            className="space-y-3 border-t border-slate-700/80 pt-4"
+            className="stack-4"
+            style={{ borderTop: "1px solid var(--line)", paddingTop: "1rem" }}
           >
-            <div className="flex items-center justify-between text-xs text-slate-300">
-              <label htmlFor="chat-input" className="font-medium">
-                Ceritakan secukupnya (tanpa nama asli atau NIM)
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <label htmlFor="chat-input" className="field-label mb-0">
+                Apa yang sedang kamu rasakan
               </label>
-              <span>
-                Pesan: {userTurnCount} / {MAX_USER_TURNS}
+              <span className="t-meta tnum">
+                Pesan {userTurnCount} dari sekitar {MAX_USER_TURNS}
               </span>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex items-end gap-3">
               <textarea
                 ref={inputRef}
                 id="chat-input"
@@ -436,25 +431,54 @@ export function GuidedChat() {
                     void sendMessage(input);
                   }
                 }}
+                aria-describedby="chat-hint"
                 placeholder={
                   reachedTurnLimit
-                    ? "Batas pesan sesi tercapai — tekan 'Akhiri sesi' untuk melihat langkah berikutnya."
-                    : "Tulis apa yang sedang kamu rasakan..."
+                    ? "Batas pesan sesi tercapai."
+                    : "Tulis di sini, secukupnya."
                 }
-                className="min-h-[52px] flex-1 rounded-2xl border border-slate-600 bg-[#07131f] px-4 py-3 text-base text-slate-100 placeholder:text-slate-400 disabled:opacity-60"
+                className="field flex-1"
               />
-
               <button
                 type="submit"
                 disabled={
                   !input.trim() || isStreaming || isAnalyzing || reachedTurnLimit
                 }
-                className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-2xl bg-[#f59e0b] px-6 py-3 text-sm font-bold text-[#07131f] hover:bg-[#fbbf24] disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+                aria-label="Kirim pesan"
+                className="btn btn-primary shrink-0"
+                style={{ width: 48, padding: 0 }}
               >
-                {isStreaming ? "Mengirim..." : "Kirim"}
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 12h14" />
+                  <path d="M12 5.5 18.5 12 12 18.5" />
+                </svg>
               </button>
             </div>
+
+            <p id="chat-hint" className="t-meta">
+              Enter untuk mengirim, Shift+Enter untuk baris baru. Jangan tulis
+              nama asli atau NIM.
+            </p>
           </form>
+
+          <button
+            type="button"
+            disabled={isStreaming || isAnalyzing}
+            onClick={handleFinishSession}
+            className="btn-text self-start"
+          >
+            {isAnalyzing ? "Menyiapkan ringkasan..." : "Akhiri sesi"}
+          </button>
         </section>
       )}
     </div>

@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import { ConsentGate } from "@/components/onboarding/consent-gate";
+import { AmbientBubbles } from "@/components/layout/ambient-bubbles";
 
 export const metadata: Metadata = {
-  title: "Beranda & Persetujuan",
+  title: "Beranda",
   description:
-    "Mulai cerita tanpa akun di Jembatan Curhat — pendengar AI nonklinis yang membantu merapikan cerita untuk konselor.",
+    "Ruang tenang untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, tanpa akun.",
 };
 
 export default function HomePage() {
   const apiTier = process.env.GEMINI_API_TIER === "paid" ? "paid" : "free";
 
-  return <ConsentGate apiTier={apiTier} />;
+  return (
+    <div className="mx-auto w-full max-w-[720px]">
+      <AmbientBubbles />
+      <ConsentGate apiTier={apiTier} />
+    </div>
+  );
 }

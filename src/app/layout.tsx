@@ -1,23 +1,26 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppFooter } from "@/components/layout/app-footer";
-import { EmergencyDock } from "@/components/safety/emergency-dock";
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta",
-  display: "swap",
-});
+import { DepthSync } from "@/components/layout/depth-sync";
+import { HelpSheet } from "@/components/safety/help-sheet";
 
 export const metadata: Metadata = {
   title: {
-    default: "Jembatan Curhat — Jembatan dari Curhat ke Konselor",
-    template: "%s | Jembatan Curhat",
+    default: "Jembatan Curhat",
+    template: "%s · Jembatan Curhat",
   },
   description:
-    "Web app pendengar nonklinis berbahasa Indonesia yang membantu mahasiswa merapikan cerita dan menemukan layanan dukungan profesional.",
+    "Ruang tenang untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, tanpa akun.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#164C69",
+  colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -26,26 +29,25 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="id"
-      className={`${plusJakarta.variable} h-full antialiased`}
-    >
+    <html lang="id" data-depth="0" className="h-full">
       <body className="flex min-h-full flex-col">
         <a
           href="#konten-utama"
-          className="visually-hidden fixed top-3 left-3 z-50 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-[#07131f] shadow-lg"
+          className="visually-hidden fixed top-3 left-3 z-50 rounded-[10px] px-4 py-3 text-[0.9375rem] font-semibold"
+          style={{ background: "var(--amber)", color: "var(--ink)" }}
         >
-          Lewati ke konten utama
+          Lewati ke isi
         </a>
 
+        <DepthSync />
         <AppHeader />
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 pb-24 sm:px-6">
+        <main className="relative z-[1] mx-auto w-full max-w-[1040px] flex-1 px-4 py-8 sm:px-6 sm:py-10">
           {children}
         </main>
 
         <AppFooter />
-        <EmergencyDock />
+        <HelpSheet />
       </body>
     </html>
   );

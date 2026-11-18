@@ -3,10 +3,24 @@ import type {
   StorySheet,
 } from "@/lib/schemas/story";
 
+/**
+ * DESIGN 14 — Lembar Cerita memakai tema kertas (5.3), bukan tema gelap,
+ * karena ini satu-satunya keluaran yang dibawa pengguna keluar aplikasi.
+ * Suara orang pertama, karena dibaca konselor.
+ */
+
+const PAPER = {
+  text: [11, 34, 54] as const,
+  muted: [74, 101, 119] as const,
+  accent: [22, 76, 105] as const,
+  rule: [205, 218, 226] as const,
+};
+
 interface SheetSection {
   key: keyof StorySheet;
   label: string;
   value: string;
+  quote?: boolean;
 }
 
 function buildPrintableSections(
@@ -15,42 +29,43 @@ function buildPrintableSections(
 ): SheetSection[] {
   const raw: SheetSection[] = [
     {
-      key: "kalimat_pembuka",
-      label: "Kalimat Pembuka Siap Pakai",
-      value: story.kalimat_pembuka.trim(),
-    },
-    {
       key: "perasaan",
-      label: "Apa yang Dirasakan",
+      label: "Yang saya rasakan",
       value: story.perasaan.trim(),
+      quote: true,
     },
     {
       key: "durasi",
-      label: "Sejak Kapan Dirasakan",
+      label: "Sejak kapan",
       value: story.durasi.trim(),
     },
     {
       key: "pemicu",
-      label: "Pemicu atau Situasi Terkait",
+      label: "Pemicu yang saya sadari",
       value: story.pemicu.trim(),
     },
     {
       key: "tingkat_gangguan",
-      label: "Seberapa Mengganggu Aktivitas (Penilaian Diri)",
+      label: "Seberapa mengganggu aktivitas saya",
       value:
         story.tingkat_gangguan !== null
-          ? `${story.tingkat_gangguan} dari 5`
+          ? `${"●".repeat(story.tingkat_gangguan)}${"○".repeat(5 - story.tingkat_gangguan)}  ${story.tingkat_gangguan} dari 5, dinilai sendiri`
           : "",
     },
     {
       key: "yang_sudah_dicoba",
-      label: "Hal yang Sudah Dicoba",
+      label: "Yang sudah saya coba",
       value: story.yang_sudah_dicoba.trim(),
     },
     {
       key: "pertanyaan",
-      label: "Pertanyaan untuk Konselor / Psikolog",
+      label: "Pertanyaan yang ingin saya ajukan",
       value: story.pertanyaan.trim(),
+    },
+    {
+      key: "kalimat_pembuka",
+      label: "Kalimat pembuka",
+      value: story.kalimat_pembuka.trim(),
     },
   ];
 
@@ -58,8 +73,8 @@ function buildPrintableSections(
 }
 
 /**
- * Generates and downloads an A4 PDF strictly on the client side using dynamic import
- * so jsPDF is excluded from initial page bundles (PRD F4 & Section 9.1).
+ * Membuat dan mengunduh PDF A4 sepenuhnya di sisi klien, dengan import
+ * dinamis supaya jsPDF tidak ikut bundel awal (DESIGN 13).
  */
 export async function downloadStorySheetPdf(
   story: StorySheet,
@@ -67,100 +82,109 @@ export async function downloadStorySheetPdf(
 ): Promise<void> {
   const { jsPDF } = await import("jspdf");
 
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 20;
   const contentWidth = pageWidth - margin * 2;
-  let y = 22;
+  const footerY = pageHeight - 14;
+
+  let y = 24;
+
+  const drawFooter = () => {
+    doc.setDrawColor(...PAPER.rule);
+    doc.setLineWidth(0.2);
+    doc.line(margin, footerY - 5, pageWidth - margin, footerY - 5);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(...PAPER.muted);
+    doc.text(
+      "Dibuat oleh pengguna dengan bantuan alat bantu. Bukan hasil diagnosis.",
+      margin,
+      footerY,
+    );
+  };
 
   const ensureSpace = (neededMm: number) => {
-    if (y + neededMm > pageHeight - 24) {
+    if (y + neededMm > footerY - 10) {
+      drawFooter();
       doc.addPage();
-      y = 22;
+      y = 24;
     }
   };
 
-  // Header
+  // Judul dokumen
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(17);
-  doc.setTextColor(15, 23, 42);
-  doc.text("Lembar Persiapan Cerita Konseling", margin, y);
-  y += 7;
+  doc.setFontSize(20);
+  doc.setTextColor(...PAPER.accent);
+  doc.text("Lembar Cerita", margin, y);
+  y += 8;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    "Disiapkan untuk membantu memulai percakapan dengan konselor atau psikolog",
-    margin,
-    y,
-  );
-  y += 5;
-
+  doc.setFontSize(9.5);
+  doc.setTextColor(...PAPER.muted);
   const dateLabel = new Intl.DateTimeFormat("id-ID", {
     dateStyle: "long",
   }).format(new Date());
-  doc.text(`Tanggal penyusunan: ${dateLabel}`, margin, y);
-  y += 6;
+  doc.text(dateLabel, margin, y);
+  y += 4;
 
-  doc.setDrawColor(203, 213, 225);
+  doc.setDrawColor(...PAPER.rule);
+  doc.setLineWidth(0.3);
   doc.line(margin, y, pageWidth - margin, y);
-  y += 9;
+  y += 10;
 
   const sections = buildPrintableSections(story, selection);
 
   if (sections.length === 0) {
     doc.setFont("helvetica", "italic");
     doc.setFontSize(11);
-    doc.setTextColor(71, 85, 105);
-    doc.text(
-      "Belum ada bagian cerita yang dipilih untuk dicetak.",
-      margin,
-      y,
-    );
+    doc.setTextColor(...PAPER.muted);
+    doc.text("Belum ada bagian yang dipilih untuk dicetak.", margin, y);
   } else {
     for (const section of sections) {
-      ensureSpace(22);
+      ensureSpace(24);
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.setTextColor(12, 74, 110);
+      doc.setFontSize(13);
+      doc.setTextColor(...PAPER.accent);
       doc.text(section.label, margin, y);
-      y += 5.5;
+      y += 6;
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10.5);
-      doc.setTextColor(15, 23, 42);
+      const textX = section.quote ? margin + 4 : margin;
 
-      const lines = doc.splitTextToSize(section.value, contentWidth) as string[];
-      for (const line of lines) {
-        ensureSpace(7);
-        doc.text(line, margin, y);
-        y += 5.5;
+      if (section.quote) {
+        const lines = doc.splitTextToSize(
+          section.value,
+          contentWidth - 4,
+        ) as string[];
+        const blockHeight = lines.length * 5.4 + 3;
+        doc.setDrawColor(...PAPER.accent);
+        doc.setLineWidth(0.6);
+        doc.line(margin, y - 4, margin, y - 4 + blockHeight);
       }
 
-      y += 5;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(11);
+      doc.setTextColor(...PAPER.text);
+
+      const lines = doc.splitTextToSize(
+        section.value,
+        section.quote ? contentWidth - 8 : contentWidth,
+      ) as string[];
+
+      for (const line of lines) {
+        ensureSpace(8);
+        doc.text(line, textX, y);
+        y += 5.4;
+      }
+
+      y += 6;
     }
   }
 
-  // Non-clinical footer disclaimer on last page (PRD F4)
-  const footerY = pageHeight - 14;
-  doc.setDrawColor(226, 232, 240);
-  doc.line(margin, footerY - 5, pageWidth - margin, footerY - 5);
-  doc.setFont("helvetica", "italic");
-  doc.setFontSize(8.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    "Catatan: Dokumen ini dibuat oleh pengguna dengan alat bantu Jembatan Curhat, bukan hasil diagnosis atau penilaian klinis.",
-    margin,
-    footerY,
-  );
+  drawFooter();
 
-  doc.save("lembar-cerita-jembatan-curhat.pdf");
+  doc.save("lembar-cerita.pdf");
 }

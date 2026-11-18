@@ -3,118 +3,130 @@ import { PrivacyResetCard } from "@/components/privacy/privacy-reset-card";
 import crisisKeywords from "@/data/crisis-keywords.json";
 
 export const metadata: Metadata = {
-  title: "Tentang, Batasan & Privasi",
+  title: "Tentang dan batasan",
   description:
-    "Penjelasan transparan cara kerja, batasan nonklinis, aliran data AI, dan kontrol privasi di Jembatan Curhat.",
+    "Cara kerja, batasan nonklinis, aliran data, dan kendali privasi di Jembatan Curhat.",
 };
+
+const SECTIONS = [
+  {
+    title: "Yang dilakukan",
+    body: "Mendengarkan lewat beberapa pertanyaan terpandu, menyarankan paling banyak tiga langkah mandiri dari pustaka terkurasi, merapikan ceritamu menjadi satu lembar PDF di perangkatmu, dan menampilkan daftar layanan yang netral.",
+  },
+  {
+    title: "Yang tidak dilakukan",
+    body: "Tidak mendiagnosis, tidak memakai label klinis sebagai penilaian tentangmu, tidak menyarankan obat atau dosis, dan tidak menggantikan psikolog maupun layanan krisis.",
+  },
+];
 
 export default function TentangPage() {
   return (
-    <div className="space-y-6">
-      <section className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/90 p-6 sm:p-8">
-        <span className="inline-block rounded-full border border-sky-300/35 bg-sky-950/70 px-3 py-1 text-xs font-semibold text-sky-200">
-          Transparansi &amp; Tata Kelola Keselamatan
-        </span>
-        <h1
-          id="konten-utama"
-          tabIndex={-1}
-          className="mt-3 text-3xl font-bold text-slate-50"
-        >
-          Tentang Jembatan Curhat &amp; Batasan Penggunaan
+    <div className="stack-8 mx-auto w-full max-w-[720px]">
+      <section>
+        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
+          Tentang Jembatan Curhat
         </h1>
-        <p className="mt-3 max-w-[65ch] text-base text-slate-200">
-          Jembatan Curhat adalah aplikasi web nonklinis untuk membantu mahasiswa
-          usia 18+ menamai perasaan, merapikan cerita sebelum bertemu konselor,
-          dan menelusuri direktori layanan yang netral.
+        <p
+          className="t-body-lg prose-measure mt-3"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Alat bantu nonklinis untuk menamai perasaan, merapikan cerita sebelum
+          bertemu konselor, dan menelusuri layanan yang netral.
         </p>
       </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-6">
-          <h2 className="text-xl font-bold text-slate-50">
-            Apa yang Dilakukan &amp; Tidak Dilakukan
-          </h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200">
-            <li>
-              <strong>Dilakukan:</strong> mendengarkan dengan 3–5 pertanyaan
-              terstruktur, menyarankan maksimal 3 langkah mandiri ringan dari
-              pustaka terkurasi, merapikan Lembar Cerita menjadi PDF di sisi
-              klien, dan menampilkan direktori layanan netral.
-            </li>
-            <li>
-              <strong>Tidak dilakukan:</strong> memberikan diagnosis klinis,
-              menyebut label gangguan sebagai penilaian terhadap pengguna,
-              menyarankan obat/dosis, atau menggantikan psikolog dan layanan
-              krisis.
-            </li>
-          </ul>
-        </section>
+      <section aria-labelledby="batas-heading" className="stack-4">
+        <h2 id="batas-heading" className="t-h2">
+          Batas yang perlu kamu tahu
+        </h2>
+        <dl className="stack-4">
+          {SECTIONS.map((section) => (
+            <div key={section.title} className="glass card">
+              <dt className="t-label">{section.title}</dt>
+              <dd
+                className="t-body prose-measure mt-1"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {section.body}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-        <section className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-6">
-          <h2 className="text-xl font-bold text-slate-50">
-            Bagian yang Dibantu AI vs Aturan Deterministik
-          </h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200">
-            <li>
-              <strong>Deteksi krisis (deterministik):</strong> dijalankan di
-              klien dan server menggunakan daftar kata kunci berversi (
-              <code>{crisisKeywords.version}</code>) sebelum maupun sesudah
-              respons AI.
-            </li>
-            <li>
-              <strong>Klasifikasi dukungan (aturan + AI):</strong> level dasar
-              ditentukan aturan eksplisit (skala gangguan &amp; durasi). AI hanya
-              merangkum dan boleh menaikkan level, tidak pernah menurunkan.
-            </li>
-            <li>
-              <strong>Percakapan &amp; ekstraksi cerita (AI):</strong> memakai
-              Google Gemini seri Flash via API Route server dengan validasi
-              ketat skema Zod.
-            </li>
-          </ul>
-        </section>
+      <section aria-labelledby="ai-heading" className="stack-4">
+        <h2 id="ai-heading" className="t-h2">
+          Bagian mana yang dibantu AI
+        </h2>
+        <dl className="stack-4">
+          <div className="glass card">
+            <dt className="t-label">Deteksi sinyal bahaya</dt>
+            <dd
+              className="t-body mt-1 prose-measure"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Dijalankan dengan daftar kata kunci berversi (
+              <code>{crisisKeywords.version}</code>) di perangkat dan di server,
+              sebelum maupun sesudah balasan AI.
+            </dd>
+          </div>
+          <div className="glass card">
+            <dt className="t-label">Penentuan level dukungan</dt>
+            <dd
+              className="t-body mt-1 prose-measure"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Level dasar ditentukan aturan eksplisit. AI hanya merangkum dan
+              boleh menaikkan level, tidak pernah menurunkannya.
+            </dd>
+          </div>
+          <div className="glass card">
+            <dt className="t-label">Percakapan dan ringkasan cerita</dt>
+            <dd
+              className="t-body mt-1 prose-measure"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Memakai layanan AI pihak ketiga lewat server, dengan validasi
+              ketat pada keluarannya.
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-        <section className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-6">
-          <h2 className="text-xl font-bold text-slate-50">
-            Ke Mana Data Pergi
-          </h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200">
-            <li>
-              <strong>Tanpa akun &amp; tanpa database:</strong> tidak ada data
-              login, email, nama, atau pelacak iklan.
-            </li>
-            <li>
-              <strong>Log server:</strong> API route tidak menulis log isi
-              percakapan pengguna.
-            </li>
-            <li>
-              <strong>Pemrosesan pihak ketiga:</strong> teks percakapan dikirim
-              ke Google Gemini API semata untuk memproses balasan dan ringkasan.
-              Pembuatan PDF berlangsung 100% di browser pengguna tanpa unggah ke
-              server.
-            </li>
-          </ul>
-        </section>
+      <section aria-labelledby="data-heading" className="stack-4">
+        <h2 id="data-heading" className="t-h2">
+          Ke mana datamu pergi
+        </h2>
+        <ul className="stack-4" style={{ listStyle: "none", padding: 0 }}>
+          <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
+            Tanpa akun dan tanpa database. Tidak ada email, nama, atau pelacak
+            iklan.
+          </li>
+          <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
+            Server tidak menulis isi percakapan ke log.
+          </li>
+          <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
+            Teks percakapan dikirim ke layanan AI pihak ketiga hanya untuk
+            membuat balasan dan ringkasan. PDF dibuat sepenuhnya di browser.
+          </li>
+        </ul>
+      </section>
 
-        <section className="glass-card rounded-3xl border border-sky-200/20 bg-[#0d1e30]/85 p-6">
-          <h2 className="text-xl font-bold text-slate-50">
-            Tinjauan Psikolog &amp; Batasan Usia
-          </h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200">
-            <li>
-              <strong>Usia 18+:</strong> selaras dengan perlindungan data
-              kesehatan menurut UU PDP, fitur chat dibatasi untuk mahasiswa/usia
-              18 tahun ke atas.
-            </li>
-            <li>
-              <strong>Status tinjauan daftar krisis:</strong>{" "}
-              {crisisKeywords.reviewedBy
-                ? `Ditinjau oleh ${crisisKeywords.reviewedBy} (${crisisKeywords.reviewedAt})`
-                : "Draf awal — wajib ditinjau psikolog/konselor kampus sebelum rilis publik."}
-            </li>
-          </ul>
-        </section>
-      </div>
+      <section aria-labelledby="usia-heading" className="stack-4">
+        <h2 id="usia-heading" className="t-h2">
+          Usia dan tinjauan
+        </h2>
+        <p
+          className="t-body prose-measure"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Percakapan dibatasi untuk usia 18 tahun ke atas. Daftar kata kunci
+          krisis:{" "}
+          {crisisKeywords.reviewedBy
+            ? `ditinjau oleh ${crisisKeywords.reviewedBy} (${crisisKeywords.reviewedAt}).`
+            : "masih draf awal dan wajib ditinjau psikolog atau konselor kampus sebelum rilis."}
+        </p>
+      </section>
 
       <PrivacyResetCard />
     </div>

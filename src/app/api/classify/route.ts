@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
         errorCode:
           error instanceof AiServiceError ? error.code : "CLASSIFY_FAILED",
         message:
-          "Penilaian ringkas AI gagal diproses. Kamu tetap dapat menyusun Lembar Cerita manual atau melihat Peta Layanan.",
+          "Ringkasan belum bisa dibuat otomatis. Kamu bisa mengisi lembarnya sendiri.",
       },
       { status },
     );
