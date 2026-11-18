@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
-import type { ChatMessage } from "@/lib/schemas/chat";
+import type { ChatMessage, SessionChatMessage } from "@/lib/schemas/chat";
+import { useVoiceRecorder } from "@/lib/audio/use-voice-recorder";
+import { toApiChatMessages } from "@/lib/audio/voice-note";
 import { TriageResultSchema } from "@/lib/schemas/triage";
 import {
   DEFAULT_STORY_SHEET,
@@ -15,6 +17,12 @@ import { DepthIndicator } from "./depth-indicator";
 import { SelfCarePanel } from "./self-care-panel";
 import { ProfessionalResultPanel } from "./professional-result-panel";
 import { StoryReview } from "./story-review";
+import {
+  VoiceBubbleContent,
+  VoiceDraftPreview,
+  VoiceRecordButton,
+  VoiceRecordingBanner,
+} from "./voice-note-ui";
 import { CrisisBanner } from "../safety/crisis-banner";
 
 const MAX_USER_TURNS = 12;
@@ -59,6 +67,7 @@ export function GuidedChat() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [transcriptRequiredError, setTranscriptRequiredError] = useState(false);
   const [lastFailedInput, setLastFailedInput] = useState<string | null>(null);
   const [viewportLogHeight, setViewportLogHeight] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -67,10 +76,31 @@ export function GuidedChat() {
   const lastCompositionEndRef = useRef<number | null>(null);
   const prevStageRef = useRef(stage);
 
+  const handleTranscriptReady = useCallback(() => {
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+  }, []);
+
+  const voice = useVoiceRecorder({
+    input,
+    onInputChange: (next) => {
+      setInput(next);
+      if (next.trim()) {
+        setTranscriptRequiredError(false);
+      }
+    },
+    onTranscriptReady: handleTranscriptReady,
+  });
+
   const userTurnCount = messages.filter((m) => m.role === "user").length;
   const reachedTurnLimit = userTurnCount >= MAX_USER_TURNS;
   const canSend =
-    Boolean(input.trim()) && !isStreaming && !isAnalyzing && !reachedTurnLimit;
+    Boolean(input.trim()) &&
+    !voice.isRecording &&
+    !isStreaming &&
+    !isAnalyzing &&
+    !reachedTurnLimit;
 
   // textarea tumbuh otomatis sampai 5 baris (DESIGN 9.3)
   useEffect(() => {
@@ -146,20 +176,27 @@ export function GuidedChat() {
 
   const sendMessage = async (textToSend: string, reuseLastUser = false) => {
     const trimmed = textToSend.trim();
-    if (!trimmed || isStreaming || isAnalyzing || reachedTurnLimit) return;
+    if (!trimmed || voice.isRecording || isStreaming || isAnalyzing || reachedTurnLimit) {
+      return;
+    }
 
     setErrorMessage(null);
+    setTranscriptRequiredError(false);
     setLastFailedInput(null);
+
+    const attachedVoiceNote = reuseLastUser ? null : voice.detachDraftForSend();
+    const newUserMessage: SessionChatMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      content: trimmed,
+      ...(attachedVoiceNote ? { voiceNote: attachedVoiceNote } : {}),
+    };
 
     // Pemeriksaan keselamatan deterministik di klien (PRD 7.1)
     const clientCrisisCheck = detectCrisisSignals(trimmed);
     if (clientCrisisCheck.signal === "explicit") {
       if (!reuseLastUser) {
-        addMessage({
-          id: `user-${Date.now()}`,
-          role: "user",
-          content: trimmed,
-        });
+        addMessage(newUserMessage);
       }
       setInput("");
       setCrisisSignal("explicit");
@@ -172,13 +209,10 @@ export function GuidedChat() {
 
     const updatedHistory = reuseLastUser
       ? messages
-      : [
-          ...messages,
-          { id: `user-${Date.now()}`, role: "user" as const, content: trimmed },
-        ];
+      : [...messages, newUserMessage];
 
     if (!reuseLastUser) {
-      addMessage(updatedHistory[updatedHistory.length - 1]);
+      addMessage(newUserMessage);
       setInput("");
     }
 
@@ -188,7 +222,10 @@ export function GuidedChat() {
       const response = await fetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updatedHistory, sessionToken }),
+        body: JSON.stringify({
+          messages: toApiChatMessages(updatedHistory),
+          sessionToken,
+        }),
       });
 
       if (!response.ok || !response.body) {
@@ -270,7 +307,10 @@ export function GuidedChat() {
       const extractRes = await fetch("/api/extract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages, sessionToken }),
+        body: JSON.stringify({
+          messages: toApiChatMessages(messages),
+          sessionToken,
+        }),
       });
 
       if (extractRes.ok) {
@@ -302,6 +342,9 @@ export function GuidedChat() {
 
   const handleFinishSession = async () => {
     if (isStreaming || isAnalyzing) return;
+    if (voice.isRecording) {
+      voice.cancelRecording();
+    }
 
     if (userTurnCount === 0) {
       setManualFallbackNotice(false);
@@ -317,7 +360,10 @@ export function GuidedChat() {
       const classifyRes = await fetch("/api/classify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages, sessionToken }),
+        body: JSON.stringify({
+          messages: toApiChatMessages(messages),
+          sessionToken,
+        }),
       });
 
       if (!classifyRes.ok) {
@@ -469,7 +515,14 @@ export function GuidedChat() {
                     <div
                       className={`bubble ${isUser ? "bubble-user" : "bubble-ai"}`}
                     >
-                      {msg.content}
+                      {isUser && msg.voiceNote ? (
+                        <VoiceBubbleContent
+                          voiceNote={msg.voiceNote}
+                          content={msg.content}
+                        />
+                      ) : (
+                        msg.content
+                      )}
                     </div>
                   )}
                 </div>
@@ -518,6 +571,18 @@ export function GuidedChat() {
             ref={formRef}
             onSubmit={(e) => {
               e.preventDefault();
+              if (
+                voice.draft &&
+                !input.trim() &&
+                !voice.isRecording &&
+                !isStreaming &&
+                !isAnalyzing &&
+                !reachedTurnLimit
+              ) {
+                setTranscriptRequiredError(true);
+                inputRef.current?.focus();
+                return;
+              }
               if (!canSend) return;
               void sendMessage(input);
             }}
@@ -533,17 +598,73 @@ export function GuidedChat() {
               </span>
             </div>
 
-            <div className="flex items-end gap-3">
+            {voice.isRecording && (
+              <VoiceRecordingBanner
+                elapsedSec={voice.elapsedSec}
+                levels={voice.levels}
+                onStop={voice.stopRecording}
+                onCancel={voice.cancelRecording}
+              />
+            )}
+
+            {!voice.isRecording && voice.draft && (
+              <VoiceDraftPreview
+                draft={voice.draft}
+                hasTranscript={Boolean(input.trim())}
+                speechSupported={voice.speechSupported}
+                onRemove={() => {
+                  voice.clearDraft(true);
+                  setTranscriptRequiredError(false);
+                }}
+              />
+            )}
+
+            {voice.voiceError && (
+              <div
+                role="alert"
+                className="status-note"
+                style={{ borderColor: "rgba(255,180,168,0.5)" }}
+              >
+                <p className="t-body" style={{ color: "var(--danger)" }}>
+                  {voice.voiceError}
+                </p>
+              </div>
+            )}
+
+            <p role="status" className="visually-hidden">
+              {voice.statusMessage ?? ""}
+            </p>
+
+            {transcriptRequiredError && (
+              <p
+                id="chat-transcript-error"
+                role="alert"
+                className="t-meta"
+                style={{ color: "var(--danger)" }}
+              >
+                Ketik ringkas isi rekaman suaramu di kotak di bawah supaya bisa
+                diproses AI.
+              </p>
+            )}
+
+            <div className="flex items-end gap-2 sm:gap-3">
               <textarea
                 ref={inputRef}
                 id="chat-input"
                 rows={2}
                 value={input}
+                readOnly={voice.isRecording}
                 disabled={isStreaming || isAnalyzing || reachedTurnLimit}
+                aria-invalid={transcriptRequiredError || undefined}
                 onCompositionEnd={(e) => {
                   lastCompositionEndRef.current = e.timeStamp;
                 }}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  if (e.target.value.trim()) {
+                    setTranscriptRequiredError(false);
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -558,18 +679,39 @@ export function GuidedChat() {
                     formRef.current?.requestSubmit();
                   }
                 }}
-                aria-describedby="chat-hint"
+                aria-describedby={
+                  transcriptRequiredError
+                    ? "chat-transcript-error chat-hint"
+                    : "chat-hint"
+                }
                 placeholder={
                   reachedTurnLimit
                     ? "Batas pesan sesi tercapai."
-                    : "Tulis di sini, secukupnya."
+                    : voice.isRecording
+                      ? "Sedang mendengarkan suaramu..."
+                      : "Tulis di sini atau rekam pesan suara."
                 }
-                className="field flex-1"
+                className="field min-w-0 flex-1"
+              />
+              <VoiceRecordButton
+                isRecording={voice.isRecording}
+                disabled={
+                  !voice.isRecording &&
+                  (isStreaming || isAnalyzing || reachedTurnLimit)
+                }
+                onToggle={() => {
+                  if (voice.isRecording) {
+                    voice.stopRecording();
+                  } else {
+                    void voice.startRecording();
+                  }
+                }}
               />
               <button
                 type="submit"
                 aria-disabled={!canSend}
                 aria-label="Kirim pesan"
+                title="Kirim pesan"
                 className="btn btn-primary shrink-0"
                 style={{ width: 48, padding: 0 }}
               >
@@ -591,8 +733,8 @@ export function GuidedChat() {
             </div>
 
             <p id="chat-hint" className="t-meta">
-              Enter untuk mengirim, Shift+Enter untuk baris baru. Jangan tulis
-              nama asli atau NIM.
+              Enter untuk mengirim, Shift+Enter untuk baris baru, atau tekan
+              tombol mikrofon untuk pesan suara. Jangan tulis nama asli atau NIM.
             </p>
           </form>
 

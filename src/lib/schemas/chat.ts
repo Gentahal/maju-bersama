@@ -20,3 +20,17 @@ export const ChatHistoryRequestSchema = z.object({
 export type ChatRole = z.infer<typeof ChatRoleSchema>;
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 export type ChatHistoryRequest = z.infer<typeof ChatHistoryRequestSchema>;
+
+/**
+ * Lampiran pesan suara ephemeral yang hanya hidup di memori tab browser (PRD F7).
+ * Tidak pernah dikirim ke API route atau disimpan ke basis data.
+ */
+export interface VoiceNoteAttachment {
+  objectUrl: string;
+  mimeType: string;
+  durationSec: number;
+}
+
+export interface SessionChatMessage extends ChatMessage {
+  voiceNote?: VoiceNoteAttachment;
+}

@@ -48,6 +48,7 @@ Jembatan Curhat adalah aplikasi web nonklinis berbasis **Next.js (App Router)** 
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript | `src/app/` |
 | Styling | Tailwind CSS v4 (komponen buatan sendiri, tanpa template/UI kit) | `src/app/globals.css`, `src/components/` |
 | State | Zustand (ephemeral in-memory, tanpa `persist`/database) | `src/store/session-store.ts` |
+| Suara / Voice Note | `MediaRecorder` + Web Audio + `SpeechRecognition` (100% di sisi klien; hanya transkrip teks dikirim ke API) | `src/lib/audio/`, `src/components/chat/voice-note-ui.tsx` |
 | AI | **Hermes Agent** (open-source, endpoint OpenAI-compatible `/v1/chat/completions` via API Route) | `src/lib/ai/hermes.ts`, `src/lib/ai/prompts.ts` |
 | Validasi | Zod v4 (`z.toJSONSchema` + `safeParse`) | `src/lib/schemas/` |
 | PDF | `jspdf` + Plus Jakarta Sans (dibuat 100% di sisi klien, dimuat lazy via `import("jspdf")`) | `src/lib/pdf/story-sheet.ts` |
@@ -66,7 +67,7 @@ Isi nama penanggung jawab tim sebelum pengumpulan karya:
 
 | Modul / Area | Penjelasan & Cakupan | Penanggung Jawab |
 | :--- | :--- | :--- |
-| Frontend & UI/UX (`src/components/`, `src/app/*/page.tsx`) | Onboarding 18+, Chat Terpandu, Indikator Kedalaman, Review Cerita, Peta Layanan, F6 `<dialog>` | _[Isi nama Anggota 1]_ |
+| Frontend & UI/UX (`src/components/`, `src/app/*/page.tsx`, `src/lib/audio/`) | Onboarding 18+, Chat Terpandu, Pesan Suara (Voice Note) lokal, Indikator Kedalaman, Review Cerita, Peta Layanan, F6 `<dialog>` | _[Isi nama Anggota 1]_ |
 | Backend, AI & Safety (`src/app/api/`, `src/lib/ai/`, `src/lib/safety/`, `src/lib/triage/`) | Integrasi Hermes Agent (OpenAI-compatible), prompt anti-diagnosis & anti-injection, klasifikasi berbasis aturan | _[Isi nama Anggota 2]_ |
 | Data, Konten & PDF (`src/data/`, `src/lib/pdf/`, riset pengguna) | Verifikasi manual direktori layanan, tinjauan psikolog daftar kata kunci krisis & rubrik | _[Isi nama Anggota 3]_ |
 

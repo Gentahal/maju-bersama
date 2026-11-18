@@ -93,12 +93,12 @@ export function ConsentGate({
               className="t-body prose-measure mt-1"
               style={{ color: "var(--text-secondary)" }}
             >
-              Tanpa akun dan tanpa database. Percakapan hanya hidup di memori
-              tab ini dan hilang saat tab ditutup.{" "}
+              Tanpa akun dan tanpa database. Percakapan dan rekaman suara hanya
+              hidup di memori tab ini dan hilang saat tab ditutup.{" "}
               {isLocalAi
-                ? `Teks yang kamu kirim diproses secara lokal melalui ${providerLabel} di perangkat atau server aplikasi ini.`
-                : `Teks yang kamu kirim diproses melalui ${providerLabel} pada endpoint server yang dikonfigurasi.`}{" "}
-              Jangan tulis nama asli, NIM, atau alamat.
+                ? `Hanya teks (termasuk transkrip pesan suara) yang diproses melalui ${providerLabel} di perangkat atau server aplikasi ini; audio rekaman tidak diunggah ke server.`
+                : `Hanya teks (termasuk transkrip pesan suara) yang diproses melalui ${providerLabel} pada endpoint server yang dikonfigurasi; audio rekaman tidak diunggah ke server.`}{" "}
+              Jangan tulis atau sebutkan nama asli, NIM, atau alamat.
             </dd>
           </div>
         </dl>

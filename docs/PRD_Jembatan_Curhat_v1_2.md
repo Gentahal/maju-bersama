@@ -138,8 +138,8 @@ Jembatan Curhat adalah web app yang membantu mahasiswa mengenali apa yang ia ras
 | Prioritas | Fitur |
 |---|---|
 | **P0 (wajib, kunci sebelum 23 November)** | F1 Onboarding dan persetujuan; F2 Percakapan Terpandu; F4 Siapkan Ceritamu (review, pratinjau, PDF); F5 Peta Layanan (daftar kartu, filter, panduan sesi pertama dan BPJS); F6 Bantuan Sekarang; F7 Privasi dan hapus data; halaman Tentang dan Batasan |
-| **P1 (jika waktu ada)** | F3 Langkah Mandiri versi lengkap dengan animasi napas; skala keyakinan sebelum dan sesudah; polesan animasi latar |
-| **Ditunda (hanya disebut sebagai arah lanjutan)** | Tampilan peta interaktif; simpan riwayat di perangkat; tautan atau QR lembar cerita untuk konselor; input suara; bahasa daerah; perluasan wilayah |
+| **P1 (jika waktu ada / diimplementasikan bertahap)** | F2 input pesan suara (**Voice Note** dengan rekaman audio lokal + transkrip teredit); F3 Langkah Mandiri versi lengkap dengan animasi napas; skala keyakinan sebelum dan sesudah; polesan animasi latar |
+| **Ditunda (hanya disebut sebagai arah lanjutan)** | Tampilan peta interaktif; simpan riwayat di perangkat; tautan atau QR lembar cerita untuk konselor; bahasa daerah; perluasan wilayah |
 
 **Aturan:** tidak ada fitur baru setelah 6 Desember. Jika jadwal mundur, potong P1 terlebih dulu, lalu pertahankan kualitas F4, F5, dan F6.
 
@@ -163,7 +163,11 @@ Halaman awal menjelaskan fungsi, batasan, dan cara data diproses.
 
 AI menyapa, mengajukan 3 sampai 5 pertanyaan reflektif, lalu sistem menentukan tingkat dukungan yang disarankan.
 
-- Antarmuka chat dengan streaming dan indikator mengetik.
+- Antarmuka chat dengan streaming, indikator mengetik, dan dukungan **Pesan Suara (Voice Note — P1)**:
+  - Pengguna dapat merekam pesan suara di sisi klien lewat `MediaRecorder` (maksimal `2 menit` per klip) dengan meter level audio, tombol `Batal`, dan `Selesai rekam`.
+  - Transkripsi ucapan otomatis (`lang: id-ID`) berjalan di browser melalui Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) jika tersedia, mengisi kolom pesan agar dapat ditinjau atau disunting sebelum dikirim (dengan panduan ketik ringkas bila browser tidak mendukung pengenalan suara).
+  - Audio rekaman disimpan hanya di memori tab (`blob:` object URL) untuk diputar ulang di gelembung chat bersama transkrip terlihat, tidak pernah diunggah ke server, dan dicabut saat data dihapus.
+  - Pemeriksaan kata kunci krisis deterministik dan validasi skema tetap berjalan pada teks transkrip sebelum panggilan AI.
 - Pertanyaan terstruktur: apa yang terjadi, apa yang dirasakan, sejak kapan (durasi), seberapa mengganggu aktivitas (skala 1 sampai 5), apa yang sudah dicoba.
 - **Indikator kedalaman:** penanda visual di sisi layar yang “menyelam” seiring pertanyaan terjawab, lalu “naik” saat hasil ditampilkan.
 - AI hanya mendengar, memantulkan perasaan dengan bahasa netral, dan bertanya. Tidak ada diagnosis, nama gangguan, saran obat, atau janji “akan baik-baik saja”.
@@ -233,9 +237,9 @@ Direktori layanan berupa **daftar kartu** yang bisa difilter, dilengkapi panduan
 
 ### F7. Privasi dan Hapus Data (P0)
 
-- Tombol “Hapus semua data” menghapus riwayat chat dan hasil ekstraksi dari memori dan penyimpanan browser.
-- Mode tamu: riwayat hanya di memori tab dan hilang saat tab ditutup (bawaan).
-- Tanpa pelacak iklan dan tanpa analitik yang mengirim isi percakapan.
+- Tombol “Hapus semua data” menghapus riwayat chat, mencabut (`URL.revokeObjectURL`) seluruh lampiran rekaman suara dari memori browser, serta menghapus hasil ekstraksi dari memori tab.
+- Mode tamu: riwayat dan rekaman suara hanya di memori tab dan hilang saat tab ditutup (bawaan).
+- Tanpa pelacak iklan dan tanpa analitik yang mengirim isi percakapan maupun audio rekaman.
 
 ### Halaman Tentang dan Batasan (P0)
 
@@ -315,25 +319,26 @@ Daftar kata kunci tidak akan sempurna dan ini diakui terbuka. Karena itu tombol 
 |---|---|---|
 | Framework | Next.js (App Router) + React + TypeScript | Tipe membantu validasi skema |
 | Styling | Tailwind CSS | Komponen dibangun sendiri; konfirmasi ke panitia apakah pustaka komponen (misalnya shadcn/ui) dianggap template |
-| State | Zustand | Ephemeral, sesi aktif |
-| AI | Google Gemini seri Flash (model aktif, diverifikasi di dokumentasi resmi) via API Route | Dibungkus dalam satu modul agar mudah diganti |
-| Validasi | Zod | Memvalidasi JSON dari AI |
-| PDF | @react-pdf/renderer atau jspdf | Dibuat di klien, dimuat lazy |
-| Deploy | Vercel | Pastikan batas durasi fungsi cukup untuk streaming dan syarat paket tidak dilanggar |
+| State | Zustand | Ephemeral, sesi aktif (termasuk `blob:` object URL pesan suara di memori tab) |
+| AI | Hermes Agent (open-source, endpoint OpenAI-compatible `/v1/chat/completions`) via API Route | Dibungkus dalam satu modul agar mudah diganti; berjalan stateless |
+| Suara / Voice Note | `MediaRecorder` + Web Audio `AnalyserNode` + Web Speech API (`SpeechRecognition`, opsional) | Diproses 100% di browser; hanya transkrip teks yang dikirim ke API route |
+| Validasi | Zod | Memvalidasi JSON dari AI dan input teks |
+| PDF | jspdf + Plus Jakarta Sans | Dibuat di klien, dimuat lazy |
+| Deploy | Vercel atau host Node mandiri | Pastikan batas durasi fungsi cukup untuk streaming dan endpoint Hermes dapat diakses dari server |
 
 ### 9.2 Komponen dan API route
 
-- `POST /api/triage`: riwayat pesan masuk, respons AI keluar via streaming.
-- `POST /api/classify`: riwayat masuk, JSON klasifikasi keluar (tervalidasi Zod).
-- `POST /api/extract`: riwayat masuk, JSON cerita keluar (tervalidasi Zod).
+- `POST /api/triage`: riwayat pesan teks (lampiran audio lokal dilucuti sebelum dikirim), respons AI keluar via streaming.
+- `POST /api/classify`: riwayat pesan teks masuk, JSON klasifikasi keluar (tervalidasi Zod).
+- `POST /api/extract`: riwayat pesan teks masuk, JSON cerita keluar (tervalidasi Zod).
 - Data layanan: berkas JSON statis di repositori, dibaca klien.
-- Kunci API hanya di variabel lingkungan sisi server. Route tidak menulis log isi percakapan.
+- Kunci API hanya di variabel lingkungan sisi server. Route tidak menulis log isi percakapan dan tidak menerima berkas audio.
 
 ### 9.3 Pengaturan privasi AI
 
-- Baca syarat penggunaan API yang dipakai (tingkat gratis dan berbayar bisa berbeda perlakuan data), catat hasilnya, dan sesuaikan klaim di persetujuan. Jika tingkat gratis tidak memenuhi, gunakan akun berbayar atau ubah redaksi klaim.
-- Minimalkan data: jangan kirim nama, email, atau metadata perangkat.
-- Cantumkan jelas di persetujuan bahwa teks diproses pihak ketiga.
+- Verifikasi kebijakan endpoint AI / Hermes Gateway yang digunakan dan sesuaikan klaim di persetujuan (`src/components/onboarding/consent-gate.tsx` dan `/tentang`).
+- Minimalkan data: jangan kirim nama, email, metadata perangkat, atau berkas rekaman audio pengguna (audio tetap berada di memori tab browser).
+- Cantumkan jelas di persetujuan bagaimana teks diproses oleh endpoint AI yang aktif.
 
 ### 9.4 Struktur repositori
 
@@ -519,7 +524,7 @@ Semua angka dilaporkan apa adanya dengan ukuran sampel, dan ditandai “hasil aw
 ## 20. Pertanyaan Terbuka untuk Tim
 
 1. Wilayah dan institusi mana yang menjadi cakupan data layanan awal?
-2. Model Gemini mana yang aktif, apakah kuotanya cukup sampai penjurian dan final di Januari, dan perlukah akun berbayar?
+2. Model terbuka pada router/endpoint Hermes mana yang paling stabil untuk kuota saat penjurian dan final di Januari?
 3. Siapa psikolog atau dosen yang bisa meninjau rubrik, teks sensitif, dan daftar kata kunci krisis?
 4. Apakah animasi napas masuk MVP atau tetap P1? (Saran: P1.)
 5. Siapa penanggung jawab verifikasi ulang nomor darurat sebelum rilis dan sebelum video direkam?

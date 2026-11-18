@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ChatMessage } from "@/lib/schemas/chat";
+import type { SessionChatMessage } from "@/lib/schemas/chat";
 import type { TriageResult } from "@/lib/schemas/triage";
 import {
   DEFAULT_STORY_SELECTION,
@@ -23,7 +23,7 @@ interface SessionState {
   hasConsented: boolean;
   ageStatus: "unset" | "adult_18_plus" | "under_18";
   stage: SessionStage;
-  messages: ChatMessage[];
+  messages: SessionChatMessage[];
   depthStep: number; // 0 (surface) -> 5 (deepest), returns to 0 on surfacing
   crisisSignal: CrisisSignalType;
   emergencyDialogOpen: boolean;
@@ -38,7 +38,7 @@ interface SessionState {
   acceptOnboarding: () => void;
   markUnder18: () => void;
   setStage: (stage: SessionStage) => void;
-  addMessage: (message: ChatMessage) => void;
+  addMessage: (message: SessionChatMessage) => void;
   updateLastAssistantMessage: (content: string) => void;
   setCrisisSignal: (signal: CrisisSignalType) => void;
   setEmergencyDialogOpen: (open: boolean) => void;
@@ -63,7 +63,18 @@ function createEphemeralToken(): string {
   return `guest-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const INITIAL_ASSISTANT_GREETING: ChatMessage = {
+function revokeMessageVoiceNotes(messages: ReadonlyArray<SessionChatMessage>) {
+  if (typeof URL === "undefined" || typeof URL.revokeObjectURL !== "function") {
+    return;
+  }
+  for (const msg of messages) {
+    if (msg.voiceNote?.objectUrl) {
+      URL.revokeObjectURL(msg.voiceNote.objectUrl);
+    }
+  }
+}
+
+const INITIAL_ASSISTANT_GREETING: SessionChatMessage = {
   id: "greeting-1",
   role: "assistant",
   content:
@@ -175,21 +186,24 @@ export const useSessionStore = create<SessionState>()((set) => ({
   setFollowUpIntent7Days: (followUpIntent7Days) => set({ followUpIntent7Days }),
 
   clearAllData: () =>
-    set({
-      sessionToken: createEphemeralToken(),
-      hasConsented: false,
-      ageStatus: "unset",
-      stage: "chat",
-      messages: [INITIAL_ASSISTANT_GREETING],
-      depthStep: 1,
-      crisisSignal: "none",
-      emergencyDialogOpen: false,
-      triageResult: null,
-      storySheet: { ...DEFAULT_STORY_SHEET },
-      storySelection: { ...DEFAULT_STORY_SELECTION },
-      manualFallbackNotice: false,
-      confidenceBefore: null,
-      confidenceAfter: null,
-      followUpIntent7Days: null,
+    set((state) => {
+      revokeMessageVoiceNotes(state.messages);
+      return {
+        sessionToken: createEphemeralToken(),
+        hasConsented: false,
+        ageStatus: "unset",
+        stage: "chat",
+        messages: [INITIAL_ASSISTANT_GREETING],
+        depthStep: 1,
+        crisisSignal: "none",
+        emergencyDialogOpen: false,
+        triageResult: null,
+        storySheet: { ...DEFAULT_STORY_SHEET },
+        storySelection: { ...DEFAULT_STORY_SELECTION },
+        manualFallbackNotice: false,
+        confidenceBefore: null,
+        confidenceAfter: null,
+        followUpIntent7Days: null,
+      };
     }),
 }));

@@ -111,9 +111,11 @@ export default function TentangPage() {
             Server tidak menulis isi percakapan ke log.
           </li>
           <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
-            Teks percakapan dikirim ke endpoint Hermes Agent yang dikonfigurasi
-            di server hanya untuk membuat balasan dan ringkasan. PDF dibuat
-            sepenuhnya di browser.
+            Teks percakapan (termasuk transkrip pesan suara yang kamu tinjau)
+            dikirim ke endpoint Hermes Agent yang dikonfigurasi di server hanya
+            untuk membuat balasan dan ringkasan. Rekaman audio pesan suara tetap
+            berada di memori tab browser dan tidak diunggah ke server, serta PDF
+            dibuat sepenuhnya di browser.
           </li>
         </ul>
       </section>

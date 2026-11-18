@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildPrintableSections } from "@/lib/pdf/story-sheet";
 import {
   DEFAULT_STORY_SELECTION,
@@ -70,6 +70,34 @@ describe("Story Sheet PDF Sections & Session Store Stages", () => {
 
     expect(useSessionStore.getState().ageStatus).toBe("under_18");
     expect(useSessionStore.getState().hasConsented).toBe(false);
+  });
+
+  it("revokes ephemeral voiceNote object URLs when clearing all session data", () => {
+    const store = useSessionStore.getState();
+    store.clearAllData();
+
+    const revokeSpy = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => undefined);
+
+    store.addMessage({
+      id: "user-vn-1",
+      role: "user",
+      content: "Sulit tidur beberapa hari terakhir.",
+      voiceNote: {
+        objectUrl: "blob:http://localhost:3000/voice-1",
+        mimeType: "audio/webm",
+        durationSec: 9,
+      },
+    });
+
+    store.clearAllData();
+
+    expect(revokeSpy).toHaveBeenCalledWith(
+      "blob:http://localhost:3000/voice-1",
+    );
+    expect(useSessionStore.getState().messages).toHaveLength(1);
+    revokeSpy.mockRestore();
   });
 });
 

@@ -42,9 +42,9 @@ export function DeleteDataDialog({
           className="t-body"
           style={{ color: "var(--text-secondary)" }}
         >
-          Yang dihapus: riwayat percakapan, hasil ringkasan, isi lembar cerita,
-          dan pilihan yang kamu isi di sesi ini. Setelah dihapus, data tidak bisa
-          dikembalikan.
+          Yang dihapus: riwayat percakapan (termasuk pesan suara di sesi ini),
+          hasil ringkasan, isi lembar cerita, dan pilihan yang kamu isi di sesi
+          ini. Setelah dihapus, data tidak bisa dikembalikan.
         </p>
         <div className="mt-2 flex flex-wrap gap-3">
           <button

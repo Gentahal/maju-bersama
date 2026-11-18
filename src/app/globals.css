@@ -551,6 +551,105 @@ body {
     white-space: nowrap;
   }
 
+  /* ---------- Pesan suara / voice note (DESIGN 9.3) ---------- */
+
+  .voice-mic-btn {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+  .voice-mic-btn[aria-pressed="true"] {
+    border-color: var(--teal);
+    background: rgba(111, 220, 200, 0.22);
+    color: var(--text-primary);
+  }
+
+  .voice-bar,
+  .voice-draft {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border-radius: var(--r-md);
+    border: 1.5px solid rgba(111, 220, 200, 0.55);
+    background: rgba(111, 220, 200, 0.12);
+    padding: 0.875rem 1rem;
+    margin: 0;
+  }
+
+  @media (min-width: 640px) {
+    .voice-bar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  .voice-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: var(--teal);
+    animation: voice-pulse 1.6s var(--ease-out) infinite;
+  }
+
+  .voice-level {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 22px;
+    padding: 0 0.25rem;
+  }
+
+  .voice-level-bar {
+    width: 4px;
+    height: 22px;
+    border-radius: var(--r-full);
+    background: var(--teal);
+    transform-origin: center bottom;
+    transition: transform 90ms linear;
+  }
+
+  .voice-stop-btn {
+    border: 1.5px solid var(--teal);
+    background: rgba(111, 220, 200, 0.2);
+    color: var(--text-primary);
+  }
+  .voice-stop-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: rgba(111, 220, 200, 0.3);
+  }
+
+  .voice-audio {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    border-radius: var(--r-sm);
+  }
+
+  .voice-bubble-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: min(100%, 220px);
+  }
+
+  .voice-bubble-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .voice-bubble-transcript {
+    margin: 0;
+  }
+
   /* ---------- Lingkaran napas 4-4-4-4 (DESIGN 10, P1) ---------- */
 
   .breath-wrap {
@@ -851,6 +950,18 @@ body {
   }
 }
 
+@keyframes voice-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
 /* ---------- Preferensi pengguna (DESIGN 10, 12) ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -884,6 +995,12 @@ body {
   .skeleton {
     animation: none;
   }
+  .voice-dot {
+    animation: none;
+  }
+  .voice-level-bar {
+    transition: none;
+  }
 }
 
 @supports not (backdrop-filter: blur(1px)) {
@@ -913,7 +1030,9 @@ body {
   .card,
   .chip,
   .bubble-ai,
-  .bubble-user {
+  .bubble-user,
+  .voice-bar,
+  .voice-draft {
     border: 1px solid CanvasText !important;
     background: Canvas;
     color: CanvasText;
@@ -922,7 +1041,9 @@ body {
     outline: 3px solid Highlight !important;
     box-shadow: none;
   }
-  .tali-dot {
+  .tali-dot,
+  .voice-dot,
+  .voice-level-bar {
     background: Highlight;
   }
 }

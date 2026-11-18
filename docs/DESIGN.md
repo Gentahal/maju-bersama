@@ -244,7 +244,7 @@ Sediakan cadangan tanpa blur untuk perangkat lemah:
 
 Batasi `backdrop-filter` maksimal pada 3 elemen yang tampil bersamaan untuk menjaga kinerja di ponsel murah.
 
-**Ikon:** gambar sendiri sebagai SVG sederhana (garis 1,75px, ujung membulat, grid 24px) atau gunakan pustaka berlisensi bebas dan catat lisensinya. Rulebook menyatakan aset disediakan sendiri atau berlisensi; konfirmasi ke panitia bila memakai pustaka pihak ketiga. Maksimal sekitar 15 ikon: bantuan, kirim, akhiri, sunting, unduh, salin, telepon, WhatsApp, lokasi, jam, filter, hapus, centang, peringatan, info.
+**Ikon:** gambar sendiri sebagai SVG sederhana (garis 1,75px, ujung membulat, grid 24px) atau gunakan pustaka berlisensi bebas dan catat lisensinya. Rulebook menyatakan aset disediakan sendiri atau berlisensi; konfirmasi ke panitia bila memakai pustaka pihak ketiga. Maksimal sekitar 17 ikon: bantuan, kirim, mikrofon, rekam/berhenti, akhiri, sunting, unduh, salin, telepon, WhatsApp, lokasi, jam, filter, hapus, centang, peringatan, info.
 
 ---
 
@@ -296,12 +296,14 @@ Chat:
 │ ┊ │ Halo. Ini AI pendengar│ │
 │ ┊ └──────────────────────┘ │
 │ ●        ┌ Kamu ─────────┐ │
+│ ┊        │ ▶ ━━━━ 0:09   │ │
 │ ┊        │ Aku capek...  │ │
 │ ┊        └───────────────┘ │
-│ ┊ Pertanyaan 2 dari 5      │
-│ ┌────────────────────┐ [➤] │
-│ │ Tulis di sini...   │     │
-│ └────────────────────┘     │
+│ ┊ Pesan 2 dari sekitar 12  │
+│ ┌─ [Pesan suara / pratinjau] ─┐ │
+│ ┌───────────────┐ [🎙] [➤] │
+│ │ Tulis/rekam.. │          │
+│ └───────────────┘          │
 │ Akhiri sesi                │
 └────────────────────────────┘
   ┊● = tali selam dan titik amber
@@ -387,7 +389,12 @@ Semua tombol: tinggi minimal 44 px, label berupa kata kerja ("Siapkan ceritamu",
 - **Label AI:** chip pil "Ini AI, bukan konselor" tampil permanen di header chat.
 - **Streaming:** teks muncul bertahap. Pembaca layar diberi pengumuman setelah satu gelembung selesai (`aria-busy="true"` selama streaming, `role="log"` pada daftar pesan, `aria-live="polite"`), tidak per token.
 - **Indikator mengetik:** tiga titik 6 px berdenyut pelan (1,4 detik). Dengan *reduce motion* diganti teks statis "AI sedang menulis".
-- **Kolom ketik:** textarea tumbuh otomatis sampai 5 baris, tombol kirim 44 px, `Enter` mengirim dan `Shift+Enter` baris baru (diberi petunjuk). Penghitung lembut "Pesan 3 dari sekitar 12" sebagai `meta`, bukan peringatan.
+- **Kolom ketik:** textarea tumbuh otomatis sampai 5 baris, tombol kirim 48 × 48 px (`--amber`), `Enter` mengirim dan `Shift+Enter` baris baru (dengan pengecekan aman IME `isComposing`), diberi petunjuk. Penghitung lembut "Pesan 3 dari sekitar 12" sebagai `meta`, bukan peringatan.
+- **Pesan suara (Voice Note, P1):**
+  - **Tombol mikrofon:** tombol sekunder (`type="button"`, `48 × 48 px`, `aria-pressed`) di sebelah kiri tombol kirim. Saat aktif merekam, memakai garis tepi `--teal` dan latar `rgba(111, 220, 200, 0.22)` (`--amber` tetap eksklusif untuk tombol kirim & tali selam; `--coral` eksklusif untuk bantuan; merah murni tetap dilarang).
+  - **Panel rekam aktif (`.voice-bar`):** tampil tepat di atas kolom ketik berisi titik indikator `--teal`, label "Merekam pesan suara", durasi `tnum` (`0:00 / 2:00`, `aria-live="off"` agar tidak membanjiri pembaca layar per detik), meter 5 batang level audio Web Audio, serta tombol "Batal" dan "Selesai rekam" (`≥ 44 px`).
+  - **Pratinjau draf & sunting transkrip (`.voice-draft`):** setelah selesai rekam, menampilkan pemutar `<audio controls preload="metadata">`, tombol "Hapus rekaman", serta mengisikan hasil transkrip browser (`SpeechRecognition` `id-ID`) ke kolom ketik agar pengguna bebas meninjau atau menyunting sebelum dikirim. Bila pengenalan suara tidak tersedia atau kosong, tampil panduan singkat agar pengguna mengetikkan ringkasan isi suara supaya dapat diproses AI.
+  - **Gelembung pesan suara:** di dalam `.bubble-user` memakai `<figure>` dengan `<figcaption>` ("Pesan suara · m:ss"), `<audio controls preload="metadata">`, dan paragraf transkrip terlihat di bawahnya (WCAG 1.2.1). Audio hanya hidup di memori tab (`blob:` URL) dan tidak pernah diunggah ke server.
 - **Akhiri sesi:** tombol teks di bawah kolom ketik, selalu terlihat.
 
 ### 9.4 Kartu hasil triage
@@ -446,6 +453,7 @@ Prinsip: gerak yang dipicu tindakan pengguna diperbolehkan; gerak yang berjalan 
 - Teks di dalam menyebut fase ("Tarik napas", "Tahan", "Buang napas") dan hitungan mundur, sehingga tidak bergantung pada gerak.
 - Tombol "Mulai" dan "Berhenti". Tanpa suara dan tanpa getar otomatis.
 - Dengan *reduce motion*: lingkaran tidak berubah ukuran, hanya teks fase dan hitungan.
+- **Indikator pesan suara:** titik `--teal` berdenyut lembut (`1,6 detik`) dan 5 batang level audio bergerak hanya selama pengguna aktif merekam. Dengan *reduce motion*, animasi denyut dan transisi batang dinonaktifkan penuh.
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -491,6 +499,8 @@ Prinsip: gerak yang dipicu tindakan pengguna diperbolehkan; gerak yang berjalan 
 | Tombol kembali | Kembali ke percakapan |
 | Galat koneksi | Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang. |
 | Galat JSON | Ringkasan belum bisa dibuat otomatis. Isi lembar ini sendiri, beberapa bagian sudah kami isi. |
+| Izin mikrofon ditolak | Izin mikrofon ditolak browser. Aktifkan izin mikrofon di bilah alamat jika ingin merekam suara, atau lanjutkan dengan menulis. |
+| Draf suara tanpa transkrip | Suara sudah terekam. Ketik ringkas apa yang kamu ceritakan di bawah agar bisa dibaca AI. |
 | Layanan tidak ada | Belum ada layanan yang cocok dengan filter ini. Coba lepas filter biaya. |
 | Hapus data, berhasil | Semua data di perangkat ini sudah dihapus. |
 | Footer lembar | Dibuat oleh pengguna dengan bantuan alat bantu. Bukan hasil diagnosis. |
@@ -509,7 +519,8 @@ Target: WCAG 2.2 level AA, dengan beberapa ketentuan lebih ketat.
 | Fokus | Cincin ganda terlihat di semua elemen interaktif: `box-shadow: 0 0 0 2px #071C30, 0 0 0 4px #FFFFFF`. Cincin putih ≥ 9:1 terhadap latar; cincin dalam gelap menjaga keterlihatan di atas amber |
 | Papan ketik | Semua fungsi bisa dipakai tanpa mouse. Esc menutup lembar dan dialog; fokus dikembalikan ke pemicu |
 | Target sentuh | Minimal 44 × 44 px (di atas batas 24 px WCAG 2.2) dengan jarak antar target ≥ 8 px |
-| Pembaca layar | Chat memakai `role="log"`; kemajuan memakai `role="progressbar"`; pengumuman dilakukan per gelembung selesai, bukan per token |
+| Pembaca layar | Chat memakai `role="log"`; kemajuan memakai `role="progressbar"`; pengumuman dilakukan per gelembung selesai, bukan per token. Timer rekaman memakai `aria-live="off"`; transisi status suara memakai `role="status"` |
+| Media & transkrip | Pemutar `<audio controls preload="metadata">` selalu disertai `<figcaption>` durasi dan transkrip teks terlihat (WCAG 1.2.1); tombol rekam memakai `aria-pressed` dan styling langsung dari `[aria-pressed="true"]` |
 | Warna bukan satu-satunya penanda | Filter aktif, toggle, status "perlu dicek ulang", dan galat selalu disertai ikon atau teks |
 | Gerak | `prefers-reduced-motion` dihormati penuh (bagian 10) |
 | Kontras tinggi | Pada `prefers-contrast: more`, naikkan `--line` ke 0,40 dan `--glass` ke 0,14 |
@@ -557,7 +568,7 @@ PDF adalah satu-satunya keluaran yang dibawa pengguna keluar dari aplikasi, jadi
 | Layar | Fitur PRD | Kedalaman | Catatan |
 |---|---|---|---|
 | Beranda dan persetujuan | F1 | 0 | Tombol mulai nonaktif sampai kedua kotak dicentang |
-| Chat | F2 | 1 sampai 4 | Tali selam dan label AI tampil |
+| Chat | F2 | 1 sampai 4 | Tali selam, label AI, dan input pesan suara (`MediaRecorder` + transkrip teredit) tampil |
 | Hasil dan langkah berikutnya | F2, F3 | 0 | Satu aksi utama amber |
 | Langkah mandiri dan napas | F3 | 0 | Lingkaran napas bersifat P1 |
 | Review cerita dan pratinjau | F4 | 0 | Toggle per bagian |
