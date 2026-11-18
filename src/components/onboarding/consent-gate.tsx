@@ -10,15 +10,23 @@ import { useSessionStore } from "@/store/session-store";
  * berisi tiga penjelasan, dua kotak centang yang tidak tercentang bawaan,
  * dan tepat satu tombol amber.
  */
-export function ConsentGate({ apiTier }: { apiTier: "free" | "paid" }) {
+export function ConsentGate({
+  providerLabel,
+  isLocalAi,
+}: {
+  providerLabel: string;
+  isLocalAi: boolean;
+}) {
   const router = useRouter();
   const hasConsented = useSessionStore((s) => s.hasConsented);
+  const ageStatus = useSessionStore((s) => s.ageStatus);
   const acceptOnboarding = useSessionStore((s) => s.acceptOnboarding);
+  const markUnder18 = useSessionStore((s) => s.markUnder18);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
 
   const [ageConfirmed, setAgeConfirmed] = useState(hasConsented);
   const [dataConfirmed, setDataConfirmed] = useState(hasConsented);
-  const [showUnder18, setShowUnder18] = useState(false);
+  const [showUnder18, setShowUnder18] = useState(ageStatus === "under_18");
 
   const canStart = ageConfirmed && dataConfirmed;
 
@@ -26,6 +34,17 @@ export function ConsentGate({ apiTier }: { apiTier: "free" | "paid" }) {
     if (!canStart) return;
     acceptOnboarding();
     router.push("/cerita");
+  };
+
+  const handleToggleUnder18 = () => {
+    setShowUnder18((prev) => {
+      const next = !prev;
+      if (next) {
+        markUnder18();
+        setAgeConfirmed(false);
+      }
+      return next;
+    });
   };
 
   return (
@@ -75,9 +94,10 @@ export function ConsentGate({ apiTier }: { apiTier: "free" | "paid" }) {
               style={{ color: "var(--text-secondary)" }}
             >
               Tanpa akun dan tanpa database. Percakapan hanya hidup di memori
-              tab ini dan hilang saat tab ditutup. Teks yang kamu kirim diproses
-              layanan AI pihak ketiga (Google Gemini
-              {apiTier === "paid" ? ", tingkat berbayar" : ", kuota gratis"}).
+              tab ini dan hilang saat tab ditutup.{" "}
+              {isLocalAi
+                ? `Teks yang kamu kirim diproses secara lokal melalui ${providerLabel} di perangkat atau server aplikasi ini.`
+                : `Teks yang kamu kirim diproses melalui ${providerLabel} pada endpoint server yang dikonfigurasi.`}{" "}
               Jangan tulis nama asli, NIM, atau alamat.
             </dd>
           </div>
@@ -113,8 +133,8 @@ export function ConsentGate({ apiTier }: { apiTier: "free" | "paid" }) {
             onChange={(e) => setDataConfirmed(e.target.checked)}
           />
           <span className="t-body">
-            Saya paham ini AI, bukan konselor, dan teks saya diproses layanan AI
-            pihak ketiga.
+            Saya paham ini AI, bukan konselor, dan teks saya diproses melalui{" "}
+            {providerLabel} sesuai keterangan di atas.
           </span>
         </label>
 
@@ -123,7 +143,7 @@ export function ConsentGate({ apiTier }: { apiTier: "free" | "paid" }) {
             type="button"
             onClick={handleStart}
             aria-disabled={!canStart}
-            disabled={!canStart}
+            aria-describedby={!canStart ? "persetujuan-syarat" : undefined}
             className="btn btn-primary"
           >
             Mulai cerita
@@ -133,9 +153,15 @@ export function ConsentGate({ apiTier }: { apiTier: "free" | "paid" }) {
           </Link>
         </div>
 
+        {!canStart && (
+          <p id="persetujuan-syarat" className="t-meta mt-2">
+            Centang kedua pernyataan di atas untuk mulai bercerita.
+          </p>
+        )}
+
         <button
           type="button"
-          onClick={() => setShowUnder18((v) => !v)}
+          onClick={handleToggleUnder18}
           aria-expanded={showUnder18}
           className="btn-text mt-4 inline-flex text-[0.9375rem]"
           style={{ color: "var(--text-muted)", textDecoration: "none" }}

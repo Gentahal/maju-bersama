@@ -96,9 +96,22 @@ export function ServiceDirectory() {
     "semua",
   );
   const [reportedId, setReportedId] = useState<string | null>(null);
+  const [copiedReportId, setCopiedReportId] = useState<string | null>(null);
   // Jam dibaca hanya di klien supaya prerender tidak memakai waktu build.
   const hydrated = useIsHydrated();
   const today = useMemo(() => (hydrated ? new Date() : null), [hydrated]);
+
+  const handleCopyReport = async (itemId: string, nama: string, tanggal: string) => {
+    const summary = `[Laporan Data Layanan] ID: ${itemId} | Nama: ${nama} | Terakhir dicek: ${tanggal}`;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(summary);
+        setCopiedReportId(itemId);
+      }
+    } catch {
+      // Clipboard API tidak tersedia
+    }
+  };
 
   const meta = getDirectoryMeta();
   const allServices = useMemo(() => getAllServices(), []);
@@ -226,6 +239,7 @@ export function ServiceDirectory() {
           </div>
         ) : (
           <ul
+            role="list"
             className="grid gap-4 lg:grid-cols-2"
             style={{ listStyle: "none", padding: 0, margin: 0 }}
           >
@@ -350,10 +364,32 @@ export function ServiceDirectory() {
                   </div>
 
                   {reportedId === item.id && (
-                    <p role="status" className="t-meta mt-2">
-                      Catatan diterima di perangkat ini untuk ditinjau tim
-                      pengelola data.
-                    </p>
+                    <div
+                      role="status"
+                      className="status-note mt-3"
+                      style={{ borderColor: "var(--line)" }}
+                    >
+                      <p className="t-meta">
+                        Catatan diterima di perangkat ini. Kamu bisa menyalin
+                        ringkasan entri ini untuk dikirim ke tim pengelola data
+                        di repositori proyek.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopyReport(
+                            item.id,
+                            item.nama,
+                            item.tanggal_verifikasi,
+                          )
+                        }
+                        className="btn btn-secondary btn-sm mt-2"
+                      >
+                        {copiedReportId === item.id
+                          ? "Detail entri tersalin"
+                          : "Salin detail entri"}
+                      </button>
+                    </div>
                   )}
                 </li>
               );
@@ -388,6 +424,16 @@ export function ServiceDirectory() {
               </li>
             ))}
           </ol>
+
+          <h4 className="t-label mt-5">Yang bisa dibawa atau diucapkan</h4>
+          <ul
+            className="t-body mt-1.5 space-y-1 pl-5"
+            style={{ color: "var(--text-secondary)", listStyle: "disc" }}
+          >
+            {guidesData.sesiPertama.tipsBawa.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
         </article>
 
         <article className="glass panel">
@@ -402,7 +448,7 @@ export function ServiceDirectory() {
 
           <h4 className="t-label mt-4">Dokumen yang perlu disiapkan</h4>
           <ul
-            className="t-body mt-1.5 space-y-1 pl-5"
+            className="t-body mt-1.5 list-disc space-y-1 pl-5"
             style={{ color: "var(--text-secondary)" }}
           >
             {guidesData.bpjsFktp.syaratDokumen.map((doc) => (

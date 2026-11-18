@@ -86,7 +86,8 @@ export function AppHeader() {
             <path d="M12 16.5v.01" />
             <circle cx="12" cy="12" r="9" />
           </svg>
-          <span>Bantuan</span>
+          <span className="hidden min-[480px]:inline">Butuh bantuan sekarang?</span>
+          <span className="min-[480px]:hidden">Bantuan</span>
         </button>
       </div>
 

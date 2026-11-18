@@ -8,7 +8,7 @@ import { scanConversationForCrisis } from "@/lib/safety/crisis-detector";
 import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
 import { mergeTriageDecision } from "@/lib/triage/classifier";
 import { TRIAGE_CLASSIFICATION_PROMPT } from "@/lib/ai/prompts";
-import { AiServiceError, generateValidatedJson } from "@/lib/ai/gemini";
+import { AiServiceError, generateValidatedJson } from "@/lib/ai/hermes";
 
 export const maxDuration = 30;
 

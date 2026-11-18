@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSessionStore } from "@/store/session-store";
 import type { StorySectionKey } from "@/lib/schemas/story";
 import { downloadStorySheetPdf } from "@/lib/pdf/story-sheet";
+import { useIsHydrated } from "@/lib/hooks/client-only";
 import { DeleteDataDialog } from "@/components/privacy/delete-data-dialog";
 
 const FIELD_META: Array<{
@@ -78,8 +80,10 @@ function Switch({
 
 export function StoryReview() {
   const router = useRouter();
+  const hydrated = useIsHydrated();
   const storySheet = useSessionStore((s) => s.storySheet);
   const storySelection = useSessionStore((s) => s.storySelection);
+  const manualFallbackNotice = useSessionStore((s) => s.manualFallbackNotice);
   const updateStoryField = useSessionStore((s) => s.updateStoryField);
   const toggleStorySection = useSessionStore((s) => s.toggleStorySection);
   const confidenceBefore = useSessionStore((s) => s.confidenceBefore);
@@ -97,6 +101,7 @@ export function StoryReview() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const handleDownloadPdf = async () => {
+    if (isDownloading) return;
     setIsDownloading(true);
     setPdfError(null);
     try {
@@ -125,6 +130,20 @@ export function StoryReview() {
           belum ingin kamu bagikan. PDF dibuat di perangkatmu.
         </p>
       </section>
+
+      {manualFallbackNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="status-note"
+          style={{ borderColor: "rgba(255,210,122,0.55)" }}
+        >
+          <p className="t-body" style={{ color: "var(--warning)" }}>
+            Ringkasan belum bisa dibuat otomatis. Isi lembar ini sendiri,
+            beberapa bagian sudah kami isi.
+          </p>
+        </div>
+      )}
 
       <section aria-labelledby="bagian-cerita" className="stack-4">
         <h2 id="bagian-cerita" className="visually-hidden">
@@ -233,9 +252,11 @@ export function StoryReview() {
             Lembar Cerita
           </h3>
           <p className="paper-muted t-meta" style={{ color: "var(--paper-muted)" }}>
-            {new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(
-              new Date(),
-            )}
+            {hydrated
+              ? new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(
+                  new Date(),
+                )
+              : ""}
           </p>
 
           <div className="mt-4 space-y-4">
@@ -366,7 +387,7 @@ export function StoryReview() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            disabled={isDownloading}
+            aria-disabled={isDownloading}
             onClick={handleDownloadPdf}
             className="btn btn-primary"
           >
@@ -395,8 +416,17 @@ export function StoryReview() {
               className="t-body mt-1"
               style={{ color: "var(--text-secondary)" }}
             >
-              Langkah berikutnya: pilih layanan yang cocok.
+              Langkah berikutnya: pilih layanan yang cocok untuk mulai
+              menghubungi konselor atau psikolog.
             </p>
+            <div className="mt-3">
+              <Link
+                href="/layanan?kebutuhan=ingin_konsultasi"
+                className="btn btn-secondary btn-sm"
+              >
+                Buka Peta Layanan sekarang
+              </Link>
+            </div>
           </div>
         )}
       </section>

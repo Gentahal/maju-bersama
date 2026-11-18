@@ -1,3 +1,4 @@
+import type { jsPDF as JsPdfType } from "jspdf";
 import type {
   StorySectionSelection,
   StorySheet,
@@ -16,14 +17,94 @@ const PAPER = {
   rule: [205, 218, 226] as const,
 };
 
-interface SheetSection {
+export interface SheetSection {
   key: keyof StorySheet;
   label: string;
   value: string;
   quote?: boolean;
+  boxed?: boolean;
+  ratingScore?: number;
 }
 
-function buildPrintableSections(
+interface EmbeddedFontBundle {
+  regular: string;
+  semibold: string;
+  bold: string;
+}
+
+let cachedFonts: EmbeddedFontBundle | null = null;
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
+async function fetchFontBase64(url: string): Promise<string> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch font ${url}`);
+  }
+  const buffer = await res.arrayBuffer();
+  return arrayBufferToBase64(buffer);
+}
+
+async function loadPlusJakartaSansBundle(): Promise<EmbeddedFontBundle | null> {
+  if (cachedFonts) return cachedFonts;
+  if (typeof window === "undefined" || typeof fetch !== "function") {
+    return null;
+  }
+
+  try {
+    const [regular, semibold, bold] = await Promise.all([
+      fetchFontBase64("/fonts/PlusJakartaSans-Regular.ttf"),
+      fetchFontBase64("/fonts/PlusJakartaSans-SemiBold.ttf"),
+      fetchFontBase64("/fonts/PlusJakartaSans-Bold.ttf"),
+    ]);
+    cachedFonts = { regular, semibold, bold };
+    return cachedFonts;
+  } catch {
+    return null;
+  }
+}
+
+function registerDocumentFonts(
+  doc: JsPdfType,
+  fonts: EmbeddedFontBundle | null,
+): { regular: string; semibold: string; bold: string } {
+  if (!fonts) {
+    return {
+      regular: "helvetica",
+      semibold: "helvetica",
+      bold: "helvetica",
+    };
+  }
+
+  doc.addFileToVFS("PlusJakartaSans-Regular.ttf", fonts.regular);
+  doc.addFileToVFS("PlusJakartaSans-SemiBold.ttf", fonts.semibold);
+  doc.addFileToVFS("PlusJakartaSans-Bold.ttf", fonts.bold);
+
+  doc.addFont("PlusJakartaSans-Regular.ttf", "PlusJakartaSans", "normal");
+  doc.addFont(
+    "PlusJakartaSans-SemiBold.ttf",
+    "PlusJakartaSansSemiBold",
+    "normal",
+  );
+  doc.addFont("PlusJakartaSans-Bold.ttf", "PlusJakartaSans", "bold");
+
+  return {
+    regular: "PlusJakartaSans",
+    semibold: "PlusJakartaSansSemiBold",
+    bold: "PlusJakartaSans",
+  };
+}
+
+export function buildPrintableSections(
   story: StorySheet,
   selection: StorySectionSelection,
 ): SheetSection[] {
@@ -49,8 +130,9 @@ function buildPrintableSections(
       label: "Seberapa mengganggu aktivitas saya",
       value:
         story.tingkat_gangguan !== null
-          ? `${"●".repeat(story.tingkat_gangguan)}${"○".repeat(5 - story.tingkat_gangguan)}  ${story.tingkat_gangguan} dari 5, dinilai sendiri`
+          ? `${story.tingkat_gangguan} dari 5, dinilai sendiri`
           : "",
+      ratingScore: story.tingkat_gangguan ?? undefined,
     },
     {
       key: "yang_sudah_dicoba",
@@ -66,6 +148,7 @@ function buildPrintableSections(
       key: "kalimat_pembuka",
       label: "Kalimat pembuka",
       value: story.kalimat_pembuka.trim(),
+      boxed: true,
     },
   ];
 
@@ -75,14 +158,20 @@ function buildPrintableSections(
 /**
  * Membuat dan mengunduh PDF A4 sepenuhnya di sisi klien, dengan import
  * dinamis supaya jsPDF tidak ikut bundel awal (DESIGN 13).
+ * Menyematkan Plus Jakarta Sans bobot 400, 600, dan 700 (DESIGN 14).
  */
 export async function downloadStorySheetPdf(
   story: StorySheet,
   selection: StorySectionSelection,
 ): Promise<void> {
-  const { jsPDF } = await import("jspdf");
+  const [{ jsPDF }, fontBundle] = await Promise.all([
+    import("jspdf"),
+    loadPlusJakartaSansBundle(),
+  ]);
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const fontFamily = registerDocumentFonts(doc, fontBundle);
+  const usingCustomFont = fontBundle !== null;
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -92,12 +181,26 @@ export async function downloadStorySheetPdf(
 
   let y = 24;
 
+  const setBodyFont = () => {
+    doc.setFont(fontFamily.regular, "normal");
+  };
+  const setHeadingFont = () => {
+    if (usingCustomFont) {
+      doc.setFont(fontFamily.semibold, "normal");
+    } else {
+      doc.setFont(fontFamily.bold, "bold");
+    }
+  };
+  const setTitleFont = () => {
+    doc.setFont(fontFamily.bold, "bold");
+  };
+
   const drawFooter = () => {
     doc.setDrawColor(...PAPER.rule);
     doc.setLineWidth(0.2);
     doc.line(margin, footerY - 5, pageWidth - margin, footerY - 5);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
+    setBodyFont();
+    doc.setFontSize(8.5);
     doc.setTextColor(...PAPER.muted);
     doc.text(
       "Dibuat oleh pengguna dengan bantuan alat bantu. Bukan hasil diagnosis.",
@@ -114,14 +217,14 @@ export async function downloadStorySheetPdf(
     }
   };
 
-  // Judul dokumen
-  doc.setFont("helvetica", "bold");
+  // Judul dokumen (20 pt, DESIGN 14)
+  setTitleFont();
   doc.setFontSize(20);
   doc.setTextColor(...PAPER.accent);
   doc.text("Lembar Cerita", margin, y);
-  y += 8;
+  y += 7.5;
 
-  doc.setFont("helvetica", "normal");
+  setBodyFont();
   doc.setFontSize(9.5);
   doc.setTextColor(...PAPER.muted);
   const dateLabel = new Intl.DateTimeFormat("id-ID", {
@@ -138,46 +241,108 @@ export async function downloadStorySheetPdf(
   const sections = buildPrintableSections(story, selection);
 
   if (sections.length === 0) {
-    doc.setFont("helvetica", "italic");
+    setBodyFont();
     doc.setFontSize(11);
     doc.setTextColor(...PAPER.muted);
     doc.text("Belum ada bagian yang dipilih untuk dicetak.", margin, y);
   } else {
     for (const section of sections) {
-      ensureSpace(24);
+      ensureSpace(22);
 
-      doc.setFont("helvetica", "bold");
+      // Judul bagian (13 pt, SemiBold 600, DESIGN 14)
+      setHeadingFont();
       doc.setFontSize(13);
       doc.setTextColor(...PAPER.accent);
       doc.text(section.label, margin, y);
       y += 6;
 
-      const textX = section.quote ? margin + 4 : margin;
+      if (section.ratingScore !== undefined) {
+        // Skala 1-5 sebagai lima titik terisi sebagian + angkanya (DESIGN 14)
+        const dotRadius = 1.6;
+        const dotGap = 4.8;
+        const centerY = y - 1.2;
 
-      if (section.quote) {
-        const lines = doc.splitTextToSize(
-          section.value,
-          contentWidth - 4,
-        ) as string[];
-        const blockHeight = lines.length * 5.4 + 3;
         doc.setDrawColor(...PAPER.accent);
-        doc.setLineWidth(0.6);
-        doc.line(margin, y - 4, margin, y - 4 + blockHeight);
+        doc.setFillColor(...PAPER.accent);
+        doc.setLineWidth(0.35);
+
+        for (let i = 1; i <= 5; i += 1) {
+          const cx = margin + dotRadius + (i - 1) * dotGap;
+          if (i <= section.ratingScore) {
+            doc.circle(cx, centerY, dotRadius, "FD");
+          } else {
+            doc.circle(cx, centerY, dotRadius, "S");
+          }
+        }
+
+        setBodyFont();
+        doc.setFontSize(11);
+        doc.setTextColor(...PAPER.text);
+        doc.text(section.value, margin + 5 * dotGap + 3, y);
+        y += 10;
+        continue;
       }
 
-      doc.setFont("helvetica", "normal");
+      setBodyFont();
       doc.setFontSize(11);
       doc.setTextColor(...PAPER.text);
 
+      if (section.boxed) {
+        // Kalimat pembuka dalam kotak tipis (DESIGN 14)
+        const paddingX = 4;
+        const paddingY = 4;
+        const lines = doc.splitTextToSize(
+          section.value,
+          contentWidth - paddingX * 2,
+        ) as string[];
+        const lineHeight = 5.4;
+        const boxHeight = lines.length * lineHeight + paddingY * 2;
+        ensureSpace(boxHeight + 6);
+
+        const boxTop = y - 3.8;
+        doc.setDrawColor(...PAPER.muted);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(margin, boxTop, contentWidth, boxHeight, 2, 2, "S");
+
+        let lineY = boxTop + paddingY + 3.5;
+        for (const line of lines) {
+          doc.text(line, margin + paddingX, lineY);
+          lineY += lineHeight;
+        }
+        y = boxTop + boxHeight + 7;
+        continue;
+      }
+
+      const textX = section.quote ? margin + 4 : margin;
       const lines = doc.splitTextToSize(
         section.value,
         section.quote ? contentWidth - 8 : contentWidth,
       ) as string[];
+      const lineHeight = 5.4;
 
-      for (const line of lines) {
-        ensureSpace(8);
-        doc.text(line, textX, y);
-        y += 5.4;
+      if (section.quote) {
+        doc.setDrawColor(...PAPER.accent);
+        doc.setLineWidth(0.6);
+        let segmentStartY = y - 3.6;
+
+        for (let idx = 0; idx < lines.length; idx += 1) {
+          if (y + 8 > footerY - 10) {
+            doc.line(margin, segmentStartY, margin, y - 2);
+            drawFooter();
+            doc.addPage();
+            y = 24;
+            segmentStartY = y - 3.6;
+          }
+          doc.text(lines[idx], textX, y);
+          y += lineHeight;
+        }
+        doc.line(margin, segmentStartY, margin, y - 2);
+      } else {
+        for (const line of lines) {
+          ensureSpace(8);
+          doc.text(line, textX, y);
+          y += lineHeight;
+        }
       }
 
       y += 6;

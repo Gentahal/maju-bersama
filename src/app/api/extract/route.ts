@@ -7,7 +7,7 @@ import {
 } from "@/lib/schemas/story";
 import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
 import { STORY_EXTRACTION_PROMPT } from "@/lib/ai/prompts";
-import { generateValidatedJson } from "@/lib/ai/gemini";
+import { generateValidatedJson } from "@/lib/ai/hermes";
 
 export const maxDuration = 30;
 

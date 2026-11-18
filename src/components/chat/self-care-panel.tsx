@@ -3,6 +3,8 @@
 import Link from "next/link";
 import selfCareSteps from "@/data/self-care-steps.json";
 import type { TriageResult } from "@/lib/schemas/triage";
+import { AmbientBubbles } from "@/components/layout/ambient-bubbles";
+import { BreathingCircle } from "./breathing-circle";
 
 interface SelfCarePanelProps {
   triageResult: TriageResult;
@@ -25,9 +27,14 @@ export function SelfCarePanel({
     matchedSteps = selfCareSteps.slice(0, 3);
   }
   const visibleSteps = matchedSteps.slice(0, 3);
+  const includesBreathingStep = visibleSteps.some(
+    (step) => step.id === "pernapasan-kotak-4-4-4",
+  );
 
   return (
     <div className="stack-6">
+      <AmbientBubbles />
+
       <section>
         <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
           Beberapa langkah kecil yang bisa dicoba sekarang.
@@ -45,7 +52,11 @@ export function SelfCarePanel({
           Pilih satu untuk dimulai
         </h2>
 
-        <ul className="stack-4" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        <ul
+          role="list"
+          className="stack-4"
+          style={{ listStyle: "none", padding: 0, margin: 0 }}
+        >
           {visibleSteps.map((step) => (
             <li key={step.id} className="glass card">
               <p className="t-meta tnum">
@@ -59,16 +70,41 @@ export function SelfCarePanel({
                 {step.ringkasan}
               </p>
               <ol
-                className="t-body mt-3 space-y-1.5 pl-5"
+                className="t-body mt-3 list-decimal space-y-1.5 pl-5"
                 style={{ color: "var(--text-secondary)" }}
               >
                 {step.langkah.map((instruction, index) => (
                   <li key={index}>{instruction}</li>
                 ))}
               </ol>
+              {step.id === "pernapasan-kotak-4-4-4" && (
+                <div
+                  className="mt-4"
+                  style={{
+                    borderTop: "1px solid var(--line)",
+                    paddingTop: "1rem",
+                  }}
+                >
+                  <BreathingCircle />
+                </div>
+              )}
             </li>
           ))}
         </ul>
+
+        {!includesBreathingStep && (
+          <div className="glass card">
+            <h3 className="t-h3">Latihan napas singkat</h3>
+            <p
+              className="t-body mt-1"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Jika tubuh terasa tegang, coba ikuti ritme pernapasan kotak 4-4-4-4
+              di bawah ini.
+            </p>
+            <BreathingCircle />
+          </div>
+        )}
       </section>
 
       <div

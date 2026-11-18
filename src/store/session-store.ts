@@ -13,6 +13,7 @@ import type { CrisisSignalType } from "@/lib/safety/crisis-detector";
 export type SessionStage =
   | "chat"
   | "result_ringan"
+  | "result_profesional"
   | "review_cerita"
   | "krisis";
 
@@ -29,6 +30,7 @@ interface SessionState {
   triageResult: TriageResult | null;
   storySheet: StorySheet;
   storySelection: StorySectionSelection;
+  manualFallbackNotice: boolean;
   confidenceBefore: number | null;
   confidenceAfter: number | null;
   followUpIntent7Days: "ya" | "mungkin" | "belum" | null;
@@ -42,6 +44,7 @@ interface SessionState {
   setEmergencyDialogOpen: (open: boolean) => void;
   setTriageResult: (result: TriageResult) => void;
   setStorySheet: (sheet: StorySheet) => void;
+  setManualFallbackNotice: (notice: boolean) => void;
   updateStoryField: <K extends StorySectionKey>(
     key: K,
     value: StorySheet[K],
@@ -79,6 +82,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
   triageResult: null,
   storySheet: { ...DEFAULT_STORY_SHEET },
   storySelection: { ...DEFAULT_STORY_SELECTION },
+  manualFallbackNotice: false,
   confidenceBefore: null,
   confidenceAfter: null,
   followUpIntent7Days: null,
@@ -144,11 +148,14 @@ export const useSessionStore = create<SessionState>()((set) => ({
           ? "krisis"
           : triageResult.level === "ringan"
             ? "result_ringan"
-            : "review_cerita",
+            : "result_profesional",
       emergencyDialogOpen: triageResult.level === "krisis_akut",
     }),
 
   setStorySheet: (storySheet) => set({ storySheet }),
+
+  setManualFallbackNotice: (manualFallbackNotice) =>
+    set({ manualFallbackNotice }),
 
   updateStoryField: (key, value) =>
     set((state) => ({
@@ -180,6 +187,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
       triageResult: null,
       storySheet: { ...DEFAULT_STORY_SHEET },
       storySelection: { ...DEFAULT_STORY_SELECTION },
+      manualFallbackNotice: false,
       confidenceBefore: null,
       confidenceAfter: null,
       followUpIntent7Days: null,

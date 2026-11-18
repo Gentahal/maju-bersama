@@ -12,7 +12,7 @@ import {
   AMBIGUOUS_CRISIS_ADDENDUM,
   GUIDED_CHAT_SYSTEM_PROMPT,
 } from "@/lib/ai/prompts";
-import { AiServiceError, streamGuidedChatReply } from "@/lib/ai/gemini";
+import { AiServiceError, streamGuidedChatReply } from "@/lib/ai/hermes";
 
 export const maxDuration = 30;
 

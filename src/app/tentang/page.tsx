@@ -86,8 +86,9 @@ export default function TentangPage() {
               className="t-body mt-1 prose-measure"
               style={{ color: "var(--text-secondary)" }}
             >
-              Memakai layanan AI pihak ketiga lewat server, dengan validasi
-              ketat pada keluarannya.
+              Memakai runtime AI open-source (Hermes Agent) melalui endpoint
+              server yang dikonfigurasi, dengan validasi skema ketat pada
+              keluarannya.
             </dd>
           </div>
         </dl>
@@ -97,7 +98,11 @@ export default function TentangPage() {
         <h2 id="data-heading" className="t-h2">
           Ke mana datamu pergi
         </h2>
-        <ul className="stack-4" style={{ listStyle: "none", padding: 0 }}>
+        <ul
+          role="list"
+          className="stack-4"
+          style={{ listStyle: "none", padding: 0 }}
+        >
           <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
             Tanpa akun dan tanpa database. Tidak ada email, nama, atau pelacak
             iklan.
@@ -106,8 +111,9 @@ export default function TentangPage() {
             Server tidak menulis isi percakapan ke log.
           </li>
           <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
-            Teks percakapan dikirim ke layanan AI pihak ketiga hanya untuk
-            membuat balasan dan ringkasan. PDF dibuat sepenuhnya di browser.
+            Teks percakapan dikirim ke endpoint Hermes Agent yang dikonfigurasi
+            di server hanya untuk membuat balasan dan ringkasan. PDF dibuat
+            sepenuhnya di browser.
           </li>
         </ul>
       </section>

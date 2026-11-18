@@ -4,14 +4,35 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
+import type { ChatMessage } from "@/lib/schemas/chat";
 import { TriageResultSchema } from "@/lib/schemas/triage";
-import { StorySheetSchema } from "@/lib/schemas/story";
+import {
+  DEFAULT_STORY_SHEET,
+  StorySheetSchema,
+  type StorySheet,
+} from "@/lib/schemas/story";
 import { DepthIndicator } from "./depth-indicator";
 import { SelfCarePanel } from "./self-care-panel";
+import { ProfessionalResultPanel } from "./professional-result-panel";
 import { StoryReview } from "./story-review";
 import { CrisisBanner } from "../safety/crisis-banner";
 
 const MAX_USER_TURNS = 12;
+
+function buildClientFallbackSheet(messages: ReadonlyArray<ChatMessage>): StorySheet {
+  const userText = messages
+    .filter((m) => m.role === "user")
+    .map((m) => m.content.trim())
+    .filter(Boolean)
+    .join(" ");
+
+  return {
+    ...DEFAULT_STORY_SHEET,
+    perasaan: userText.slice(0, 1000),
+    kalimat_pembuka:
+      "Aku bingung mulai dari mana, tapi ada beberapa hal yang sedang membebaniku belakangan ini.",
+  };
+}
 
 export function GuidedChat() {
   const hasConsented = useSessionStore((s) => s.hasConsented);
@@ -28,6 +49,9 @@ export function GuidedChat() {
   const setCrisisSignal = useSessionStore((s) => s.setCrisisSignal);
   const setTriageResult = useSessionStore((s) => s.setTriageResult);
   const setStorySheet = useSessionStore((s) => s.setStorySheet);
+  const setManualFallbackNotice = useSessionStore(
+    (s) => s.setManualFallbackNotice,
+  );
   const clearAllData = useSessionStore((s) => s.clearAllData);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
 
@@ -36,11 +60,17 @@ export function GuidedChat() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastFailedInput, setLastFailedInput] = useState<string | null>(null);
+  const [viewportLogHeight, setViewportLogHeight] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const lastCompositionEndRef = useRef<number | null>(null);
+  const prevStageRef = useRef(stage);
 
   const userTurnCount = messages.filter((m) => m.role === "user").length;
   const reachedTurnLimit = userTurnCount >= MAX_USER_TURNS;
+  const canSend =
+    Boolean(input.trim()) && !isStreaming && !isAnalyzing && !reachedTurnLimit;
 
   // textarea tumbuh otomatis sampai 5 baris (DESIGN 9.3)
   useEffect(() => {
@@ -56,6 +86,38 @@ export function GuidedChat() {
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [messages]);
+
+  // Menjaga kolom ketik dan header tetap terlihat saat keyboard layar muncul (DESIGN 12)
+  useEffect(() => {
+    if (stage !== "chat") return;
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!vv) return;
+
+    const handleViewportChange = () => {
+      const nextHeight = Math.max(180, Math.floor(vv.height * 0.44));
+      setViewportLogHeight(nextHeight);
+      if (logRef.current) {
+        logRef.current.scrollTop = logRef.current.scrollHeight;
+      }
+    };
+
+    handleViewportChange();
+    vv.addEventListener("resize", handleViewportChange);
+    return () => {
+      vv.removeEventListener("resize", handleViewportChange);
+      setViewportLogHeight(null);
+    };
+  }, [stage]);
+
+  // Pindahkan fokus ke heading utama layar baru saat berpindah tahap
+  useEffect(() => {
+    if (prevStageRef.current !== stage) {
+      prevStageRef.current = stage;
+      requestAnimationFrame(() => {
+        document.getElementById("konten-utama")?.focus();
+      });
+    }
+  }, [stage]);
 
   if (!hasConsented) {
     return (
@@ -200,7 +262,54 @@ export function GuidedChat() {
     }
   };
 
+  const extractAndOpenReview = async (forceFallbackNotice = false) => {
+    setIsAnalyzing(true);
+    let usedFallback = forceFallbackNotice;
+
+    try {
+      const extractRes = await fetch("/api/extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages, sessionToken }),
+      });
+
+      if (extractRes.ok) {
+        const data = (await extractRes.json()) as {
+          story?: unknown;
+          fallback?: boolean;
+        };
+        const parsedStory = StorySheetSchema.safeParse(data.story);
+        if (parsedStory.success) {
+          setStorySheet(parsedStory.data);
+          if (data.fallback) usedFallback = true;
+        } else {
+          setStorySheet(buildClientFallbackSheet(messages));
+          usedFallback = true;
+        }
+      } else {
+        setStorySheet(buildClientFallbackSheet(messages));
+        usedFallback = true;
+      }
+    } catch {
+      setStorySheet(buildClientFallbackSheet(messages));
+      usedFallback = true;
+    } finally {
+      setManualFallbackNotice(usedFallback);
+      setStage("review_cerita");
+      setIsAnalyzing(false);
+    }
+  };
+
   const handleFinishSession = async () => {
+    if (isStreaming || isAnalyzing) return;
+
+    if (userTurnCount === 0) {
+      setManualFallbackNotice(false);
+      setStorySheet({ ...DEFAULT_STORY_SHEET });
+      setStage("review_cerita");
+      return;
+    }
+
     setIsAnalyzing(true);
     setErrorMessage(null);
 
@@ -212,52 +321,22 @@ export function GuidedChat() {
       });
 
       if (!classifyRes.ok) {
-        setStage("review_cerita");
+        await extractAndOpenReview(true);
         return;
       }
 
       const rawClassify: unknown = await classifyRes.json();
       const parsedClassify = TriageResultSchema.safeParse(rawClassify);
       if (!parsedClassify.success) {
-        setStage("review_cerita");
+        await extractAndOpenReview(true);
         return;
       }
 
-      const result = parsedClassify.data;
-      if (result.level === "perlu_dukungan_profesional") {
-        await extractAndOpenReview(result);
-      } else {
-        setTriageResult(result);
-      }
+      setManualFallbackNotice(false);
+      setTriageResult(parsedClassify.data);
     } catch {
-      setStage("review_cerita");
+      await extractAndOpenReview(true);
     } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  const extractAndOpenReview = async (resultOverride?: typeof triageResult) => {
-    setIsAnalyzing(true);
-    try {
-      const extractRes = await fetch("/api/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages, sessionToken }),
-      });
-
-      if (extractRes.ok) {
-        const data = (await extractRes.json()) as { story?: unknown };
-        const parsedStory = StorySheetSchema.safeParse(data.story);
-        if (parsedStory.success) {
-          setStorySheet(parsedStory.data);
-        }
-      }
-    } finally {
-      if (resultOverride) {
-        setTriageResult(resultOverride);
-      } else {
-        setStage("review_cerita");
-      }
       setIsAnalyzing(false);
     }
   };
@@ -284,6 +363,22 @@ export function GuidedChat() {
           >
             Lihat semua kontak bantuan
           </button>
+          <Link
+            href="/layanan?kebutuhan=butuh_segera"
+            className="btn btn-secondary"
+          >
+            Buka Peta Layanan
+          </Link>
+          <button
+            type="button"
+            disabled={isAnalyzing}
+            onClick={() => void extractAndOpenReview()}
+            className="btn-text mx-auto"
+          >
+            {isAnalyzing
+              ? "Menyiapkan lembar cerita..."
+              : "Siapkan lembar cerita setelah siap"}
+          </button>
           <button
             type="button"
             onClick={() => setStage("chat")}
@@ -305,7 +400,17 @@ export function GuidedChat() {
       {stage === "result_ringan" && triageResult && (
         <SelfCarePanel
           triageResult={triageResult}
-          onMoveToProfessionalSheet={() => extractAndOpenReview()}
+          onMoveToProfessionalSheet={() => void extractAndOpenReview()}
+          onResetChat={clearAllData}
+        />
+      )}
+
+      {stage === "result_profesional" && triageResult && (
+        <ProfessionalResultPanel
+          triageResult={triageResult}
+          isPreparing={isAnalyzing}
+          onPrepareStorySheet={() => void extractAndOpenReview()}
+          onBackToChat={() => setStage("chat")}
           onResetChat={clearAllData}
         />
       )}
@@ -314,12 +419,12 @@ export function GuidedChat() {
 
       {stage === "chat" && (
         <section
-          aria-labelledby="percakapan-title"
+          aria-labelledby="konten-utama"
           className="flex flex-col gap-4"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 id="percakapan-title" tabIndex={-1} className="t-h2">
+              <h1 id="konten-utama" tabIndex={-1} className="t-h2">
                 Percakapan
               </h1>
               <span className="chip chip-ai mt-2 md:hidden">
@@ -334,6 +439,11 @@ export function GuidedChat() {
             aria-live="polite"
             aria-busy={isStreaming}
             className="flex max-h-[58dvh] flex-col gap-4 overflow-y-auto pr-1"
+            style={
+              viewportLogHeight
+                ? { maxHeight: `${viewportLogHeight}px` }
+                : undefined
+            }
           >
             {messages.map((msg, idx) => {
               const isUser = msg.role === "user";
@@ -353,7 +463,7 @@ export function GuidedChat() {
                         <span />
                         <span />
                       </span>
-                      <span className="visually-hidden">AI sedang menulis</span>
+                      <span className="typing-text">AI sedang menulis</span>
                     </div>
                   ) : (
                     <div
@@ -388,7 +498,11 @@ export function GuidedChat() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setStage("review_cerita")}
+                  onClick={() => {
+                    setStorySheet(buildClientFallbackSheet(messages));
+                    setManualFallbackNotice(true);
+                    setStage("review_cerita");
+                  }}
                   className="btn btn-secondary btn-sm"
                 >
                   Isi lembar sendiri
@@ -401,8 +515,10 @@ export function GuidedChat() {
           )}
 
           <form
+            ref={formRef}
             onSubmit={(e) => {
               e.preventDefault();
+              if (!canSend) return;
               void sendMessage(input);
             }}
             className="stack-4"
@@ -424,11 +540,22 @@ export function GuidedChat() {
                 rows={2}
                 value={input}
                 disabled={isStreaming || isAnalyzing || reachedTurnLimit}
+                onCompositionEnd={(e) => {
+                  lastCompositionEndRef.current = e.timeStamp;
+                }}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    void sendMessage(input);
+                    if (
+                      e.nativeEvent.isComposing ||
+                      (lastCompositionEndRef.current !== null &&
+                        Math.abs(e.timeStamp - lastCompositionEndRef.current) <
+                          50)
+                    ) {
+                      return;
+                    }
+                    formRef.current?.requestSubmit();
                   }
                 }}
                 aria-describedby="chat-hint"
@@ -441,9 +568,7 @@ export function GuidedChat() {
               />
               <button
                 type="submit"
-                disabled={
-                  !input.trim() || isStreaming || isAnalyzing || reachedTurnLimit
-                }
+                aria-disabled={!canSend}
                 aria-label="Kirim pesan"
                 className="btn btn-primary shrink-0"
                 style={{ width: 48, padding: 0 }}
