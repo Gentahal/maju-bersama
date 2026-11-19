@@ -44,31 +44,21 @@ const PHASES: readonly BreathingPhase[] = [
 export function BreathingCircle() {
   const [isRunning, setIsRunning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
-  const [phaseIndex, setPhaseIndex] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(4);
-  const [cycles, setCycles] = useState(0);
+  const [tickCount, setTickCount] = useState(0);
 
   useEffect(() => {
     if (!isRunning) return;
 
     const timer = window.setInterval(() => {
-      setSecondsLeft((prevSeconds) => {
-        if (prevSeconds > 1) {
-          return prevSeconds - 1;
-        }
-        setPhaseIndex((prevPhase) => {
-          const nextPhase = (prevPhase + 1) % PHASES.length;
-          if (nextPhase === 0) {
-            setCycles((c) => c + 1);
-          }
-          return nextPhase;
-        });
-        return 4;
-      });
+      setTickCount((prev) => prev + 1);
     }, 1000);
 
     return () => window.clearInterval(timer);
   }, [isRunning]);
+
+  const secondsLeft = 4 - (tickCount % 4);
+  const phaseIndex = Math.floor(tickCount / 4) % PHASES.length;
+  const cycles = Math.floor(tickCount / (4 * PHASES.length));
 
   const activePhase = PHASES[phaseIndex];
   const scaleValue = isRunning ? activePhase.scale : 0.74;
@@ -77,9 +67,7 @@ export function BreathingCircle() {
   const handleTogglePause = () => {
     if (!hasStarted) {
       setHasStarted(true);
-      setPhaseIndex(0);
-      setSecondsLeft(4);
-      setCycles(0);
+      setTickCount(0);
       setIsRunning(true);
       return;
     }
@@ -88,9 +76,7 @@ export function BreathingCircle() {
 
   const handleRestart = () => {
     setHasStarted(true);
-    setCycles(0);
-    setPhaseIndex(0);
-    setSecondsLeft(4);
+    setTickCount(0);
     setIsRunning(true);
   };
 

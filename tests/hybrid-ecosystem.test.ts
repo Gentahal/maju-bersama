@@ -6,7 +6,11 @@ import {
   buildStudentWeeklyPatternSummary,
   createCaseTicket,
   DEFAULT_DEMO_PASSWORD,
+  deleteCaseTicket,
   deleteConnectedUserAccount,
+  deleteManagedService,
+  deleteSelfCareStep,
+  deleteStudentCheckIn,
   getActivePolicyConfig,
   getAnonymousAdminInsights,
   getManagedServices,
@@ -17,6 +21,8 @@ import {
   overrideAndUpdateTicket,
   resetConnectedStoreForTests,
   updateActivePolicyConfig,
+  updateConnectedUserProfile,
+  updateStudentCheckIn,
   verifyPassword,
 } from "@/lib/db/connected-store";
 import { getPrismaClient, isPostgresConfigured } from "@/lib/db/prisma";
@@ -33,13 +39,13 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     resetConnectedStoreForTests();
   });
 
-  it("orders Counselor Service Desk tickets by urgency (KRISIS -> PROFESIONAL -> RINGAN) and supports Human-in-the-Loop override", () => {
-    const tickets = listCaseTickets();
+  it("orders Counselor Service Desk tickets by urgency (KRISIS -> PROFESIONAL -> RINGAN) and supports Human-in-the-Loop override & delete", async () => {
+    const tickets = await listCaseTickets();
     expect(tickets.length).toBeGreaterThanOrEqual(3);
     expect(tickets[0].finalTriageLevel).toBe("KRISIS");
 
     const lowestTicket = tickets[tickets.length - 1];
-    const updated = overrideAndUpdateTicket({
+    const updated = await overrideAndUpdateTicket({
       ticketId: lowestTicket.id,
       counselorId: "usr-demo-counselor",
       finalTriageLevel: "KRISIS",
@@ -51,11 +57,19 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     expect(updated?.finalTriageLevel).toBe("KRISIS");
     expect(updated?.isOverridden).toBe(true);
     expect(updated?.status).toBe("DIJADWALKAN");
+
+    // Delete ticket CRUD
+    const deleted = await deleteCaseTicket({
+      ticketId: lowestTicket.id,
+      requesterId: "usr-demo-counselor",
+      requesterRole: "COUNSELOR",
+    });
+    expect(deleted).toBe(true);
   });
 
-  it("computes Student 60-second check-in weekly patterns and enforces anonymous Admin insights without story leakage", () => {
-    const student = loginOrCreateConnectedUser({ role: "STUDENT" });
-    addStudentCheckIn({
+  it("computes Student 60-second check-in weekly patterns (Create, Read, Update, Delete) and enforces anonymous Admin insights without story leakage", async () => {
+    const student = await loginOrCreateConnectedUser({ role: "STUDENT" });
+    const created = await addStudentCheckIn({
       userId: student.id,
       moodScore: 2,
       energyScore: 2,
@@ -63,33 +77,56 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
       shortNote: "Persiapan sidang proposal.",
     });
 
-    const checkIns = getStudentCheckIns(student.id);
+    // Update check-in CRUD
+    const edited = await updateStudentCheckIn({
+      id: created.id,
+      userId: student.id,
+      moodScore: 3,
+      shortNote: "Persiapan sidang proposal sudah dibantu teman.",
+    });
+    expect(edited?.moodScore).toBe(3);
+
+    const checkIns = await getStudentCheckIns(student.id);
     const pattern = buildStudentWeeklyPatternSummary(checkIns);
     expect(pattern.averageMood).toBeGreaterThan(0);
     expect(pattern.narrativeSummary).toContain("suasana hatimu");
 
-    const adminInsights = getAnonymousAdminInsights();
+    const adminInsights = await getAnonymousAdminInsights();
     expect(adminInsights.totalCheckIns).toBeGreaterThanOrEqual(checkIns.length);
     expect(adminInsights.triggerTrends.length).toBeGreaterThan(0);
     // Admin insights payload must never expose individual storySheetJson
     expect(JSON.stringify(adminInsights)).not.toContain("storySheetJson");
+
+    // Delete check-in CRUD
+    const removed = await deleteStudentCheckIn({
+      id: created.id,
+      userId: student.id,
+    });
+    expect(removed).toBe(true);
   });
 
-  it("enforces UU PDP Right to Erasure (onDelete: Cascade) for connected student accounts", () => {
-    const tempUser = loginOrCreateConnectedUser({
+  it("enforces UU PDP Right to Erasure (onDelete: Cascade) for connected student accounts", async () => {
+    const tempUser = await loginOrCreateConnectedUser({
       email: "uji.hapus@student.telkomuniversity.ac.id",
       name: "Mahasiswa Uji Hapus",
       role: "STUDENT",
     });
 
-    addStudentCheckIn({
+    const updatedProfile = await updateConnectedUserProfile({
+      userId: tempUser.id,
+      name: "Mahasiswa Samaran Baru",
+      faculty: "Fakultas Rekayasa Industri",
+    });
+    expect(updatedProfile?.name).toBe("Mahasiswa Samaran Baru");
+
+    await addStudentCheckIn({
       userId: tempUser.id,
       moodScore: 3,
       energyScore: 3,
       triggers: ["Akademik"],
     });
 
-    createCaseTicket({
+    await createCaseTicket({
       studentId: tempUser.id,
       studentAlias: "Samaran Uji",
       aiTriageLevel: "PROFESIONAL",
@@ -99,11 +136,11 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
       },
     });
 
-    const erased = deleteConnectedUserAccount(tempUser.id);
+    const erased = await deleteConnectedUserAccount(tempUser.id);
     expect(erased.deletedCheckIns).toBe(1);
     expect(erased.deletedTickets).toBe(1);
-    expect(getStudentCheckIns(tempUser.id)).toHaveLength(0);
-    expect(listCaseTickets({ studentId: tempUser.id })).toHaveLength(0);
+    expect(await getStudentCheckIns(tempUser.id)).toHaveLength(0);
+    expect(await listCaseTickets({ studentId: tempUser.id })).toHaveLength(0);
   });
 
   it("generates RFC 5545 .ics calendar reminder and WhatsApp handover URL", () => {
@@ -132,7 +169,7 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     expect(decodeURIComponent(waUrl)).toContain("Sulit fokus kuliah");
   });
 
-  it("validates encrypted scrypt password authentication, raw transcript consent (F8), Admin Policy sync to Lapis 0 (F9), and Prisma Client setup", () => {
+  it("validates encrypted scrypt password authentication, raw transcript consent (F8), Admin Policy & Service CRUD sync to Lapis 0 (F9), and Prisma Client setup", async () => {
     // Point A: Prisma Client helper
     expect(typeof isPostgresConfigured()).toBe("boolean");
     if (!isPostgresConfigured()) {
@@ -145,21 +182,21 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     expect(verifyPassword("RahasiaKampus2027!", hashed)).toBe(true);
     expect(verifyPassword("SalahPassword", hashed)).toBe(false);
 
-    const wrongLogin = authenticateConnectedUser({
+    const wrongLogin = await authenticateConnectedUser({
       email: "raka.putra@student.telkomuniversity.ac.id",
       password: "PasswordSalah123",
     });
     expect(wrongLogin.ok).toBe(false);
 
-    const validLogin = authenticateConnectedUser({
+    const validLogin = await authenticateConnectedUser({
       email: "raka.putra@student.telkomuniversity.ac.id",
       password: DEFAULT_DEMO_PASSWORD,
     });
     expect(validLogin.ok).toBe(true);
 
     // Point C: F8 Optional Raw Chat Transcript permission
-    const student = loginOrCreateConnectedUser({ role: "STUDENT" });
-    const privateTicket = createCaseTicket({
+    const student = await loginOrCreateConnectedUser({ role: "STUDENT" });
+    const privateTicket = await createCaseTicket({
       studentId: student.id,
       aiTriageLevel: "PROFESIONAL",
       storySheetJson: DEFAULT_STORY_SHEET,
@@ -169,7 +206,7 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     expect(privateTicket.allowRawTranscript).toBe(false);
     expect(privateTicket.rawTranscript).toBeNull();
 
-    const consentedTicket = createCaseTicket({
+    const consentedTicket = await createCaseTicket({
       studentId: student.id,
       aiTriageLevel: "PROFESIONAL",
       storySheetJson: DEFAULT_STORY_SHEET,
@@ -179,9 +216,9 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     expect(consentedTicket.allowRawTranscript).toBe(true);
     expect(consentedTicket.rawTranscript).toHaveLength(1);
 
-    // Point D: F9 PolicyConfig selfCareLibrary + real-time Lapis 0 crisis keyword sync + addManagedService
-    const currentPolicy = getActivePolicyConfig();
-    updateActivePolicyConfig({
+    // Point D: F9 PolicyConfig selfCareLibrary + real-time Lapis 0 crisis keyword sync + Service CRUD
+    const currentPolicy = await getActivePolicyConfig();
+    await updateActivePolicyConfig({
       version: "v1.5-custom-test",
       reviewerName: "Dr. Psikolog Uji",
       reviewedAt: "2026-11-19",
@@ -209,12 +246,17 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     );
     expect(syncedCrisis.signal).toBe("explicit");
     expect(syncedCrisis.keywordVersion).toBe("v1.5-custom-test");
-    expect(getActivePolicyConfig().selfCareLibrary.length).toBe(
+    expect((await getActivePolicyConfig()).selfCareLibrary.length).toBe(
       currentPolicy.selfCareLibrary.length + 1,
     );
 
-    const beforeSvcCount = getManagedServices().length;
-    const addedSvc = addManagedService({
+    await deleteSelfCareStep("grounding-54321");
+    expect((await getActivePolicyConfig()).selfCareLibrary.length).toBe(
+      currentPolicy.selfCareLibrary.length,
+    );
+
+    const beforeSvcCount = (await getManagedServices()).length;
+    const addedSvc = await addManagedService({
       nama: "Puskesmas Kujangsari Bandung",
       jenis: "puskesmas",
       alamat: "Jl. Terusan Buah Batu, Kota Bandung",
@@ -227,7 +269,10 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
       sumber: "Verifikasi Admin Kampus",
     });
     expect(addedSvc.nama).toBe("Puskesmas Kujangsari Bandung");
-    expect(getManagedServices().length).toBe(beforeSvcCount + 1);
+    expect((await getManagedServices()).length).toBe(beforeSvcCount + 1);
+
+    const deletedSvc = await deleteManagedService(addedSvc.id);
+    expect(deletedSvc).toBe(true);
+    expect((await getManagedServices()).length).toBe(beforeSvcCount);
   });
 });
-

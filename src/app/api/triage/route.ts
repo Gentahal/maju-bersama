@@ -73,8 +73,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Deterministic crisis check BEFORE calling AI (PRD 7.1 #1 & #2)
-  // Memuat PolicyConfig aktif agar kata kunci yang diperbarui Admin langsung tersinkronisasi
-  getActivePolicyConfig();
+  // Memuat PolicyConfig aktif dari Neon PostgreSQL agar kata kunci yang diperbarui Admin langsung tersinkronisasi
+  await getActivePolicyConfig();
   const preScan = scanConversationForCrisis(messages);
   if (preScan.signal === "explicit") {
     const stream = new ReadableStream({

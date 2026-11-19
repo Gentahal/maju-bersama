@@ -86,14 +86,12 @@ export function ConsentGate({
   };
 
   const handleToggleUnder18 = () => {
-    setShowUnder18((prev) => {
-      const next = !prev;
-      if (next) {
-        markUnder18();
-        setAgeConfirmed(false);
-      }
-      return next;
-    });
+    const next = !showUnder18;
+    setShowUnder18(next);
+    if (next) {
+      markUnder18();
+      setAgeConfirmed(false);
+    }
   };
 
   return (
@@ -315,7 +313,13 @@ export function ConsentGate({
                 type="checkbox"
                 className="check-box"
                 checked={ageConfirmed}
-                onChange={(e) => setAgeConfirmed(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setAgeConfirmed(checked);
+                  if (checked) {
+                    setShowUnder18(false);
+                  }
+                }}
               />
               <span className="text-[0.9375rem] font-medium leading-snug">
                 Saya berusia 18 tahun atau lebih.

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { StorySheetSchema } from "@/lib/schemas/story";
 import {
   createCaseTicket,
+  deleteCaseTicket,
   listCaseTickets,
   type DbTriageLevel,
 } from "@/lib/db/connected-store";
@@ -28,18 +29,18 @@ const CreateTicketSchema = z.object({
 
 /**
  * GET /api/tickets
- * - COUNSELOR: Melihat seluruh antrean tiket yang diurutkan berdasarkan urgensi triase.
+ * - COUNSELOR: Melihat seluruh antrean tiket yang diurutkan berdasarkan urgensi triase dari Neon PostgreSQL.
  * - STUDENT: Hanya melihat tiket miliknya sendiri.
  * - ADMIN: Ditolak (403) sesuai PRD Bagian 10 (Admin hanya melihat agregat anonim, bukan Lembar Cerita individu).
  */
 export async function GET(req: NextRequest) {
-  const auth = requireRole(req, ["STUDENT", "COUNSELOR"]);
+  const auth = await requireRole(req, ["STUDENT", "COUNSELOR"]);
   if (!auth.ok) return auth.response;
 
   const tickets =
     auth.user.role === "COUNSELOR"
-      ? listCaseTickets()
-      : listCaseTickets({ studentId: auth.user.id });
+      ? await listCaseTickets()
+      : await listCaseTickets({ studentId: auth.user.id });
 
   return NextResponse.json(
     { tickets },
@@ -49,10 +50,10 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/tickets (PRD v1.4 F4 & 9.3)
- * Mengirimkan Lembar Cerita ke antrean Service Desk Konselor Kampus.
+ * Mengirimkan Lembar Cerita ke antrean Service Desk Konselor Kampus di Neon PostgreSQL.
  */
 export async function POST(req: NextRequest) {
-  const user = getSessionUserFromRequest(req);
+  const user = await getSessionUserFromRequest(req);
   if (!user) {
     return NextResponse.json(
       {
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
   const aiLevel: DbTriageLevel = parsed.data.aiTriageLevel;
   const finalLevel: DbTriageLevel = parsed.data.finalTriageLevel ?? aiLevel;
 
-  const ticket = createCaseTicket({
+  const ticket = await createCaseTicket({
     studentId: user.id,
     studentAlias: parsed.data.studentAlias,
     studentFaculty: user.faculty,
@@ -106,3 +107,42 @@ export async function POST(req: NextRequest) {
   );
 }
 
+/**
+ * DELETE /api/tickets?id=TCK-...
+ * Menghapus atau menarik kembali tiket konseling dari Neon PostgreSQL.
+ */
+export async function DELETE(req: NextRequest) {
+  const auth = await requireRole(req, ["STUDENT", "COUNSELOR"]);
+  if (!auth.ok) return auth.response;
+
+  const ticketId = req.nextUrl.searchParams.get("id");
+  if (!ticketId) {
+    return NextResponse.json(
+      { errorCode: "BAD_REQUEST", message: "Parameter id tiket wajib diisi." },
+      { status: 400 },
+    );
+  }
+
+  const deleted = await deleteCaseTicket({
+    ticketId,
+    requesterId: auth.user.id,
+    requesterRole: auth.user.role,
+  });
+
+  if (!deleted) {
+    return NextResponse.json(
+      { errorCode: "NOT_FOUND", message: "Tiket tidak ditemukan." },
+      { status: 404 },
+    );
+  }
+
+  const tickets =
+    auth.user.role === "COUNSELOR"
+      ? await listCaseTickets()
+      : await listCaseTickets({ studentId: auth.user.id });
+
+  return NextResponse.json(
+    { deleted: true, tickets },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}

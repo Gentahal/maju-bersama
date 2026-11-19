@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth/session";
 import {
   addManagedService,
+  deleteManagedService,
+  deleteSelfCareStep,
   getActivePolicyConfig,
   getAnonymousAdminInsights,
   getManagedServices,
@@ -29,6 +31,10 @@ const AdminUpdateSchema = z.discriminatedUnion("action", [
     explicitCrisis: z.array(z.string()).min(1),
     ambiguousCrisis: z.array(z.string()).min(1),
     selfCareLibrary: z.array(SelfCareStepSchema).optional(),
+  }),
+  z.object({
+    action: z.literal("delete_self_care_step"),
+    stepId: z.string().min(1),
   }),
   z.object({
     action: z.literal("verify_service"),
@@ -59,20 +65,26 @@ const AdminUpdateSchema = z.discriminatedUnion("action", [
     sumber: z.string().min(2).max(160),
     tanggalVerifikasi: z.string().max(20).optional(),
   }),
+  z.object({
+    action: z.literal("delete_service"),
+    serviceId: z.string().min(1),
+  }),
 ]);
 
 /**
- * PRD v1.4 F9, Bagian 9.3 & 10 — GET /api/admin/insights
- * Mengambil analitik agregat anonim dari Pattern & Insights Agent beserta konfigurasi kebijakan.
+ * PRD v1.4 F9, Bagian 9.3 & 10 — GET & PATCH /api/admin/insights
+ * Mengambil analitik agregat anonim dari Pattern & Insights Agent beserta CRUD PolicyConfig & Direktori Layanan di Neon PostgreSQL.
  * Hanya dapat diakses oleh peran ADMIN (RBAC).
  */
 export async function GET(req: NextRequest) {
-  const auth = requireRole(req, ["ADMIN"]);
+  const auth = await requireRole(req, ["ADMIN"]);
   if (!auth.ok) return auth.response;
 
-  const insights = getAnonymousAdminInsights();
-  const policyConfig = getActivePolicyConfig();
-  const services = getManagedServices();
+  const [insights, policyConfig, services] = await Promise.all([
+    getAnonymousAdminInsights(),
+    getActivePolicyConfig(),
+    getManagedServices(),
+  ]);
 
   return NextResponse.json(
     {
@@ -85,7 +97,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = requireRole(req, ["ADMIN"]);
+  const auth = await requireRole(req, ["ADMIN"]);
   if (!auth.ok) return auth.response;
 
   let body: unknown;
@@ -107,7 +119,15 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (parsed.data.action === "update_policy") {
-    const updatedPolicy = updateActivePolicyConfig(parsed.data);
+    const updatedPolicy = await updateActivePolicyConfig(parsed.data);
+    return NextResponse.json(
+      { policyConfig: updatedPolicy },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  if (parsed.data.action === "delete_self_care_step") {
+    const updatedPolicy = await deleteSelfCareStep(parsed.data.stepId);
     return NextResponse.json(
       { policyConfig: updatedPolicy },
       { headers: { "Cache-Control": "no-store" } },
@@ -115,17 +135,33 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (parsed.data.action === "add_service") {
-    const created = addManagedService({
+    const created = await addManagedService({
       ...parsed.data,
       tanggal_verifikasi: parsed.data.tanggalVerifikasi,
     });
+    const services = await getManagedServices();
     return NextResponse.json(
-      { service: created, services: getManagedServices() },
+      { service: created, services },
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   }
 
-  const updatedService = updateServiceVerificationDate(
+  if (parsed.data.action === "delete_service") {
+    const deleted = await deleteManagedService(parsed.data.serviceId);
+    if (!deleted) {
+      return NextResponse.json(
+        { errorCode: "NOT_FOUND", message: "Entri layanan tidak ditemukan." },
+        { status: 404 },
+      );
+    }
+    const services = await getManagedServices();
+    return NextResponse.json(
+      { deleted: true, services },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const updatedService = await updateServiceVerificationDate(
     parsed.data.serviceId,
     parsed.data.tanggalVerifikasi,
   );
@@ -136,8 +172,9 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
+  const services = await getManagedServices();
   return NextResponse.json(
-    { service: updatedService, services: getManagedServices() },
+    { service: updatedService, services },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

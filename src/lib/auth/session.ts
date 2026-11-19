@@ -7,9 +7,9 @@ import {
 
 export const SESSION_COOKIE_NAME = "jc_connected_uid";
 
-export function getSessionUserFromRequest(
+export async function getSessionUserFromRequest(
   req: NextRequest,
-): ConnectedUser | null {
+): Promise<ConnectedUser | null> {
   const uid =
     req.cookies.get(SESSION_COOKIE_NAME)?.value ||
     req.headers.get("x-jc-user-id") ||
@@ -18,13 +18,14 @@ export function getSessionUserFromRequest(
   return getConnectedUserById(uid);
 }
 
-export function requireRole(
+export async function requireRole(
   req: NextRequest,
   allowedRoles: ReadonlyArray<UserRole>,
-):
+): Promise<
   | { ok: true; user: ConnectedUser }
-  | { ok: false; response: Response } {
-  const user = getSessionUserFromRequest(req);
+  | { ok: false; response: Response }
+> {
+  const user = await getSessionUserFromRequest(req);
   if (!user) {
     return {
       ok: false,
@@ -54,4 +55,3 @@ export function requireRole(
 
   return { ok: true, user };
 }
-

@@ -158,6 +158,33 @@ export function CounselorDashboard() {
     }
   };
 
+  const handleDeleteCurrentTicket = async () => {
+    if (!selectedTicketId || isSaving) return;
+    setIsSaving(true);
+    setSaveFeedback(null);
+    try {
+      const res = await fetch(`/api/tickets/${selectedTicketId}/override`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        const ticketRes = await fetch("/api/tickets", { cache: "no-store" });
+        if (ticketRes.ok) {
+          const ticketData = (await ticketRes.json()) as {
+            tickets: CaseTicketRecord[];
+          };
+          setTickets(ticketData.tickets);
+          if (ticketData.tickets.length > 0) {
+            selectTicket(ticketData.tickets[0]);
+          } else {
+            setSelectedTicketId(null);
+          }
+        }
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl py-8">
@@ -551,18 +578,29 @@ export function CounselorDashboard() {
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="btn btn-primary w-full sm:w-auto"
-              >
-                {isSaving && <LoadingSpinner size={18} />}
-                <span>
-                  {isSaving
-                    ? "Menyimpan Pembaruan..."
-                    : "Simpan Override & Catatan Tindak Lanjut"}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="btn btn-primary w-full sm:w-auto"
+                >
+                  {isSaving && <LoadingSpinner size={18} />}
+                  <span>
+                    {isSaving
+                      ? "Menyimpan Pembaruan..."
+                      : "Simpan Override & Catatan Tindak Lanjut"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void handleDeleteCurrentTicket()}
+                  className="btn btn-secondary btn-sm w-full bg-[#F4BCA9] text-xs sm:w-auto"
+                >
+                  Hapus Tiket dari Antrean
+                </button>
+              </div>
 
               {saveFeedback && (
                 <div

@@ -7,11 +7,13 @@ import {
 /**
  * GET /api/services
  * Menyediakan daftar layanan direktori Bandung terkini & pustaka langkah mandiri aktif
- * yang telah dikelola atau diverifikasi oleh Admin (PRD v1.4 F5 & F9).
+ * langsung dari Neon PostgreSQL (yang dikelola atau diverifikasi oleh Admin).
  */
 export async function GET() {
-  const services = getManagedServices();
-  const policyConfig = getActivePolicyConfig();
+  const [services, policyConfig] = await Promise.all([
+    getManagedServices(),
+    getActivePolicyConfig(),
+  ]);
 
   return NextResponse.json(
     {
@@ -22,4 +24,3 @@ export async function GET() {
     { headers: { "Cache-Control": "no-store" } },
   );
 }
-

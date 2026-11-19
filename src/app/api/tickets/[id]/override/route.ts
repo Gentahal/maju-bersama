@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/session";
-import { overrideAndUpdateTicket } from "@/lib/db/connected-store";
+import {
+  deleteCaseTicket,
+  overrideAndUpdateTicket,
+} from "@/lib/db/connected-store";
 
 const OverrideTicketSchema = z.object({
   finalTriageLevel: z.enum(["RINGAN", "PROFESIONAL", "KRISIS"]).optional(),
@@ -10,15 +13,15 @@ const OverrideTicketSchema = z.object({
 });
 
 /**
- * PRD v1.4 F8 & 9.3 — PATCH /api/tickets/[id]/override
+ * PRD v1.4 F8 & 9.3 — PATCH & DELETE /api/tickets/[id]/override
  * Endpoint khusus Konselor (RBAC: COUNSELOR) untuk melakukan Human-in-the-Loop Override
- * pada level triase AI, memperbarui status tiket, dan menyimpan catatan tindak lanjut.
+ * pada level triase AI, memperbarui status tiket, menyimpan catatan tindak lanjut, atau menghapus tiket.
  */
 export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const auth = requireRole(req, ["COUNSELOR"]);
+  const auth = await requireRole(req, ["COUNSELOR"]);
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -44,7 +47,7 @@ export async function PATCH(
     );
   }
 
-  const updated = overrideAndUpdateTicket({
+  const updated = await overrideAndUpdateTicket({
     ticketId: id,
     counselorId: auth.user.id,
     ...parsed.data,
@@ -63,3 +66,29 @@ export async function PATCH(
   );
 }
 
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await requireRole(req, ["COUNSELOR"]);
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  const deleted = await deleteCaseTicket({
+    ticketId: id,
+    requesterId: auth.user.id,
+    requesterRole: auth.user.role,
+  });
+
+  if (!deleted) {
+    return NextResponse.json(
+      { errorCode: "NOT_FOUND", message: "Tiket tidak ditemukan." },
+      { status: 404 },
+    );
+  }
+
+  return NextResponse.json(
+    { deleted: true, ticketId: id },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}

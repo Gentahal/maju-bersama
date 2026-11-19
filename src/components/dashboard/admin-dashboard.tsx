@@ -279,6 +279,36 @@ export function AdminDashboard() {
     }
   };
 
+  const handleDeleteSelfCareStep = async (stepId: string) => {
+    const res = await fetch("/api/admin/insights", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "delete_self_care_step",
+        stepId,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { policyConfig: PolicyConfigRecord };
+      setPolicy(data.policyConfig);
+    }
+  };
+
+  const handleDeleteService = async (serviceId: string) => {
+    const res = await fetch("/api/admin/insights", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "delete_service",
+        serviceId,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { services: ServiceEntry[] };
+      setServices(data.services);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl py-8">
@@ -603,9 +633,21 @@ export function AdminDashboard() {
                 {policy?.selfCareLibrary.map((step) => (
                   <span
                     key={step.id}
-                    className="rounded-lg border border-[#2D2A26]/30 bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#2D2A26]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#2D2A26]/30 bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#2D2A26]"
                   >
-                    {step.judul} ({step.durasi})
+                    <span>
+                      {step.judul} ({step.durasi})
+                    </span>
+                    {(policy?.selfCareLibrary.length ?? 0) > 1 && (
+                      <button
+                        type="button"
+                        aria-label={`Hapus langkah mandiri ${step.judul}`}
+                        onClick={() => void handleDeleteSelfCareStep(step.id)}
+                        className="ml-1 rounded px-1 text-[0.7rem] font-bold text-[#7D2114] hover:bg-[#F4BCA9]"
+                      >
+                        ×
+                      </button>
+                    )}
                   </span>
                 ))}
               </div>
@@ -836,16 +878,26 @@ export function AdminDashboard() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={verifyingServiceId === svc.id}
-                  onClick={() => void handleVerifyServiceToday(svc.id)}
-                  className="btn btn-secondary btn-sm shrink-0 bg-[#FFFFFF] text-[0.75rem]"
-                >
-                  {verifyingServiceId === svc.id
-                    ? "Memperbarui..."
-                    : "Verifikasi Hari Ini"}
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={verifyingServiceId === svc.id}
+                    onClick={() => void handleVerifyServiceToday(svc.id)}
+                    className="btn btn-secondary btn-sm bg-[#FFFFFF] text-[0.75rem]"
+                  >
+                    {verifyingServiceId === svc.id
+                      ? "Memperbarui..."
+                      : "Verifikasi Hari Ini"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Hapus layanan ${svc.nama}`}
+                    onClick={() => void handleDeleteService(svc.id)}
+                    className="btn btn-secondary btn-sm bg-[#F4BCA9] px-2.5 text-[0.75rem]"
+                  >
+                    Hapus
+                  </button>
+                </div>
               </div>
             ))}
           </div>

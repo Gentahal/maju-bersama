@@ -187,6 +187,32 @@ export function StudentDashboard() {
     setIcsDownloaded(true);
   };
 
+  const handleDeleteCheckIn = async (checkInId: string) => {
+    const res = await fetch(
+      `/api/student/checkins?id=${encodeURIComponent(checkInId)}`,
+      { method: "DELETE" },
+    );
+    if (res.ok) {
+      const data = (await res.json()) as {
+        checkIns: CheckInRecord[];
+        patternSummary: PatternSummary;
+      };
+      setCheckIns(data.checkIns);
+      setPattern(data.patternSummary);
+    }
+  };
+
+  const handleDeleteTicket = async (ticketId: string) => {
+    const res = await fetch(
+      `/api/tickets?id=${encodeURIComponent(ticketId)}`,
+      { method: "DELETE" },
+    );
+    if (res.ok) {
+      const data = (await res.json()) as { tickets: CaseTicketRecord[] };
+      setTickets(data.tickets);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl py-8">
@@ -502,6 +528,42 @@ export function StudentDashboard() {
                   Tingkat Energi
                 </span>
               </div>
+
+              {/* Riwayat Check-in Tersimpan di Neon PostgreSQL (dengan opsi Hapus) */}
+              {checkIns.length > 0 && (
+                <details className="rounded-xl border border-[#2D2A26]/20 bg-[#FAF8F3] p-3">
+                  <summary className="cursor-pointer text-xs font-bold text-[#2D2A26]">
+                    Kelola Riwayat Check-in ({checkIns.length} catatan di Neon PostgreSQL)
+                  </summary>
+                  <div className="mt-2.5 max-h-48 space-y-2 overflow-y-auto">
+                    {[...checkIns].reverse().map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2D2A26]/20 bg-[#FFFFFF] px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-[#2D2A26]">
+                            Mood {item.moodScore}/5 • Energi {item.energyScore}/5{" "}
+                            ({item.triggers.join(", ") || "Umum"})
+                          </p>
+                          {item.shortNote && (
+                            <p className="truncate text-[#5C564E]">
+                              &ldquo;{item.shortNote}&rdquo;
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteCheckIn(item.id)}
+                          className="btn btn-secondary btn-sm bg-[#F4BCA9] px-2.5 py-1 text-[0.7rem]"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
           </section>
 
@@ -623,10 +685,19 @@ export function StudentDashboard() {
                     &ldquo;{tck.storySheetJson.perasaan}&rdquo;
                   </p>
 
-                  <p className="t-meta">
-                    Durasi: {tck.storySheetJson.durasi || "-"} • Skala Gangguan:{" "}
-                    {tck.storySheetJson.tingkat_gangguan ?? "-"}/5
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="t-meta">
+                      Durasi: {tck.storySheetJson.durasi || "-"} • Skala Gangguan:{" "}
+                      {tck.storySheetJson.tingkat_gangguan ?? "-"}/5
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteTicket(tck.id)}
+                      className="btn btn-secondary btn-sm bg-[#FAF8F3] px-2.5 py-1 text-xs"
+                    >
+                      Tarik / Hapus Tiket
+                    </button>
+                  </div>
 
                   {tck.counselorNotes && (
                     <div

@@ -5,6 +5,7 @@ import {
   DEFAULT_DEMO_PASSWORD,
   DEMO_ACCOUNTS,
   deleteConnectedUserAccount,
+  updateConnectedUserProfile,
 } from "@/lib/db/connected-store";
 import { isPostgresConfigured } from "@/lib/db/prisma";
 import {
@@ -20,8 +21,13 @@ const LoginRequestSchema = z.object({
   faculty: z.string().max(120).optional(),
 });
 
+const UpdateProfileSchema = z.object({
+  name: z.string().min(1).max(120).optional(),
+  faculty: z.string().max(120).optional(),
+});
+
 export async function GET(req: NextRequest) {
-  const user = getSessionUserFromRequest(req);
+  const user = await getSessionUserFromRequest(req);
   return NextResponse.json(
     {
       mode: user ? "CONNECTED" : "GUEST",
@@ -53,7 +59,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const authResult = authenticateConnectedUser(parsed.data);
+  const authResult = await authenticateConnectedUser(parsed.data);
   if (!authResult.ok) {
     return NextResponse.json(
       {
@@ -83,14 +89,52 @@ export async function POST(req: NextRequest) {
   return res;
 }
 
+export async function PATCH(req: NextRequest) {
+  const user = await getSessionUserFromRequest(req);
+  if (!user) {
+    return NextResponse.json(
+      { errorCode: "UNAUTHENTICATED", message: "Belum masuk ke akun kampus." },
+      { status: 401 },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(
+      { errorCode: "BAD_REQUEST", message: "Format pembaruan profil tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  const parsed = UpdateProfileSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { errorCode: "VALIDATION_ERROR", message: "Input profil tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  const updated = await updateConnectedUserProfile({
+    userId: user.id,
+    ...parsed.data,
+  });
+
+  return NextResponse.json(
+    { user: updated },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export async function DELETE(req: NextRequest) {
   const action = req.nextUrl.searchParams.get("action") || "logout";
-  const user = getSessionUserFromRequest(req);
+  const user = await getSessionUserFromRequest(req);
 
   let erasedSummary: { deletedCheckIns: number; deletedTickets: number } | null =
     null;
   if (action === "erase" && user) {
-    erasedSummary = deleteConnectedUserAccount(user.id);
+    erasedSummary = await deleteConnectedUserAccount(user.id);
   }
 
   const res = NextResponse.json(

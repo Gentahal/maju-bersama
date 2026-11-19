@@ -4,8 +4,10 @@ import { requireRole } from "@/lib/auth/session";
 import {
   addStudentCheckIn,
   buildStudentWeeklyPatternSummary,
+  deleteStudentCheckIn,
   getStudentCheckIns,
   listCaseTickets,
+  updateStudentCheckIn,
 } from "@/lib/db/connected-store";
 
 const CreateCheckInSchema = z.object({
@@ -15,18 +17,28 @@ const CreateCheckInSchema = z.object({
   shortNote: z.string().max(280).optional(),
 });
 
+const UpdateCheckInSchema = z.object({
+  id: z.string().min(1),
+  moodScore: z.number().int().min(1).max(5).optional(),
+  energyScore: z.number().int().min(1).max(5).optional(),
+  triggers: z.array(z.string().max(40)).max(6).optional(),
+  shortNote: z.string().max(280).nullable().optional(),
+});
+
 /**
- * PRD v1.4 F7 — GET & POST /api/student/checkins
- * Mengambil dan menyimpan Check-in Harian 60 Detik serta menjalankan Pattern & Insights Agent
- * untuk menghasilkan ringkasan pola mingguan non-klinis bagi mahasiswa terhubung.
+ * PRD v1.4 F7 — Full CRUD (/api/student/checkins) di Neon PostgreSQL:
+ * GET, POST (Create), PATCH (Update), DELETE (Delete) Check-in Harian 60 Detik
+ * serta kalkulasi Pattern & Insights Agent.
  */
 export async function GET(req: NextRequest) {
-  const auth = requireRole(req, ["STUDENT"]);
+  const auth = await requireRole(req, ["STUDENT"]);
   if (!auth.ok) return auth.response;
 
-  const checkIns = getStudentCheckIns(auth.user.id);
+  const [checkIns, tickets] = await Promise.all([
+    getStudentCheckIns(auth.user.id),
+    listCaseTickets({ studentId: auth.user.id }),
+  ]);
   const patternSummary = buildStudentWeeklyPatternSummary(checkIns);
-  const tickets = listCaseTickets({ studentId: auth.user.id });
 
   return NextResponse.json(
     {
@@ -40,7 +52,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = requireRole(req, ["STUDENT"]);
+  const auth = await requireRole(req, ["STUDENT"]);
   if (!auth.ok) return auth.response;
 
   let body: unknown;
@@ -64,11 +76,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const created = addStudentCheckIn({
+  const created = await addStudentCheckIn({
     userId: auth.user.id,
     ...parsed.data,
   });
-  const checkIns = getStudentCheckIns(auth.user.id);
+  const checkIns = await getStudentCheckIns(auth.user.id);
   const patternSummary = buildStudentWeeklyPatternSummary(checkIns);
 
   return NextResponse.json(
@@ -81,3 +93,84 @@ export async function POST(req: NextRequest) {
   );
 }
 
+export async function PATCH(req: NextRequest) {
+  const auth = await requireRole(req, ["STUDENT"]);
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(
+      { errorCode: "BAD_REQUEST", message: "Format pembaruan tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  const parsed = UpdateCheckInSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { errorCode: "VALIDATION_ERROR", message: "Data check-in tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  const updated = await updateStudentCheckIn({
+    userId: auth.user.id,
+    ...parsed.data,
+  });
+  if (!updated) {
+    return NextResponse.json(
+      { errorCode: "NOT_FOUND", message: "Catatan check-in tidak ditemukan." },
+      { status: 404 },
+    );
+  }
+
+  const checkIns = await getStudentCheckIns(auth.user.id);
+  const patternSummary = buildStudentWeeklyPatternSummary(checkIns);
+
+  return NextResponse.json(
+    {
+      updated,
+      checkIns,
+      patternSummary,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function DELETE(req: NextRequest) {
+  const auth = await requireRole(req, ["STUDENT"]);
+  if (!auth.ok) return auth.response;
+
+  const checkInId = req.nextUrl.searchParams.get("id");
+  if (!checkInId) {
+    return NextResponse.json(
+      { errorCode: "BAD_REQUEST", message: "Parameter id check-in wajib diisi." },
+      { status: 400 },
+    );
+  }
+
+  const deleted = await deleteStudentCheckIn({
+    id: checkInId,
+    userId: auth.user.id,
+  });
+  if (!deleted) {
+    return NextResponse.json(
+      { errorCode: "NOT_FOUND", message: "Catatan check-in tidak ditemukan." },
+      { status: 404 },
+    );
+  }
+
+  const checkIns = await getStudentCheckIns(auth.user.id);
+  const patternSummary = buildStudentWeeklyPatternSummary(checkIns);
+
+  return NextResponse.json(
+    {
+      deleted: true,
+      checkIns,
+      patternSummary,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}

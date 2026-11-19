@@ -58,6 +58,7 @@ model CaseTicket {
   studentId          String
   student            User         @relation("StudentTickets", fields: [studentId], references: [id], onDelete: Cascade)
   studentAlias       String?      // Nama panggilan / samaran mahasiswa untuk privasi Service Desk
+  studentFaculty     String?      // Fakultas mahasiswa untuk konteks konselor & agregasi kampus
   counselorId        String?
   counselor          User?        @relation("CounselorTickets", fields: [counselorId], references: [id])
   aiTriageLevel      TriageLevel
@@ -81,5 +82,26 @@ model PolicyConfig {
   ambiguousCrisis String[] // Daftar kata kunci ambigu
   selfCareLibrary Json     // Pustaka langkah mandiri terkurasi
   isActive        Boolean  @default(true)
+}
+
+model ServiceDirectoryEntry {
+  id                String   @id
+  nama              String
+  jenis             String   // "konselor_kampus" | "puskesmas" | "psikolog" | "layanan_krisis"
+  alamat            String
+  kota              String
+  biaya             String   // "gratis" | "bpjs" | "berbayar"
+  mode              String   // "daring" | "luring" | "keduanya"
+  kebutuhan         String[] // ["ingin_didengar", "ingin_konsultasi", "butuh_segera"]
+  kontak            String?
+  whatsapp          String?
+  url               String?
+  jam               String
+  catatan           String
+  sumber            String
+  tanggalVerifikasi String
+  statusVerifikasi  String   @default("terverifikasi")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 

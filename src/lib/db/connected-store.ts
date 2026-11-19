@@ -4,6 +4,7 @@ import path from "node:path";
 import crisisKeywordsData from "@/data/crisis-keywords.json";
 import selfCareStepsData from "@/data/self-care-steps.json";
 import servicesData from "@/data/services.json";
+import { getPrismaClient } from "@/lib/db/prisma";
 import type { StorySheet } from "@/lib/schemas/story";
 import type {
   ServiceCost,
@@ -123,7 +124,15 @@ export function verifyPassword(
   return timingSafeEqual(actualBuf, expectedBuf);
 }
 
-function toPublicUser(user: StoredConnectedUser): ConnectedUser {
+function toPublicUser(user: {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  faculty: string | null;
+  passwordHash?: string | null;
+  createdAt: Date | string;
+}): ConnectedUser {
   return {
     id: user.id,
     email: user.email,
@@ -131,8 +140,21 @@ function toPublicUser(user: StoredConnectedUser): ConnectedUser {
     role: user.role,
     faculty: user.faculty,
     hasPassword: Boolean(user.passwordHash),
-    createdAt: user.createdAt,
+    createdAt:
+      user.createdAt instanceof Date
+        ? user.createdAt.toISOString()
+        : user.createdAt,
   };
+}
+
+/**
+ * Mengembalikan PrismaClient aktif jika tidak sedang di lingkungan Vitest sandboxed.
+ */
+function getActivePrisma() {
+  if (process.env.VITEST) {
+    return null;
+  }
+  return getPrismaClient();
 }
 
 export const DEMO_ACCOUNTS: Record<
@@ -424,6 +446,13 @@ declare global {
   var __jcConnectedStore: ConnectedDatabaseState | undefined;
 }
 
+function syncPolicyCache(policy: PolicyConfigRecord): void {
+  if (!globalThis.__jcConnectedStore) {
+    globalThis.__jcConnectedStore = createInitialState();
+  }
+  globalThis.__jcConnectedStore.policyConfig = policy;
+}
+
 function normalizeLoadedState(
   parsed: ConnectedDatabaseState,
 ): ConnectedDatabaseState {
@@ -492,7 +521,19 @@ export function resetConnectedStoreForTests(): void {
   persistStore(fresh);
 }
 
-export function getConnectedUserById(userId: string): ConnectedUser | null {
+// ============================================================================
+// 1. CRUD USER & AUTENTIKASI (Neon PostgreSQL via Prisma + Fallback Lokal)
+// ============================================================================
+
+export async function getConnectedUserById(
+  userId: string,
+): Promise<ConnectedUser | null> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    return user ? toPublicUser(user) : null;
+  }
+
   const store = loadStore();
   const found = store.users.find((u) => u.id === userId);
   return found ? toPublicUser(found) : null;
@@ -503,18 +544,78 @@ export type AuthLoginResult =
   | { ok: false; errorCode: "INVALID_CREDENTIALS"; message: string };
 
 /**
- * Autentikasi & Registrasi Mode Terhubung dengan enkripsi password scrypt (PRD Bagian 6 F1 & Bagian 16).
+ * Autentikasi & Registrasi Mode Terhubung ke Neon PostgreSQL dengan enkripsi password scrypt.
  */
-export function authenticateConnectedUser(params: {
+export async function authenticateConnectedUser(params: {
   role?: UserRole;
   email?: string;
   password?: string;
   name?: string;
   faculty?: string;
-}): AuthLoginResult {
-  const store = loadStore();
+}): Promise<AuthLoginResult> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    if (params.role && !params.email) {
+      const demo = DEMO_ACCOUNTS[params.role];
+      const existing = await prisma.user.upsert({
+        where: { id: demo.id },
+        update: params.name?.trim() ? { name: params.name.trim() } : {},
+        create: {
+          id: demo.id,
+          email: demo.email,
+          name: params.name?.trim() || demo.name,
+          role: demo.role,
+          faculty: demo.faculty,
+          passwordHash: hashPassword(DEFAULT_DEMO_PASSWORD, DEMO_FIXED_SALT),
+        },
+      });
+      return { ok: true, user: toPublicUser(existing) };
+    }
 
-  // 1-Click Demo Login (tanpa email kustom)
+    const normalizedEmail = (params.email || "").trim().toLowerCase();
+    const found = normalizedEmail
+      ? await prisma.user.findUnique({ where: { email: normalizedEmail } })
+      : null;
+
+    if (found) {
+      if (params.password !== undefined) {
+        const valid = verifyPassword(params.password, found.passwordHash);
+        if (!valid) {
+          return {
+            ok: false,
+            errorCode: "INVALID_CREDENTIALS",
+            message:
+              "Email atau kata sandi tidak sesuai. Untuk akun demo, gunakan kata sandi: DemoJembatan2027!",
+          };
+        }
+      }
+      const updated = params.name?.trim()
+        ? await prisma.user.update({
+            where: { id: found.id },
+            data: { name: params.name.trim() },
+          })
+        : found;
+      return { ok: true, user: toPublicUser(updated) };
+    }
+
+    const rawPassword = params.password?.trim() || DEFAULT_DEMO_PASSWORD;
+    const created = await prisma.user.create({
+      data: {
+        id: `usr-${Date.now().toString(36)}`,
+        email:
+          normalizedEmail ||
+          `mahasiswa.${Date.now().toString(36)}@telkomuniversity.ac.id`,
+        name: params.name?.trim() || "Mahasiswa Terhubung",
+        role: params.role ?? "STUDENT",
+        faculty: params.faculty?.trim() || "Fakultas Informatika",
+        passwordHash: hashPassword(rawPassword),
+      },
+    });
+    return { ok: true, user: toPublicUser(created) };
+  }
+
+  // Fallback in-memory / JSON store
+  const store = loadStore();
   if (params.role && !params.email) {
     const demo = DEMO_ACCOUNTS[params.role];
     let existing = store.users.find((u) => u.id === demo.id);
@@ -578,28 +679,75 @@ export function authenticateConnectedUser(params: {
   return { ok: true, user: toPublicUser(created) };
 }
 
-export function loginOrCreateConnectedUser(params: {
+export async function loginOrCreateConnectedUser(params: {
   role?: UserRole;
   email?: string;
   password?: string;
   name?: string;
   faculty?: string;
-}): ConnectedUser {
-  const result = authenticateConnectedUser(params);
+}): Promise<ConnectedUser> {
+  const result = await authenticateConnectedUser(params);
   if (!result.ok) {
     throw new Error(result.message);
   }
   return result.user;
 }
 
+export async function updateConnectedUserProfile(params: {
+  userId: string;
+  name?: string;
+  faculty?: string;
+}): Promise<ConnectedUser | null> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const existing = await prisma.user.findUnique({
+      where: { id: params.userId },
+    });
+    if (!existing) return null;
+    const updated = await prisma.user.update({
+      where: { id: params.userId },
+      data: {
+        ...(params.name?.trim() ? { name: params.name.trim() } : {}),
+        ...(params.faculty !== undefined
+          ? { faculty: params.faculty.trim() || null }
+          : {}),
+      },
+    });
+    return toPublicUser(updated);
+  }
+
+  const store = loadStore();
+  const user = store.users.find((u) => u.id === params.userId);
+  if (!user) return null;
+  if (params.name?.trim()) user.name = params.name.trim();
+  if (params.faculty !== undefined) {
+    user.faculty = params.faculty.trim() || null;
+  }
+  persistStore(store);
+  return toPublicUser(user);
+}
+
 /**
  * PRD v1.4 Bagian 10 (UU PDP — Hak untuk Dihapus / Right to Erasure):
  * Menghapus akun beserta seluruh CheckIn dan CaseTicket terkait (onDelete: Cascade).
  */
-export function deleteConnectedUserAccount(userId: string): {
+export async function deleteConnectedUserAccount(userId: string): Promise<{
   deletedCheckIns: number;
   deletedTickets: number;
-} {
+}> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const [deletedCheckIns, deletedTickets] = await prisma.$transaction([
+      prisma.checkIn.deleteMany({ where: { userId } }),
+      prisma.caseTicket.deleteMany({ where: { studentId: userId } }),
+    ]);
+    await prisma.user.deleteMany({ where: { id: userId } });
+    return {
+      deletedCheckIns: deletedCheckIns.count,
+      deletedTickets: deletedTickets.count,
+    };
+  }
+
   const store = loadStore();
   const beforeCheckIns = store.checkIns.length;
   const beforeTickets = store.tickets.length;
@@ -616,7 +764,30 @@ export function deleteConnectedUserAccount(userId: string): {
   };
 }
 
-export function getStudentCheckIns(userId: string): CheckInRecord[] {
+// ============================================================================
+// 2. CRUD CHECK-IN MAHASISWA (Create, Read, Update, Delete di Neon PostgreSQL)
+// ============================================================================
+
+export async function getStudentCheckIns(
+  userId: string,
+): Promise<CheckInRecord[]> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const rows = await prisma.checkIn.findMany({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      userId: r.userId,
+      moodScore: r.moodScore,
+      energyScore: r.energyScore,
+      triggers: r.triggers,
+      shortNote: r.shortNote,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
   const store = loadStore();
   return store.checkIns
     .filter((c) => c.userId === userId)
@@ -626,28 +797,158 @@ export function getStudentCheckIns(userId: string): CheckInRecord[] {
     );
 }
 
-export function addStudentCheckIn(params: {
+export async function addStudentCheckIn(params: {
   userId: string;
   moodScore: number;
   energyScore: number;
   triggers: string[];
   shortNote?: string;
-}): CheckInRecord {
+}): Promise<CheckInRecord> {
+  const moodScore = Math.min(5, Math.max(1, Math.round(params.moodScore)));
+  const energyScore = Math.min(5, Math.max(1, Math.round(params.energyScore)));
+  const triggers = params.triggers.slice(0, 5);
+  const shortNote = params.shortNote?.trim()
+    ? params.shortNote.trim().slice(0, 280)
+    : null;
+
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const created = await prisma.checkIn.create({
+      data: {
+        id: `chk-${Date.now().toString(36)}`,
+        userId: params.userId,
+        moodScore,
+        energyScore,
+        triggers,
+        shortNote,
+      },
+    });
+    return {
+      id: created.id,
+      userId: created.userId,
+      moodScore: created.moodScore,
+      energyScore: created.energyScore,
+      triggers: created.triggers,
+      shortNote: created.shortNote,
+      createdAt: created.createdAt.toISOString(),
+    };
+  }
+
   const store = loadStore();
   const record: CheckInRecord = {
     id: `chk-${Date.now().toString(36)}`,
     userId: params.userId,
-    moodScore: Math.min(5, Math.max(1, Math.round(params.moodScore))),
-    energyScore: Math.min(5, Math.max(1, Math.round(params.energyScore))),
-    triggers: params.triggers.slice(0, 5),
-    shortNote: params.shortNote?.trim()
-      ? params.shortNote.trim().slice(0, 280)
-      : null,
+    moodScore,
+    energyScore,
+    triggers,
+    shortNote,
     createdAt: new Date().toISOString(),
   };
   store.checkIns.push(record);
   persistStore(store);
   return record;
+}
+
+export async function updateStudentCheckIn(params: {
+  id: string;
+  userId: string;
+  moodScore?: number;
+  energyScore?: number;
+  triggers?: string[];
+  shortNote?: string | null;
+}): Promise<CheckInRecord | null> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const existing = await prisma.checkIn.findFirst({
+      where: { id: params.id, userId: params.userId },
+    });
+    if (!existing) return null;
+
+    const updated = await prisma.checkIn.update({
+      where: { id: params.id },
+      data: {
+        ...(params.moodScore !== undefined
+          ? {
+              moodScore: Math.min(5, Math.max(1, Math.round(params.moodScore))),
+            }
+          : {}),
+        ...(params.energyScore !== undefined
+          ? {
+              energyScore: Math.min(
+                5,
+                Math.max(1, Math.round(params.energyScore)),
+              ),
+            }
+          : {}),
+        ...(params.triggers !== undefined
+          ? { triggers: params.triggers.slice(0, 5) }
+          : {}),
+        ...(params.shortNote !== undefined
+          ? {
+              shortNote: params.shortNote?.trim()
+                ? params.shortNote.trim().slice(0, 280)
+                : null,
+            }
+          : {}),
+      },
+    });
+
+    return {
+      id: updated.id,
+      userId: updated.userId,
+      moodScore: updated.moodScore,
+      energyScore: updated.energyScore,
+      triggers: updated.triggers,
+      shortNote: updated.shortNote,
+      createdAt: updated.createdAt.toISOString(),
+    };
+  }
+
+  const store = loadStore();
+  const found = store.checkIns.find(
+    (c) => c.id === params.id && c.userId === params.userId,
+  );
+  if (!found) return null;
+  if (params.moodScore !== undefined) {
+    found.moodScore = Math.min(5, Math.max(1, Math.round(params.moodScore)));
+  }
+  if (params.energyScore !== undefined) {
+    found.energyScore = Math.min(
+      5,
+      Math.max(1, Math.round(params.energyScore)),
+    );
+  }
+  if (params.triggers !== undefined) {
+    found.triggers = params.triggers.slice(0, 5);
+  }
+  if (params.shortNote !== undefined) {
+    found.shortNote = params.shortNote?.trim()
+      ? params.shortNote.trim().slice(0, 280)
+      : null;
+  }
+  persistStore(store);
+  return found;
+}
+
+export async function deleteStudentCheckIn(params: {
+  id: string;
+  userId: string;
+}): Promise<boolean> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const res = await prisma.checkIn.deleteMany({
+      where: { id: params.id, userId: params.userId },
+    });
+    return res.count > 0;
+  }
+
+  const store = loadStore();
+  const before = store.checkIns.length;
+  store.checkIns = store.checkIns.filter(
+    (c) => !(c.id === params.id && c.userId === params.userId),
+  );
+  persistStore(store);
+  return store.checkIns.length < before;
 }
 
 /**
@@ -721,19 +1022,84 @@ export function buildStudentWeeklyPatternSummary(
   };
 }
 
+// ============================================================================
+// 3. CRUD CASE TICKETS SERVICE DESK (Create, Read, Update/Override, Delete)
+// ============================================================================
+
 const URGENCY_WEIGHT: Record<DbTriageLevel, number> = {
   KRISIS: 3,
   PROFESIONAL: 2,
   RINGAN: 1,
 };
 
+function mapPrismaTicketToRecord(row: {
+  id: string;
+  studentId: string;
+  studentAlias: string | null;
+  studentFaculty: string | null;
+  counselorId: string | null;
+  aiTriageLevel: DbTriageLevel;
+  finalTriageLevel: DbTriageLevel;
+  isOverridden: boolean;
+  storySheetJson: unknown;
+  allowRawTranscript: boolean;
+  rawTranscriptJson: unknown;
+  status: DbTicketStatus;
+  counselorNotes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  student?: { name: string; faculty: string | null } | null;
+}): CaseTicketRecord {
+  return {
+    id: row.id,
+    studentId: row.studentId,
+    studentAlias:
+      row.studentAlias || row.student?.name || "Mahasiswa (Samaran)",
+    studentFaculty: row.studentFaculty ?? row.student?.faculty ?? null,
+    counselorId: row.counselorId,
+    aiTriageLevel: row.aiTriageLevel,
+    finalTriageLevel: row.finalTriageLevel,
+    isOverridden: row.isOverridden,
+    storySheetJson: row.storySheetJson as StorySheet,
+    allowRawTranscript: row.allowRawTranscript,
+    rawTranscript:
+      row.allowRawTranscript && Array.isArray(row.rawTranscriptJson)
+        ? (row.rawTranscriptJson as RawTranscriptMessage[])
+        : null,
+    status: row.status,
+    counselorNotes: row.counselorNotes,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
 /**
  * PRD v1.4 F8 — Antrean Triase Terurut Otomatis:
  * Krisis Akut -> Perlu Dukungan Profesional -> Ringan, lalu waktu terbaru.
  */
-export function listCaseTickets(filter?: {
+export async function listCaseTickets(filter?: {
   studentId?: string;
-}): CaseTicketRecord[] {
+}): Promise<CaseTicketRecord[]> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const rows = await prisma.caseTicket.findMany({
+      where: filter?.studentId ? { studentId: filter.studentId } : undefined,
+      include: {
+        student: {
+          select: { name: true, faculty: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    const mapped = rows.map(mapPrismaTicketToRecord);
+    return mapped.sort((a, b) => {
+      const weightDiff =
+        URGENCY_WEIGHT[b.finalTriageLevel] - URGENCY_WEIGHT[a.finalTriageLevel];
+      if (weightDiff !== 0) return weightDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }
+
   const store = loadStore();
   const base = filter?.studentId
     ? store.tickets.filter((t) => t.studentId === filter.studentId)
@@ -747,7 +1113,7 @@ export function listCaseTickets(filter?: {
   });
 }
 
-export function createCaseTicket(params: {
+export async function createCaseTicket(params: {
   studentId: string;
   studentAlias?: string;
   studentFaculty?: string | null;
@@ -757,12 +1123,50 @@ export function createCaseTicket(params: {
   storySheetJson: StorySheet;
   allowRawTranscript?: boolean;
   rawTranscript?: RawTranscriptMessage[] | null;
-}): CaseTicketRecord {
+}): Promise<CaseTicketRecord> {
+  const allowRaw = Boolean(params.allowRawTranscript);
+  const sanitizedTranscript =
+    allowRaw && Array.isArray(params.rawTranscript)
+      ? params.rawTranscript.slice(0, 25)
+      : null;
+
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const count = await prisma.caseTicket.count();
+    const user = await prisma.user.findUnique({
+      where: { id: params.studentId },
+    });
+    const ticketNum = 100 + count + 1;
+    const id = `TCK-2026-0${ticketNum}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
+
+    const created = await prisma.caseTicket.create({
+      data: {
+        id,
+        studentId: params.studentId,
+        studentAlias:
+          params.studentAlias?.trim() || user?.name || "Mahasiswa (Samaran)",
+        studentFaculty: params.studentFaculty ?? user?.faculty ?? null,
+        aiTriageLevel: params.aiTriageLevel,
+        finalTriageLevel: params.finalTriageLevel ?? params.aiTriageLevel,
+        isOverridden: Boolean(params.isOverridden),
+        storySheetJson: params.storySheetJson as unknown as object,
+        allowRawTranscript: allowRaw,
+        rawTranscriptJson: sanitizedTranscript
+          ? (sanitizedTranscript as unknown as object)
+          : undefined,
+        status: "BARU",
+      },
+      include: {
+        student: { select: { name: true, faculty: true } },
+      },
+    });
+    return mapPrismaTicketToRecord(created);
+  }
+
   const store = loadStore();
   const user = store.users.find((u) => u.id === params.studentId);
   const nowIso = new Date().toISOString();
   const ticketNum = 100 + store.tickets.length + 1;
-  const allowRaw = Boolean(params.allowRawTranscript);
 
   const ticket: CaseTicketRecord = {
     id: `TCK-2026-0${ticketNum}`,
@@ -776,10 +1180,7 @@ export function createCaseTicket(params: {
     isOverridden: Boolean(params.isOverridden),
     storySheetJson: params.storySheetJson,
     allowRawTranscript: allowRaw,
-    rawTranscript:
-      allowRaw && Array.isArray(params.rawTranscript)
-        ? params.rawTranscript.slice(0, 25)
-        : null,
+    rawTranscript: sanitizedTranscript,
     status: "BARU",
     counselorNotes: null,
     createdAt: nowIso,
@@ -791,13 +1192,39 @@ export function createCaseTicket(params: {
   return ticket;
 }
 
-export function overrideAndUpdateTicket(params: {
+export async function overrideAndUpdateTicket(params: {
   ticketId: string;
   counselorId: string;
   finalTriageLevel?: DbTriageLevel;
   status?: DbTicketStatus;
   counselorNotes?: string;
-}): CaseTicketRecord | null {
+}): Promise<CaseTicketRecord | null> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const existing = await prisma.caseTicket.findUnique({
+      where: { id: params.ticketId },
+    });
+    if (!existing) return null;
+
+    const nextFinal = params.finalTriageLevel ?? existing.finalTriageLevel;
+    const updated = await prisma.caseTicket.update({
+      where: { id: params.ticketId },
+      data: {
+        counselorId: params.counselorId,
+        finalTriageLevel: nextFinal,
+        isOverridden: nextFinal !== existing.aiTriageLevel,
+        ...(params.status ? { status: params.status } : {}),
+        ...(params.counselorNotes !== undefined
+          ? { counselorNotes: params.counselorNotes.trim() || null }
+          : {}),
+      },
+      include: {
+        student: { select: { name: true, faculty: true } },
+      },
+    });
+    return mapPrismaTicketToRecord(updated);
+  }
+
   const store = loadStore();
   const ticket = store.tickets.find((t) => t.id === params.ticketId);
   if (!ticket) return null;
@@ -819,14 +1246,83 @@ export function overrideAndUpdateTicket(params: {
   return ticket;
 }
 
+export async function deleteCaseTicket(params: {
+  ticketId: string;
+  requesterId: string;
+  requesterRole: UserRole;
+}): Promise<boolean> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const where =
+      params.requesterRole === "COUNSELOR" || params.requesterRole === "ADMIN"
+        ? { id: params.ticketId }
+        : { id: params.ticketId, studentId: params.requesterId };
+    const res = await prisma.caseTicket.deleteMany({ where });
+    return res.count > 0;
+  }
+
+  const store = loadStore();
+  const before = store.tickets.length;
+  store.tickets = store.tickets.filter((t) => {
+    if (t.id !== params.ticketId) return true;
+    if (
+      params.requesterRole === "COUNSELOR" ||
+      params.requesterRole === "ADMIN"
+    ) {
+      return false;
+    }
+    return t.studentId !== params.requesterId;
+  });
+  persistStore(store);
+  return store.tickets.length < before;
+}
+
+// ============================================================================
+// 4. ANALITIK AGREGAT ANONIM, POLICY CONFIG, & DIREKTORI LAYANAN (F9)
+// ============================================================================
+
 /**
  * PRD v1.4 F9 & Bagian 10 — Analitik Agregat Anonim (Pattern & Insights Agent).
  * Admin HANYA menerima statistik agregat, TANPA identitas dan TANPA isi Lembar Cerita individu.
  */
-export function getAnonymousAdminInsights() {
-  const store = loadStore();
-  const totalTickets = store.tickets.length;
-  const totalCheckIns = store.checkIns.length;
+export async function getAnonymousAdminInsights() {
+  const prisma = getActivePrisma();
+  let totalStudentsConnected = 0;
+  let allTickets: Array<{
+    finalTriageLevel: DbTriageLevel;
+    status: DbTicketStatus;
+    isOverridden: boolean;
+  }> = [];
+  let allCheckIns: Array<{ triggers: string[] }> = [];
+
+  if (prisma) {
+    const [studentCount, dbTickets, dbCheckIns] = await Promise.all([
+      prisma.user.count({ where: { role: "STUDENT" } }),
+      prisma.caseTicket.findMany({
+        select: {
+          finalTriageLevel: true,
+          status: true,
+          isOverridden: true,
+        },
+      }),
+      prisma.checkIn.findMany({
+        select: { triggers: true },
+      }),
+    ]);
+    totalStudentsConnected = studentCount;
+    allTickets = dbTickets;
+    allCheckIns = dbCheckIns;
+  } else {
+    const store = loadStore();
+    totalStudentsConnected = store.users.filter(
+      (u) => u.role === "STUDENT",
+    ).length;
+    allTickets = store.tickets;
+    allCheckIns = store.checkIns;
+  }
+
+  const totalTickets = allTickets.length;
+  const totalCheckIns = allCheckIns.length;
 
   const triageDistribution: Record<DbTriageLevel, number> = {
     KRISIS: 0,
@@ -843,14 +1339,14 @@ export function getAnonymousAdminInsights() {
 
   let overriddenCount = 0;
 
-  for (const t of store.tickets) {
+  for (const t of allTickets) {
     triageDistribution[t.finalTriageLevel] += 1;
     statusDistribution[t.status] += 1;
     if (t.isOverridden) overriddenCount += 1;
   }
 
   const triggerMap = new Map<string, number>();
-  for (const c of store.checkIns) {
+  for (const c of allCheckIns) {
     for (const trig of c.triggers) {
       triggerMap.set(trig, (triggerMap.get(trig) ?? 0) + 1);
     }
@@ -877,9 +1373,8 @@ export function getAnonymousAdminInsights() {
   return {
     generatedAt: new Date().toISOString(),
     privacyGuarantee:
-      "Data diagregasi secara anonim (UU PDP & PRD Bagian 10). Isi Lembar Cerita dan identitas individu tidak disertakan.",
-    totalStudentsConnected: store.users.filter((u) => u.role === "STUDENT")
-      .length,
+      "Data diagregasi secara anonim dari Neon PostgreSQL (UU PDP & PRD Bagian 10). Isi Lembar Cerita dan identitas individu tidak disertakan.",
+    totalStudentsConnected,
     totalCheckIns,
     totalTickets,
     overriddenCount,
@@ -891,32 +1386,111 @@ export function getAnonymousAdminInsights() {
   };
 }
 
-export function getActivePolicyConfig(): PolicyConfigRecord {
+export async function getActivePolicyConfig(): Promise<PolicyConfigRecord> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const row = await prisma.policyConfig.findFirst({
+      where: { isActive: true },
+    });
+    if (row) {
+      const record: PolicyConfigRecord = {
+        id: row.id,
+        version: row.version,
+        reviewerName: row.reviewerName,
+        reviewedAt: row.reviewedAt.toISOString().slice(0, 10),
+        explicitCrisis: row.explicitCrisis,
+        ambiguousCrisis: row.ambiguousCrisis,
+        selfCareLibrary: Array.isArray(row.selfCareLibrary)
+          ? (row.selfCareLibrary as unknown as SelfCareStepEntry[])
+          : [...(selfCareStepsData as SelfCareStepEntry[])],
+        isActive: row.isActive,
+      };
+      syncPolicyCache(record);
+      return record;
+    }
+  }
+
   const store = loadStore();
   return store.policyConfig;
 }
 
-export function updateActivePolicyConfig(params: {
+export async function updateActivePolicyConfig(params: {
   version: string;
   reviewerName: string;
   reviewedAt: string;
   explicitCrisis: string[];
   ambiguousCrisis: string[];
   selfCareLibrary?: SelfCareStepEntry[];
-}): PolicyConfigRecord {
+}): Promise<PolicyConfigRecord> {
+  const explicitCrisis = params.explicitCrisis
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const ambiguousCrisis = params.ambiguousCrisis
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const reviewedDateStr =
+    params.reviewedAt.trim() || new Date().toISOString().slice(0, 10);
+
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const current = await getActivePolicyConfig();
+    const nextLibrary =
+      params.selfCareLibrary && params.selfCareLibrary.length > 0
+        ? params.selfCareLibrary
+        : current.selfCareLibrary;
+
+    const parsedDate = new Date(reviewedDateStr);
+    const validDate = Number.isNaN(parsedDate.getTime())
+      ? new Date()
+      : parsedDate;
+
+    const updated = await prisma.policyConfig.upsert({
+      where: { id: current.id || "pol-v1-4" },
+      update: {
+        version: params.version.trim() || current.version,
+        reviewerName: params.reviewerName.trim() || current.reviewerName,
+        reviewedAt: validDate,
+        explicitCrisis,
+        ambiguousCrisis,
+        selfCareLibrary: nextLibrary as unknown as object,
+        isActive: true,
+      },
+      create: {
+        id: current.id || "pol-v1-4",
+        version: params.version.trim() || "v1.4-reviewed",
+        reviewerName:
+          params.reviewerName.trim() ||
+          "Tim Psikolog & Konselor Mitra Unit BK Kampus",
+        reviewedAt: validDate,
+        explicitCrisis,
+        ambiguousCrisis,
+        selfCareLibrary: nextLibrary as unknown as object,
+        isActive: true,
+      },
+    });
+
+    const record: PolicyConfigRecord = {
+      id: updated.id,
+      version: updated.version,
+      reviewerName: updated.reviewerName,
+      reviewedAt: updated.reviewedAt.toISOString().slice(0, 10),
+      explicitCrisis: updated.explicitCrisis,
+      ambiguousCrisis: updated.ambiguousCrisis,
+      selfCareLibrary: nextLibrary,
+      isActive: updated.isActive,
+    };
+    syncPolicyCache(record);
+    return record;
+  }
+
   const store = loadStore();
   store.policyConfig = {
     ...store.policyConfig,
     version: params.version.trim() || store.policyConfig.version,
     reviewerName: params.reviewerName.trim() || store.policyConfig.reviewerName,
-    reviewedAt:
-      params.reviewedAt.trim() || new Date().toISOString().slice(0, 10),
-    explicitCrisis: params.explicitCrisis
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
-    ambiguousCrisis: params.ambiguousCrisis
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
+    reviewedAt: reviewedDateStr,
+    explicitCrisis,
+    ambiguousCrisis,
     selfCareLibrary:
       params.selfCareLibrary && params.selfCareLibrary.length > 0
         ? params.selfCareLibrary
@@ -926,15 +1500,95 @@ export function updateActivePolicyConfig(params: {
   return store.policyConfig;
 }
 
-export function getManagedServices(): ServiceEntry[] {
+export async function deleteSelfCareStep(
+  stepId: string,
+): Promise<PolicyConfigRecord> {
+  const current = await getActivePolicyConfig();
+  const filtered = current.selfCareLibrary.filter((s) => s.id !== stepId);
+  return updateActivePolicyConfig({
+    version: current.version,
+    reviewerName: current.reviewerName,
+    reviewedAt: current.reviewedAt,
+    explicitCrisis: current.explicitCrisis,
+    ambiguousCrisis: current.ambiguousCrisis,
+    selfCareLibrary: filtered,
+  });
+}
+
+function mapPrismaServiceToEntry(row: {
+  id: string;
+  nama: string;
+  jenis: string;
+  alamat: string;
+  kota: string;
+  biaya: string;
+  mode: string;
+  kebutuhan: string[];
+  kontak: string | null;
+  whatsapp: string | null;
+  url: string | null;
+  jam: string;
+  catatan: string;
+  sumber: string;
+  tanggalVerifikasi: string;
+  statusVerifikasi: string;
+}): ServiceEntry {
+  return {
+    id: row.id,
+    nama: row.nama,
+    jenis: row.jenis as ServiceType,
+    alamat: row.alamat,
+    kota: row.kota,
+    biaya: row.biaya as ServiceCost,
+    mode: row.mode as ServiceMode,
+    kebutuhan: row.kebutuhan as ServiceNeed[],
+    kontak: row.kontak,
+    whatsapp: row.whatsapp,
+    url: row.url,
+    jam: row.jam,
+    catatan: row.catatan,
+    sumber: row.sumber,
+    tanggal_verifikasi: row.tanggalVerifikasi,
+    status_verifikasi:
+      row.statusVerifikasi as ServiceEntry["status_verifikasi"],
+  };
+}
+
+export async function getManagedServices(): Promise<ServiceEntry[]> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const rows = await prisma.serviceDirectoryEntry.findMany({
+      orderBy: { createdAt: "asc" },
+    });
+    if (rows.length > 0) {
+      return rows.map(mapPrismaServiceToEntry);
+    }
+  }
+
   const store = loadStore();
   return store.services;
 }
 
-export function updateServiceVerificationDate(
+export async function updateServiceVerificationDate(
   serviceId: string,
   verificationDateIso: string,
-): ServiceEntry | null {
+): Promise<ServiceEntry | null> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const existing = await prisma.serviceDirectoryEntry.findUnique({
+      where: { id: serviceId },
+    });
+    if (!existing) return null;
+    const updated = await prisma.serviceDirectoryEntry.update({
+      where: { id: serviceId },
+      data: {
+        tanggalVerifikasi: verificationDateIso,
+        statusVerifikasi: "terverifikasi",
+      },
+    });
+    return mapPrismaServiceToEntry(updated);
+  }
+
   const store = loadStore();
   const target = store.services.find((s) => s.id === serviceId);
   if (!target) return null;
@@ -944,7 +1598,7 @@ export function updateServiceVerificationDate(
   return target;
 }
 
-export function addManagedService(input: {
+export async function addManagedService(input: {
   nama: string;
   jenis: ServiceType;
   alamat: string;
@@ -959,36 +1613,82 @@ export function addManagedService(input: {
   catatan: string;
   sumber: string;
   tanggal_verifikasi?: string;
-}): ServiceEntry {
-  const store = loadStore();
+}): Promise<ServiceEntry> {
   const slug = input.nama
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "")
     .slice(0, 48);
+  const id = `${slug || "layanan"}-${Date.now().toString(36)}`;
+  const tanggalVerifikasi =
+    input.tanggal_verifikasi?.trim() || new Date().toISOString().slice(0, 10);
+  const kebutuhan: ServiceNeed[] =
+    input.kebutuhan.length > 0 ? input.kebutuhan : ["ingin_konsultasi"];
 
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const created = await prisma.serviceDirectoryEntry.create({
+      data: {
+        id,
+        nama: input.nama.trim(),
+        jenis: input.jenis,
+        alamat: input.alamat.trim(),
+        kota: input.kota.trim() || "Bandung",
+        biaya: input.biaya,
+        mode: input.mode,
+        kebutuhan,
+        kontak: input.kontak?.trim() || null,
+        whatsapp: input.whatsapp?.trim() || null,
+        url: input.url?.trim() || null,
+        jam: input.jam.trim() || "Senin–Jumat 08.00–16.00 WIB",
+        catatan: input.catatan.trim(),
+        sumber: input.sumber.trim() || "Verifikasi Admin Kampus",
+        tanggalVerifikasi,
+        statusVerifikasi: "terverifikasi",
+      },
+    });
+    return mapPrismaServiceToEntry(created);
+  }
+
+  const store = loadStore();
   const created: ServiceEntry = {
-    id: `${slug || "layanan"}-${Date.now().toString(36)}`,
+    id,
     nama: input.nama.trim(),
     jenis: input.jenis,
     alamat: input.alamat.trim(),
     kota: input.kota.trim() || "Bandung",
     biaya: input.biaya,
     mode: input.mode,
-    kebutuhan:
-      input.kebutuhan.length > 0 ? input.kebutuhan : ["ingin_konsultasi"],
+    kebutuhan,
     kontak: input.kontak?.trim() || null,
     whatsapp: input.whatsapp?.trim() || null,
     url: input.url?.trim() || null,
     jam: input.jam.trim() || "Senin–Jumat 08.00–16.00 WIB",
     catatan: input.catatan.trim(),
     sumber: input.sumber.trim() || "Verifikasi Admin Kampus",
-    tanggal_verifikasi:
-      input.tanggal_verifikasi?.trim() || new Date().toISOString().slice(0, 10),
+    tanggal_verifikasi: tanggalVerifikasi,
     status_verifikasi: "terverifikasi",
   };
 
   store.services.push(created);
   persistStore(store);
   return created;
+}
+
+export async function deleteManagedService(
+  serviceId: string,
+): Promise<boolean> {
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const res = await prisma.serviceDirectoryEntry.deleteMany({
+      where: { id: serviceId },
+    });
+    return res.count > 0;
+  }
+
+  const store = loadStore();
+  const before = store.services.length;
+  store.services = store.services.filter((s) => s.id !== serviceId);
+  persistStore(store);
+  return store.services.length < before;
 }
