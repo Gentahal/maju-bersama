@@ -17,6 +17,17 @@ export function DeleteDataDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const clearAllData = useSessionStore((s) => s.clearAllData);
+  const connectedUser = useSessionStore((s) => s.connectedUser);
+
+  const handleConfirmErase = async () => {
+    if (connectedUser) {
+      await fetch("/api/auth/session?action=erase", { method: "DELETE" }).catch(
+        () => undefined,
+      );
+    }
+    clearAllData();
+    dialogRef.current?.close();
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -57,10 +68,7 @@ export function DeleteDataDialog({
           </button>
           <button
             type="button"
-            onClick={() => {
-              clearAllData();
-              dialogRef.current?.close();
-            }}
+            onClick={() => void handleConfirmErase()}
             className="btn btn-danger w-full sm:w-auto"
           >
             Hapus semua data

@@ -698,7 +698,7 @@ export function GuidedChat() {
                 Percakapan
               </h1>
               <span className="chip chip-ai mt-2">
-                Ini AI, bukan konselor
+                Ini AI pendengar, bukan konselor atau dokter.
               </span>
             </div>
           </div>
@@ -971,7 +971,9 @@ export function GuidedChat() {
           >
             {isAnalyzing && <LoadingSpinner size={16} />}
             <span>
-              {isAnalyzing ? "Menyiapkan ringkasan..." : "Akhiri sesi"}
+              {isAnalyzing
+                ? "Menyiapkan ringkasan..."
+                : "Akhiri & Buat Ringkasan"}
             </span>
           </button>
         </section>

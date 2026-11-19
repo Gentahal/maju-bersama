@@ -156,6 +156,39 @@ export function buildPrintableSections(
 }
 
 /**
+ * PRD v1.4 F4 — Opsi Handover 2: Membuka tautan wa.me ke layanan pilihan
+ * dengan draf pesan pembuka siap kirim berdasarkan bagian Lembar Cerita yang diaktifkan.
+ */
+export function buildStoryWhatsAppUrl(
+  story: StorySheet,
+  selection: StorySectionSelection,
+  phone: string = "6281122334455",
+  serviceName: string = "Unit Bimbingan & Konseling",
+): string {
+  const sections = buildPrintableSections(story, selection);
+  const lines: string[] = [
+    `Halo ${serviceName}, saya mahasiswa yang ingin menjadwalkan sesi konseling. Berikut ringkasan Lembar Pengantar Cerita saya:`,
+    "",
+  ];
+
+  for (let idx = 0; idx < sections.length; idx += 1) {
+    const sec = sections[idx];
+    lines.push(`*${idx + 1}. ${sec.label}:*`);
+    lines.push(sec.value);
+    lines.push("");
+  }
+
+  lines.push("_(Disiapkan mandiri melalui Jembatan Curhat · Bukan diagnosis medis)_");
+
+  const digits = phone.replace(/\D/g, "");
+  const normalizedPhone = digits.startsWith("0")
+    ? `62${digits.slice(1)}`
+    : digits;
+
+  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+/**
  * Membuat dan mengunduh PDF A4 sepenuhnya di sisi klien, dengan import
  * dinamis supaya jsPDF tidak ikut bundel awal (DESIGN 13).
  * Menyematkan Plus Jakarta Sans bobot 400, 600, dan 700 (DESIGN 14).

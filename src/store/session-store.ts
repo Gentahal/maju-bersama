@@ -17,9 +17,18 @@ export type SessionStage =
   | "review_cerita"
   | "krisis";
 
+export interface ClientConnectedUser {
+  id: string;
+  email: string;
+  name: string;
+  role: "STUDENT" | "COUNSELOR" | "ADMIN";
+  faculty: string | null;
+}
+
 interface SessionState {
   // Ephemeral Guest Mode state — never persisted to localStorage/sessionStorage (PRD F7)
   sessionToken: string;
+  connectedUser: ClientConnectedUser | null;
   hasConsented: boolean;
   ageStatus: "unset" | "adult_18_plus" | "under_18";
   stage: SessionStage;
@@ -36,6 +45,7 @@ interface SessionState {
   followUpIntent7Days: "ya" | "mungkin" | "belum" | null;
 
   acceptOnboarding: () => void;
+  setConnectedUser: (user: ClientConnectedUser | null) => void;
   markUnder18: () => void;
   setStage: (stage: SessionStage) => void;
   addMessage: (message: SessionChatMessage) => void;
@@ -83,6 +93,7 @@ const INITIAL_ASSISTANT_GREETING: SessionChatMessage = {
 
 export const useSessionStore = create<SessionState>()((set) => ({
   sessionToken: createEphemeralToken(),
+  connectedUser: null,
   hasConsented: false,
   ageStatus: "unset",
   stage: "chat",
@@ -103,6 +114,13 @@ export const useSessionStore = create<SessionState>()((set) => ({
       hasConsented: true,
       ageStatus: "adult_18_plus",
     }),
+
+  setConnectedUser: (connectedUser) =>
+    set((state) => ({
+      connectedUser,
+      hasConsented: connectedUser ? true : state.hasConsented,
+      ageStatus: connectedUser ? "adult_18_plus" : state.ageStatus,
+    })),
 
   markUnder18: () =>
     set({
@@ -190,6 +208,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
       revokeMessageVoiceNotes(state.messages);
       return {
         sessionToken: createEphemeralToken(),
+        connectedUser: null,
         hasConsented: false,
         ageStatus: "unset",
         stage: "chat",

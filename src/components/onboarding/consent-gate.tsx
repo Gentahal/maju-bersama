@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useSessionStore } from "@/store/session-store";
+import {
+  useSessionStore,
+  type ClientConnectedUser,
+} from "@/store/session-store";
+import { LoadingSpinner } from "@/components/ui/loading-indicator";
 
 /**
  * Hero Onboarding Beranda — Tata letak dua kolom Warm Editorial & Soft Neo-Brutalism:
@@ -21,12 +25,18 @@ export function ConsentGate({
   const hasConsented = useSessionStore((s) => s.hasConsented);
   const ageStatus = useSessionStore((s) => s.ageStatus);
   const acceptOnboarding = useSessionStore((s) => s.acceptOnboarding);
+  const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
   const markUnder18 = useSessionStore((s) => s.markUnder18);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
 
   const [ageConfirmed, setAgeConfirmed] = useState(hasConsented);
   const [dataConfirmed, setDataConfirmed] = useState(hasConsented);
   const [showUnder18, setShowUnder18] = useState(ageStatus === "under_18");
+  const [loadingRole, setLoadingRole] = useState<string | null>(null);
+  const [customEmail, setCustomEmail] = useState("");
+  const [customPassword, setCustomPassword] = useState("");
+  const [customName, setCustomName] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const canStart = ageConfirmed && dataConfirmed;
 
@@ -34,6 +44,45 @@ export function ConsentGate({
     if (!canStart) return;
     acceptOnboarding();
     router.push("/cerita");
+  };
+
+  const handleConnectedLogin = async (
+    role: "STUDENT" | "COUNSELOR" | "ADMIN",
+    targetRoute: string,
+    emailOverride?: string,
+    nameOverride?: string,
+    passwordOverride?: string,
+  ) => {
+    if (role === "STUDENT" && !canStart) return;
+    setLoadingRole(role);
+    setAuthError(null);
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role,
+          email: emailOverride,
+          name: nameOverride,
+          password: passwordOverride,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { user: ClientConnectedUser };
+        setConnectedUser(data.user);
+        acceptOnboarding();
+        router.push(targetRoute);
+      } else {
+        const err = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setAuthError(
+          err?.message || "Gagal masuk. Periksa kembali email dan kata sandi.",
+        );
+      }
+    } finally {
+      setLoadingRole(null);
+    }
   };
 
   const handleToggleUnder18 = () => {
@@ -293,7 +342,7 @@ export function ConsentGate({
             </label>
           </div>
 
-          {/* Aksi Utama Mustard + Tautan Sekunder */}
+          {/* Aksi Utama Mustard (Mode Tamu) + Mode Terhubung Kampus (PRD v1.4 F1) */}
           <div className="space-y-3">
             <button
               type="button"
@@ -302,7 +351,7 @@ export function ConsentGate({
               aria-describedby={!canStart ? "persetujuan-syarat" : undefined}
               className="btn btn-primary min-h-[48px] w-full rounded-xl text-base font-bold"
             >
-              <span>Mulai Cerita Sekarang</span>
+              <span>Lanjut sebagai Tamu (Anonim)</span>
               <svg
                 width="18"
                 height="18"
@@ -321,9 +370,125 @@ export function ConsentGate({
 
             {!canStart && (
               <p id="persetujuan-syarat" className="t-meta text-center">
-                Centang kedua pernyataan di atas untuk mulai bercerita.
+                Centang kedua pernyataan di atas untuk mulai sebagai Tamu atau
+                Mahasiswa.
               </p>
             )}
+
+            {/* Mode Terhubung & 1-Click Demo Login (PRD v1.4 F1 & Bagian 19) */}
+            <div
+              className="space-y-2.5 rounded-2xl p-3.5"
+              style={{
+                backgroundColor: "var(--surface)",
+                border: "1.5px solid var(--border-dark)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
+                  Mode Terhubung Kampus (1-Click Demo)
+                </span>
+                <span className="chip px-2 py-0 text-[0.7rem]">
+                  Hybrid v1.4
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <button
+                  type="button"
+                  aria-disabled={!canStart || loadingRole !== null}
+                  onClick={() =>
+                    void handleConnectedLogin("STUDENT", "/mahasiswa")
+                  }
+                  className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
+                  style={{ backgroundColor: "var(--mint)" }}
+                >
+                  {loadingRole === "STUDENT" && <LoadingSpinner size={14} />}
+                  <span>Mahasiswa (F7)</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={loadingRole !== null}
+                  onClick={() =>
+                    void handleConnectedLogin("COUNSELOR", "/counselor")
+                  }
+                  className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
+                  style={{ backgroundColor: "var(--soft-blue)" }}
+                >
+                  {loadingRole === "COUNSELOR" && <LoadingSpinner size={14} />}
+                  <span>Konselor (F8)</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={loadingRole !== null}
+                  onClick={() => void handleConnectedLogin("ADMIN", "/admin")}
+                  className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
+                  style={{ backgroundColor: "var(--bg-light)" }}
+                >
+                  {loadingRole === "ADMIN" && <LoadingSpinner size={14} />}
+                  <span>Admin (F9)</span>
+                </button>
+              </div>
+
+              <details className="pt-1">
+                <summary className="cursor-pointer text-xs font-semibold underline underline-offset-4 text-[#1D5564]">
+                  Masuk dengan email &amp; kata sandi akun kampus
+                </summary>
+                <div className="mt-2.5 space-y-2">
+                  <input
+                    type="text"
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    aria-label="Nama tampilan atau nama panggilan"
+                    placeholder="Nama tampilan / nama panggilan"
+                    className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
+                  />
+                  <input
+                    type="email"
+                    value={customEmail}
+                    onChange={(e) => setCustomEmail(e.target.value)}
+                    aria-label="Email akun kampus"
+                    autoComplete="username"
+                    placeholder="email@student.telkomuniversity.ac.id"
+                    className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
+                  />
+                  <input
+                    type="password"
+                    value={customPassword}
+                    onChange={(e) => setCustomPassword(e.target.value)}
+                    aria-label="Kata sandi akun kampus"
+                    autoComplete="current-password"
+                    placeholder="Kata sandi (demo: DemoJembatan2027!)"
+                    className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
+                  />
+                  {authError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border border-[#2D2A26] bg-[#F4BCA9] px-2.5 py-1.5 text-xs font-semibold text-[#2D2A26]"
+                    >
+                      {authError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    aria-disabled={!canStart || loadingRole !== null}
+                    onClick={() =>
+                      void handleConnectedLogin(
+                        "STUDENT",
+                        "/mahasiswa",
+                        customEmail || undefined,
+                        customName || undefined,
+                        customPassword || undefined,
+                      )
+                    }
+                    className="btn btn-secondary btn-sm w-full text-xs"
+                  >
+                    Masuk ke Dasbor Mahasiswa
+                  </button>
+                </div>
+              </details>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1">
               <Link

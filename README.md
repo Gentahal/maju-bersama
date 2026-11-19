@@ -41,23 +41,39 @@ Jembatan Curhat adalah aplikasi web nonklinis berbasis **Next.js (App Router)** 
 
 ---
 
-## Arsitektur & Stack Teknis (PRD Bagian 9)
+## Arsitektur & Stack Teknis (PRD v1.4 Bagian 9 — Hybrid Ecosystem)
 
 | Lapisan | Pilihan | Implementasi di Repositori |
 | :--- | :--- | :--- |
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript | `src/app/` |
 | Styling & Design System | Tailwind CSS v4 + **Warm Editorial & Soft Neo-Brutalism v2** (`Newsreader`, `Playfair Display`, `Plus Jakarta Sans`, komponen buatan sendiri tanpa UI kit) | `src/app/globals.css`, `src/app/layout.tsx`, `src/components/`, `docs/design_system_warm_editorial_soft_neo_brutalism.md` |
-| State | Zustand (ephemeral in-memory, tanpa `persist`/database) | `src/store/session-store.ts` |
+| State & Dual-Mode | Zustand (ephemeral in-memory untuk **Mode Tamu**) + Cookie HTTP-Only, Enkripsi Kata Sandi `scrypt`, Prisma Client (`@prisma/client` v6), & Penyimpanan Terhubung (**Mode Akun Kampus**) | `src/store/session-store.ts`, `src/lib/auth/session.ts`, `src/lib/db/prisma.ts`, `src/lib/db/connected-store.ts`, `prisma/schema.prisma` |
 | Suara / Voice Note | `MediaRecorder` + Web Audio + `SpeechRecognition` (100% di sisi klien; hanya transkrip teks dikirim ke API) | `src/lib/audio/`, `src/components/chat/voice-note-ui.tsx` |
-| AI | **Hermes Agent** (open-source, endpoint OpenAI-compatible `/v1/chat/completions` via API Route) | `src/lib/ai/hermes.ts`, `src/lib/ai/prompts.ts` |
+| Multi-Agent AI | **Hermes Agent** (open-source, endpoint OpenAI-compatible `/v1/chat/completions` untuk 4 agen: *Guided Conversation*, *Safety & Triage*, *Handover & Care*, dan *Pattern & Insights*) | `src/lib/ai/hermes.ts`, `src/lib/ai/prompts.ts` |
 | Validasi | Zod v4 (`z.toJSONSchema` + `safeParse`) | `src/lib/schemas/` |
-| PDF | `jspdf` + Plus Jakarta Sans (dibuat 100% di sisi klien, dimuat lazy via `import("jspdf")`) | `src/lib/pdf/story-sheet.ts` |
-| Keselamatan | Deteksi kata kunci deterministik + aturan klasifikasi + F6 statis | `src/lib/safety/`, `src/lib/triage/`, `src/data/` |
+| PDF, WhatsApp & Kalender | `jspdf` A4 + Tautan `wa.me` + Pengingat `.ics` RFC 5545 (100% dibuat di sisi klien) | `src/lib/pdf/story-sheet.ts`, `src/lib/calendar/ics.ts` |
+| Keselamatan & Red-Teaming | Lapis 0 deteksi kata kunci deterministik (tersinkronisasi real-time dengan `PolicyConfig` Admin) + anti-prompt-injection + aturan klasifikasi searah + F6 statis + *Human-in-the-Loop Triage Override* + 30 vinyet uji (FNR = 0%) | `src/lib/safety/`, `src/lib/triage/`, `src/data/`, `tests/red-team-vignettes.test.ts` |
+
+### Akun Demo 1-Klik & Kredensial Password untuk Pengujian Juri (PRD v1.4 Bagian 10 & 19)
+Untuk mempermudah penilaian ekosistem 3 peran tanpa registrasi manual, gunakan tombol **1-Click Demo Login** di halaman Beranda (`/`), halaman Dasbor terkait, atau form login dengan kata sandi demo **`DemoJembatan2027!`** (terenkripsi dengan `scrypt` + *salt*):
+- **Mahasiswa (`STUDENT`)**: `Raka Putra` (`raka.putra@student.telkomuniversity.ac.id` · sandi: `DemoJembatan2027!`) — akses Dasbor Mahasiswa (`/mahasiswa`), *check-in* harian 60 detik, tren 7 hari Mood vs Energi, pengingat `.ics`, dan pengiriman Lembar Cerita ke Konselor Kampus (dengan opsi izin melampirkan transkrip obrolan mentah).
+- **Konselor (`COUNSELOR`)**: `Nadia Kusuma, M.Psi., Psikolog` (`nadia.psikolog@telkomuniversity.ac.id` · sandi: `DemoJembatan2027!`) — akses *Service Desk* Konselor (`/counselor`), antrean tiket berurutan urgensi (`KRISIS` -> `PROFESIONAL` -> `RINGAN`), tampilan *Lembar Cerita* (+ transkrip mentah hanya bila diizinkan mahasiswa), *Human-in-the-Loop Triage Level Override*, dan pembaruan status tiket.
+- **Admin Kampus (`ADMIN`)**: `Admin Direktorat Kemahasiswaan` (`admin.kemahasiswaan@telkomuniversity.ac.id` · sandi: `DemoJembatan2027!`) — akses Dasbor Admin (`/admin`), analitik agregat 100% anonim (tanpa akses cerita individu), editor `PolicyConfig` berversi (kata kunci krisis & pustaka langkah mandiri yang langsung tersinkronisasi ke Lapis 0), form tambah layanan rujukan baru, dan pembaruan tanggal verifikasi direktori 12 layanan Bandung & Telkom University.
 
 ### API Route Handlers
-- `POST /api/triage` — Memeriksa sinyal krisis deterministik sebelum memanggil Hermes Agent, lalu melakukan streaming NDJSON dan pemeriksaan output pasca-AI.
-- `POST /api/classify` — Menentukan level dukungan berbasis aturan (`ringan`, `perlu_dukungan_profesional`, `krisis_akut`) dengan validasi Zod (1x percobaan ulang otomatis) dan batas bahwa AI hanya boleh menaikkan level, tidak pernah menurunkan.
-- `POST /api/extract` — Mengekstrak percakapan ke JSON Lembar Cerita tervalidasi Zod (1x percobaan ulang otomatis, lalu fallback form manual terisi sebagian jika gagal).
+- `POST /api/triage` & `POST /api/agents/chat` — Memeriksa sinyal krisis deterministik (Lapis 0, tersinkronisasi dengan `PolicyConfig` Admin) dan blokir *prompt injection* sebelum memanggil *Agent 1: Guided Conversation Agent* (streaming NDJSON) dan pemeriksaan output pasca-AI.
+- `POST /api/classify` & `POST /api/extract` — Evaluasi klasifikasi *Agent 2: Safety & Triage Agent* dan ekstraksi JSON Lembar Cerita *Agent 3: Handover & Care Agent* tervalidasi Zod.
+- `POST /api/agents/evaluate` — Orkestrator gabungan Lapis 0 + *Agent 2 (Safety & Triage)* + *Agent 3 (Handover & Care)* dalam satu panggilan terstruktur.
+- `GET / POST / DELETE /api/auth/session` — Manajemen sesi *Mode Terhubung* (*1-Click Demo Login*, autentikasi email + password `scrypt`, *logout*, dan penghapusan akun & data berjenjang `?action=erase` sesuai **UU PDP**).
+- `GET / POST /api/student/checkins` — Penyimpanan *check-in* harian 60 detik dan ringkasan tren 7 hari oleh *Agent 4: Pattern & Insights Agent*.
+- `GET / POST /api/tickets` — Pengiriman Lembar Cerita (+ opsi `allowRawTranscript`) dari mahasiswa ke *Service Desk* Konselor Kampus dan pengambilan daftar tiket sesuai peran RBAC.
+- `PATCH /api/tickets/[id]/override` — *Human-in-the-Loop Triage Level Override*, pembaruan status tiket (`BARU`, `DITINJAU`, `DIJADWALKAN`, `SELESAI`), dan catatan konselor (`COUNSELOR` only).
+- `GET / PATCH /api/admin/insights` — Analitik agregat anonim dari *Agent 4*, pembaruan `PolicyConfig` berversi (kata kunci krisis & `selfCareLibrary`), penambahan entri layanan baru, dan verifikasi direktori layanan (`ADMIN` only).
+- `GET /api/services` — Menyediakan daftar direktori layanan Bandung & pustaka langkah mandiri aktif yang dikelola melalui Dasbor Admin.
+
+### Atribusi & Referensi Akademik (PRD v1.4 Bagian 16)
+Arsitektur ekosistem hibrida, pemisahan agen percakapan dan triase, serta desain analitik agregat anonim pada proyek ini diadaptasi dari riset sistem **Aika (UGM-AICare)**:
+> *Giga Hidjrika Aura Adkhy, dkk. (2025). "Aika: Designing and Evaluating an Agentic Mental Health Support System for University Students and Institutional Care." Universitas Gadjah Mada (arXiv:2511.10045v1).*
 
 ---
 
@@ -79,4 +95,4 @@ Isi nama penanggung jawab tim sebelum pengumpulan karya:
 - **IPK Indonesia (Juni 2025)**: _catat tautan data jumlah psikolog klinis terverifikasi & aktif di sini._
 - **BPJS Kesehatan (Alur FKTP ke Psikolog)**: _verifikasi dokumen & alur resmi sebelum rilis._
 - **Daftar Kata Kunci Krisis (`src/data/crisis-keywords.json`) & Rubrik Triage (`src/lib/triage/classifier.ts`)**: Status saat ini adalah **draf awal**; wajib ditinjau psikolog/konselor dan diisi metadata peninjaunya sebelum rilis publik.
-- **Direktori Layanan (`src/data/services.json`)**: Lengkapi 10+ entri Semarang & kampus dengan kontak terverifikasi manual (situs resmi/telepon langsung) tanpa data karangan.
+- **Direktori Layanan (`src/data/services.json`)**: Memuat 12 entri Bandung, Telkom University, dan Nasional dengan atribut `tanggal_verifikasi`, `sumber`, serta dukungan pembaruan/penambahan entri melalui Dasbor Admin (`/admin`).

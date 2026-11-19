@@ -2,31 +2,74 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useSessionStore } from "@/store/session-store";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  useSessionStore,
+  type ClientConnectedUser,
+} from "@/store/session-store";
 import { Logo } from "./logo";
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { href: "/", label: "Beranda" },
   { href: "/cerita", label: "Cerita" },
   { href: "/layanan", label: "Direktori Layanan" },
   { href: "/tentang", label: "Etika & Privasi" },
 ];
 
+const ROLE_DASHBOARD_LINK: Record<
+  ClientConnectedUser["role"],
+  { href: string; label: string; badge: string }
+> = {
+  STUDENT: {
+    href: "/mahasiswa",
+    label: "Dasbor Mahasiswa",
+    badge: "Mahasiswa",
+  },
+  COUNSELOR: {
+    href: "/counselor",
+    label: "Service Desk",
+    badge: "Konselor",
+  },
+  ADMIN: {
+    href: "/admin",
+    label: "Dasbor Admin",
+    badge: "Admin",
+  },
+};
+
 /**
- * Header navigasi terpadu untuk semua halaman:
+ * Header navigasi terpadu untuk semua halaman (Hybrid Dual-Mode PRD v1.4):
  * - Baris utama tunggal bebas bungkus (nowrap) di desktop >= 1024px (lg).
- * - Tombol menu Hamburger di bawah 1024px (< lg) yang membuka panel navigasi.
+ * - Tombol menu Hamburger di bawah 1024px (< lg) yang membuka panel navigasi & pintasan peran.
  * - Tombol Bantuan Krisis F6 selalu terlihat di bar atas (1 ketukan dari halaman mana pun).
  */
 export function AppHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
+  const connectedUser = useSessionStore((s) => s.connectedUser);
+  const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
+
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const mobileMenuOpen = openForPath === pathname;
 
   const headerRef = useRef<HTMLElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: ClientConnectedUser | null } | null) => {
+        if (active && data) {
+          setConnectedUser(data.user ?? null);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [pathname, setConnectedUser]);
 
   const toggleMobileMenu = () => {
     setOpenForPath((prev) => (prev === pathname ? null : pathname));
@@ -34,6 +77,15 @@ export function AppHeader() {
 
   const closeMobileMenu = () => {
     setOpenForPath(null);
+  };
+
+  const handleLogout = async () => {
+    closeMobileMenu();
+    await fetch("/api/auth/session?action=logout", { method: "DELETE" }).catch(
+      () => undefined,
+    );
+    setConnectedUser(null);
+    router.push("/");
   };
 
   useEffect(() => {
@@ -65,10 +117,17 @@ export function AppHeader() {
     };
   }, [mobileMenuOpen]);
 
+  const roleNav = connectedUser
+    ? ROLE_DASHBOARD_LINK[connectedUser.role]
+    : null;
+  const desktopNavItems = roleNav
+    ? [...BASE_NAV_ITEMS, { href: roleNav.href, label: roleNav.label }]
+    : BASE_NAV_ITEMS;
+
   return (
     <header ref={headerRef} className="site-header">
       <div className="header-row">
-        <div className="flex min-w-0 shrink-0 items-center gap-3">
+        <div className="flex min-w-0 shrink-0 items-center gap-2.5">
           <Link
             href="/"
             onClick={closeMobileMenu}
@@ -93,6 +152,15 @@ export function AppHeader() {
               Jembatan Curhat
             </span>
           </Link>
+
+          {connectedUser && roleNav && (
+            <span
+              className="chip chip-success hidden shrink-0 px-2.5 py-0.5 text-[0.75rem] xl:inline-flex"
+              title={`Mode Terhubung: ${connectedUser.name}`}
+            >
+              Mode {roleNav.badge}
+            </span>
+          )}
         </div>
 
         {/* Navigasi Desktop (>= 1024px) */}
@@ -100,7 +168,7 @@ export function AppHeader() {
           aria-label="Navigasi utama"
           className="ml-auto hidden shrink-0 items-center gap-1 lg:flex"
         >
-          {NAV_ITEMS.map((item) => (
+          {desktopNavItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -110,6 +178,16 @@ export function AppHeader() {
               {item.label}
             </Link>
           ))}
+          {connectedUser && (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="nav-link shrink-0 whitespace-nowrap text-[0.8125rem]"
+              title={`Keluar dari akun ${connectedUser.name}`}
+            >
+              Keluar Akun
+            </button>
+          )}
         </nav>
 
         {/* Aksi Kanan: Tombol Bantuan Krisis F6 (1-ketukan) + Tombol Hamburger Mobile */}
@@ -216,7 +294,7 @@ export function AppHeader() {
           }}
         >
           <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-1.5 px-4 py-3 sm:px-6">
-            {NAV_ITEMS.map((item) => {
+            {desktopNavItems.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
@@ -252,6 +330,50 @@ export function AppHeader() {
                 </Link>
               );
             })}
+
+            {/* Pintasan Ekosistem Kampus (Mode Terhubung) */}
+            <div
+              className="mt-2 space-y-2 pt-2.5"
+              style={{ borderTop: "1px solid var(--line-soft)" }}
+            >
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs font-bold tracking-wider uppercase text-[#5C564E]">
+                  Ekosistem Kampus (Mode Terhubung)
+                </span>
+                {connectedUser && (
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    className="btn-text !min-h-[32px] !p-0 text-xs"
+                  >
+                    Keluar ({connectedUser.role})
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <Link
+                  href="/mahasiswa"
+                  onClick={closeMobileMenu}
+                  className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
+                >
+                  Mahasiswa
+                </Link>
+                <Link
+                  href="/counselor"
+                  onClick={closeMobileMenu}
+                  className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
+                >
+                  Konselor
+                </Link>
+                <Link
+                  href="/admin"
+                  onClick={closeMobileMenu}
+                  className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
+                >
+                  Admin
+                </Link>
+              </div>
+            </div>
           </div>
         </nav>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import guidesData from "@/data/guides.json";
 import { useIsHydrated, useQueryParam } from "@/lib/hooks/client-only";
 import {
@@ -10,6 +10,7 @@ import {
   getDirectoryMeta,
   isVerificationStale,
   type ServiceCost,
+  type ServiceEntry,
   type ServiceMode,
   type ServiceNeed,
 } from "@/lib/services/directory";
@@ -126,7 +127,30 @@ export function ServiceDirectory() {
   };
 
   const meta = getDirectoryMeta();
-  const allServices = useMemo(() => getAllServices(), []);
+  const [allServices, setAllServices] = useState<ServiceEntry[]>(() =>
+    getAllServices(),
+  );
+
+  useEffect(() => {
+    let active = true;
+    const syncServices = async () => {
+      try {
+        const res = await fetch("/api/services", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { services?: ServiceEntry[] };
+        if (active && Array.isArray(data.services) && data.services.length > 0) {
+          setAllServices(data.services);
+        }
+      } catch {
+        // Tetap gunakan data statis lokal jika mode offline (PRD Bagian 15)
+      }
+    };
+    void syncServices();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const filteredServices = useMemo(
     () => filterServices(allServices, { kebutuhan, biaya, mode }),
     [allServices, kebutuhan, biaya, mode],

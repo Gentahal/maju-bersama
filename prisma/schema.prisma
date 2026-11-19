@@ -1,0 +1,85 @@
+// PRD Jembatan Curhat v1.4 — Bagian 9.2 Skema Database (Khusus Mode Terhubung)
+// Mode Tamu tetap berjalan 100% stateless di memori tab browser (Zustand).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  COUNSELOR
+  ADMIN
+}
+
+enum TriageLevel {
+  RINGAN
+  PROFESIONAL
+  KRISIS
+}
+
+enum TicketStatus {
+  BARU
+  DITINJAU
+  DIJADWALKAN
+  SELESAI
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String       // Dapat menggunakan nama panggilan / samaran
+  passwordHash String?      // Hash kata sandi terenkripsi (scrypt / bcrypt) untuk Mode Terhubung
+  role         Role         @default(STUDENT)
+  faculty      String?      // Opsional untuk agregasi tren kampus
+  checkIns     CheckIn[]
+  tickets      CaseTicket[] @relation("StudentTickets")
+  handledCases CaseTicket[] @relation("CounselorTickets")
+  createdAt    DateTime     @default(now())
+}
+
+model CheckIn {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moodScore   Int      // 1 - 5
+  energyScore Int      // 1 - 5
+  triggers    String[] // ["Akademik", "Tidur", "Keuangan", "Relasi", "Keluarga"]
+  shortNote   String?
+  createdAt   DateTime @default(now())
+}
+
+model CaseTicket {
+  id                 String       @id @default(cuid())
+  studentId          String
+  student            User         @relation("StudentTickets", fields: [studentId], references: [id], onDelete: Cascade)
+  studentAlias       String?      // Nama panggilan / samaran mahasiswa untuk privasi Service Desk
+  counselorId        String?
+  counselor          User?        @relation("CounselorTickets", fields: [counselorId], references: [id])
+  aiTriageLevel      TriageLevel
+  finalTriageLevel   TriageLevel  // Dapat di-override oleh Konselor atau Mahasiswa
+  isOverridden       Boolean      @default(false)
+  storySheetJson     Json         // Berisi ringkasan Lembar Cerita yang sudah disetujui mahasiswa
+  allowRawTranscript Boolean      @default(false) // PRD Bagian 6 F8: izin opsional melampirkan log obrolan mentah
+  rawTranscriptJson  Json?        // Log obrolan mentah (hanya terisi jika allowRawTranscript = true)
+  status             TicketStatus @default(BARU)
+  counselorNotes     String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+}
+
+model PolicyConfig {
+  id              String   @id @default(cuid())
+  version         String   // misal: "v1.4-reviewed"
+  reviewerName    String   // Nama psikolog/konselor peninjau
+  reviewedAt      DateTime
+  explicitCrisis  String[] // Daftar kata kunci krisis eksplisit
+  ambiguousCrisis String[] // Daftar kata kunci ambigu
+  selfCareLibrary Json     // Pustaka langkah mandiri terkurasi
+  isActive        Boolean  @default(true)
+}
+

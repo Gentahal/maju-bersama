@@ -325,7 +325,7 @@ export function SelfCarePanel({
             <span>
               {isPreparing
                 ? "Menyiapkan lembar ceritamu..."
-                : "Sudah merasa lebih tenang? Lanjut susun lembar cerita"}
+                : "Hasil ini kurang sesuai, saya ingin menyiapkan cerita untuk profesional"}
             </span>
           </span>
           <svg

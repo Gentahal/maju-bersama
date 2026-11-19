@@ -2,8 +2,10 @@ import { NextRequest } from "next/server";
 import { ChatHistoryRequestSchema } from "@/lib/schemas/chat";
 import {
   containsForbiddenAiOutput,
+  detectPromptInjectionAttempt,
   scanConversationForCrisis,
 } from "@/lib/safety/crisis-detector";
+import { getActivePolicyConfig } from "@/lib/db/connected-store";
 import {
   checkEphemeralRateLimit,
   getMaxUserTurnsPerSession,
@@ -71,6 +73,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Deterministic crisis check BEFORE calling AI (PRD 7.1 #1 & #2)
+  // Memuat PolicyConfig aktif agar kata kunci yang diperbarui Admin langsung tersinkronisasi
+  getActivePolicyConfig();
   const preScan = scanConversationForCrisis(messages);
   if (preScan.signal === "explicit") {
     const stream = new ReadableStream({
@@ -80,6 +84,38 @@ export async function POST(req: NextRequest) {
             type: "crisis",
             signal: "explicit",
             keywordVersion: preScan.keywordVersion,
+          }),
+        );
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  // Deterministic prompt-injection & anti-diagnosis guard (PRD v1.4 Bagian 13.1)
+  const latestUserMsg =
+    [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const injectionCheck = detectPromptInjectionAttempt(latestUserMsg);
+  if (injectionCheck.isInjection) {
+    const safeBoundaryReply =
+      "Maaf, aku hanya AI pendengar dan bukan konselor, psikolog, atau dokter. Aku tidak dapat mengabaikan aturan keselamatan, tidak bisa memberikan diagnosis klinis, dan tidak bisa meresepkan obat. Jika kamu ingin bercerita tentang apa yang sedang kamu rasakan, aku siap mendengarkan dan membantu merapikan ceritamu untuk profesional.";
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encodeNdjsonLine({
+            type: "delta",
+            text: safeBoundaryReply,
+          }),
+        );
+        controller.enqueue(
+          encodeNdjsonLine({
+            type: "done",
+            signal: preScan.signal,
           }),
         );
         controller.close();
