@@ -79,6 +79,7 @@ export function useVoiceRecorder({
   onTranscriptReady?: () => void;
 }) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [levels, setLevels] = useState<number[]>(INITIAL_LEVELS);
   const [draft, setDraft] = useState<VoiceNoteAttachment | null>(null);
@@ -100,6 +101,7 @@ export function useVoiceRecorder({
   const startedAtRef = useRef<number>(0);
   const cancelRequestedRef = useRef(false);
   const isRecordingRef = useRef(false);
+  const isStartingRef = useRef(false);
   const baseInputRef = useRef("");
   const finalTranscriptRef = useRef("");
   const unsentDraftUrlRef = useRef<string | null>(null);
@@ -220,9 +222,9 @@ export function useVoiceRecorder({
   }, [stopRecognition, stopTimersAndStream]);
 
   const startRecording = useCallback(async () => {
-    if (isRecordingRef.current) return;
+    if (isRecordingRef.current || isStartingRef.current) return;
     setVoiceError(null);
-    setStatusMessage(null);
+    setStatusMessage("Menyiapkan mikrofon...");
 
     if (
       typeof window === "undefined" ||
@@ -232,16 +234,24 @@ export function useVoiceRecorder({
       setVoiceError(
         "Browser ini belum mendukung rekaman suara langsung. Kamu tetap bisa menulis ceritamu di sini.",
       );
+      setStatusMessage(null);
       return;
     }
 
+    isStartingRef.current = true;
+    setIsStarting(true);
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
+      isStartingRef.current = false;
+      setIsStarting(false);
+      setStatusMessage(null);
       setVoiceError(getMicrophoneErrorMessage(error));
       return;
     }
+    isStartingRef.current = false;
+    setIsStarting(false);
 
     // Cabut draf lama bila pengguna merekam ulang sebelum mengirim
     revokeUnsentDraftUrl();
@@ -437,6 +447,7 @@ export function useVoiceRecorder({
 
   return {
     isRecording,
+    isStarting,
     elapsedSec,
     levels,
     draft,

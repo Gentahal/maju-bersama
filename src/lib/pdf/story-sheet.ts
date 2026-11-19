@@ -5,16 +5,16 @@ import type {
 } from "@/lib/schemas/story";
 
 /**
- * DESIGN 14 — Lembar Cerita memakai tema kertas (5.3), bukan tema gelap,
+ * Lembar Cerita memakai tema Warm Editorial (#FAF8F3 / #2D2A26 / #6E675D),
  * karena ini satu-satunya keluaran yang dibawa pengguna keluar aplikasi.
  * Suara orang pertama, karena dibaca konselor.
  */
 
 const PAPER = {
-  text: [11, 34, 54] as const,
-  muted: [74, 101, 119] as const,
-  accent: [22, 76, 105] as const,
-  rule: [205, 218, 226] as const,
+  text: [45, 42, 38] as const,
+  muted: [110, 103, 93] as const,
+  accent: [45, 42, 38] as const,
+  rule: [224, 215, 199] as const,
 };
 
 export interface SheetSection {
@@ -217,12 +217,12 @@ export async function downloadStorySheetPdf(
     }
   };
 
-  // Judul dokumen (20 pt, DESIGN 14)
+  // Judul dokumen (20 pt, Warm Editorial Paper Header)
   setTitleFont();
   doc.setFontSize(20);
   doc.setTextColor(...PAPER.accent);
-  doc.text("Lembar Cerita", margin, y);
-  y += 7.5;
+  doc.text("Lembar Pengantar Cerita", margin, y);
+  y += 6.5;
 
   setBodyFont();
   doc.setFontSize(9.5);
@@ -230,11 +230,15 @@ export async function downloadStorySheetPdf(
   const dateLabel = new Intl.DateTimeFormat("id-ID", {
     dateStyle: "long",
   }).format(new Date());
-  doc.text(dateLabel, margin, y);
+  doc.text(
+    `Disiapkan melalui Jembatan Curhat · Dokumen anonim mandiri · ${dateLabel}`,
+    margin,
+    y,
+  );
   y += 4;
 
   doc.setDrawColor(...PAPER.rule);
-  doc.setLineWidth(0.3);
+  doc.setLineWidth(0.35);
   doc.line(margin, y, pageWidth - margin, y);
   y += 10;
 
@@ -246,14 +250,15 @@ export async function downloadStorySheetPdf(
     doc.setTextColor(...PAPER.muted);
     doc.text("Belum ada bagian yang dipilih untuk dicetak.", margin, y);
   } else {
-    for (const section of sections) {
+    for (let sIdx = 0; sIdx < sections.length; sIdx += 1) {
+      const section = sections[sIdx];
       ensureSpace(22);
 
-      // Judul bagian (13 pt, SemiBold 600, DESIGN 14)
+      // Judul bagian bernomor (13 pt, SemiBold 600)
       setHeadingFont();
       doc.setFontSize(13);
       doc.setTextColor(...PAPER.accent);
-      doc.text(section.label, margin, y);
+      doc.text(`${sIdx + 1}. ${section.label}`, margin, y);
       y += 6;
 
       if (section.ratingScore !== undefined) {

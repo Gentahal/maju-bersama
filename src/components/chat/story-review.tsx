@@ -7,46 +7,71 @@ import { useSessionStore } from "@/store/session-store";
 import type { StorySectionKey } from "@/lib/schemas/story";
 import { downloadStorySheetPdf } from "@/lib/pdf/story-sheet";
 import { useIsHydrated } from "@/lib/hooks/client-only";
+import {
+  LoadingSpinner,
+  LoadingStatusCard,
+} from "@/components/ui/loading-indicator";
 import { DeleteDataDialog } from "@/components/privacy/delete-data-dialog";
 
-const FIELD_META: Array<{
+const TEXT_SECTIONS: Array<{
   key: StorySectionKey;
+  number: string;
   label: string;
+  previewLabel: string;
+  dotColor: string;
   placeholder: string;
   multiline?: boolean;
 }> = [
   {
     key: "perasaan",
-    label: "Yang saya rasakan",
+    number: "1",
+    label: "Yang Saya Rasakan",
+    previewLabel: "Yang saya rasakan",
+    dotColor: "var(--soft-blue)",
     placeholder: "Tulis dengan katamu sendiri.",
     multiline: true,
   },
   {
     key: "durasi",
-    label: "Sejak kapan",
+    number: "2",
+    label: "Sejak Kapan (Durasi)",
+    previewLabel: "Sejak kapan",
+    dotColor: "var(--mustard)",
     placeholder: "Misalnya: sekitar tiga minggu terakhir.",
   },
   {
     key: "pemicu",
-    label: "Pemicu yang saya sadari",
+    number: "3",
+    label: "Pemicu yang Disadari",
+    previewLabel: "Pemicu yang saya sadari",
+    dotColor: "var(--warm-peach)",
     placeholder: "Misalnya: tugas menumpuk, sulit tidur.",
     multiline: true,
   },
   {
     key: "yang_sudah_dicoba",
-    label: "Yang sudah saya coba",
+    number: "5",
+    label: "Yang Sudah Saya Coba",
+    previewLabel: "Yang sudah saya coba",
+    dotColor: "var(--soft-blue)",
     placeholder: "Misalnya: istirahat, bercerita ke teman.",
     multiline: true,
   },
   {
     key: "pertanyaan",
-    label: "Pertanyaan yang ingin saya ajukan",
+    number: "6",
+    label: "Harapan & Pertanyaan untuk Sesi",
+    previewLabel: "Pertanyaan yang ingin saya ajukan",
+    dotColor: "var(--mustard)",
     placeholder: "Misalnya: apakah ini bisa lewat BPJS?",
     multiline: true,
   },
   {
     key: "kalimat_pembuka",
-    label: "Kalimat pembuka",
+    number: "7",
+    label: "Kalimat Pembuka Sesi (Opsional)",
+    previewLabel: "Kalimat pembuka",
+    dotColor: "var(--warm-peach)",
     placeholder: "Aku bingung mulai dari mana, tapi...",
     multiline: true,
   },
@@ -73,7 +98,7 @@ function Switch({
       <span className="switch-track" aria-hidden="true">
         <span className="switch-knob" />
       </span>
-      <span>{checked ? "Disertakan" : "Tidak disertakan"}</span>
+      <span>{checked ? "Sertakan" : "Disembunyikan"}</span>
     </button>
   );
 }
@@ -116,419 +141,675 @@ export function StoryReview() {
     }
   };
 
+  const renderFieldCard = (field: (typeof TEXT_SECTIONS)[number]) => {
+    const included = storySelection[field.key];
+    const inputId = `story-field-${field.key}`;
+    const value = storySheet[field.key] as string;
+
+    return (
+      <section
+        key={field.key}
+        className={`rounded-2xl p-5 transition-opacity ${included ? "" : "opacity-75"}`}
+        style={{
+          backgroundColor: "var(--surface)",
+          border: "1.5px solid var(--border-dark)",
+          boxShadow: "3.5px 3.5px 0px #2d2a26",
+          overflowWrap: "anywhere",
+        }}
+      >
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor={inputId}
+            className="flex items-center gap-2 text-[0.9375rem] font-bold text-[#2D2A26]"
+          >
+            <span
+              className="h-3 w-3 shrink-0 rounded-full"
+              style={{
+                backgroundColor: field.dotColor,
+                border: "1.5px solid var(--border-dark)",
+              }}
+              aria-hidden="true"
+            />
+            <span>
+              {field.number}. {field.label}
+            </span>
+          </label>
+
+          <Switch
+            checked={included}
+            onChange={() => toggleStorySection(field.key)}
+            label={`Sertakan bagian ${field.label} di lembar`}
+          />
+        </div>
+
+        {field.multiline ? (
+          <textarea
+            id={inputId}
+            rows={2}
+            value={value}
+            disabled={!included}
+            placeholder={field.placeholder}
+            onChange={(e) => updateStoryField(field.key, e.target.value)}
+            className="field min-h-[72px] bg-[#FAF8F3] text-base sm:text-[0.9375rem] focus:bg-[#FFFFFF]"
+          />
+        ) : (
+          <input
+            id={inputId}
+            type="text"
+            value={value}
+            disabled={!included}
+            placeholder={field.placeholder}
+            onChange={(e) => updateStoryField(field.key, e.target.value)}
+            className="field bg-[#FAF8F3] text-base sm:text-[0.9375rem] focus:bg-[#FFFFFF]"
+          />
+        )}
+      </section>
+    );
+  };
+
+  const hasVisiblePreviewSection =
+    (storySelection.perasaan && storySheet.perasaan.trim().length > 0) ||
+    (storySelection.durasi && storySheet.durasi.trim().length > 0) ||
+    (storySelection.pemicu && storySheet.pemicu.trim().length > 0) ||
+    (storySelection.tingkat_gangguan && storySheet.tingkat_gangguan !== null) ||
+    (storySelection.yang_sudah_dicoba &&
+      storySheet.yang_sudah_dicoba.trim().length > 0) ||
+    (storySelection.pertanyaan && storySheet.pertanyaan.trim().length > 0) ||
+    (storySelection.kalimat_pembuka &&
+      storySheet.kalimat_pembuka.trim().length > 0);
+
   return (
-    <div className="stack-8">
+    <div className="flex flex-col gap-6">
+      {/* Header Judul */}
       <section>
-        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
-          Periksa ceritamu
+        <div
+          className="chip chip-warning mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
+          style={{ boxShadow: "var(--shadow-xs)" }}
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="shrink-0"
+            aria-hidden="true"
+          >
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="2" y1="14" x2="6" y2="14" />
+            <line x1="10" y1="8" x2="14" y2="8" />
+            <line x1="18" y1="16" x2="22" y2="16" />
+          </svg>
+          <span>Fleksibel &amp; Dapat Disesuaikan</span>
+        </div>
+
+        <h1
+          id="konten-utama"
+          tabIndex={-1}
+          className="t-h1 prose-measure mb-2 font-bold tracking-tight"
+        >
+          Periksa &amp; Sunting Lembar Ceritamu
         </h1>
         <p
-          className="t-body prose-measure mt-3"
+          className="t-body max-w-3xl leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
         >
-          Semua bagian ini milikmu. Edit seperlunya, atau matikan bagian yang
-          belum ingin kamu bagikan. PDF dibuat di perangkatmu.
+          Kamu memegang kendali penuh. Periksa teks hasil rangkuman di sebelah
+          kiri, sesuaikan redaksinya, atau matikan bagian yang belum ingin
+          dibagikan. Pratinjau lembar PDF yang akan konselor baca tampil
+          langsung di sebelah kanan.
         </p>
+
+        <div className="mt-3 lg:hidden">
+          <a
+            href="#pratinjau-heading"
+            className="btn btn-secondary btn-sm w-full sm:w-auto"
+          >
+            <span>Lihat Pratinjau Lembar A4</span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14" />
+              <path d="m19 12-7 7-7-7" />
+            </svg>
+          </a>
+        </div>
       </section>
 
       {manualFallbackNotice && (
         <div
           role="status"
           aria-live="polite"
-          className="status-note"
-          style={{ borderColor: "rgba(255,210,122,0.55)" }}
+          className="status-note status-note--warning"
         >
-          <p className="t-body" style={{ color: "var(--warning)" }}>
-            Ringkasan belum bisa dibuat otomatis. Isi lembar ini sendiri,
-            beberapa bagian sudah kami isi.
+          <p className="t-body font-medium">
+            Ringkasan belum bisa dibuat otomatis. Isi atau sunting sendiri bagian
+            di bawah ini—sebagian sudah kami siapkan.
           </p>
         </div>
       )}
 
-      <section aria-labelledby="bagian-cerita" className="stack-4">
-        <h2 id="bagian-cerita" className="visually-hidden">
-          Bagian cerita
-        </h2>
+      {/* Grid Side-by-Side 12 Kolom: Kiri Editor (7), Kanan Live Paper Preview (5) */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        {/* Kolom Kiri: Form Editor Interaktif + Aksi + Refleksi Opsional */}
+        <div className="min-w-0 space-y-4 lg:col-span-7">
+          {TEXT_SECTIONS.slice(0, 3).map(renderFieldCard)}
 
-        {FIELD_META.map((field) => {
-          const included = storySelection[field.key];
-          const inputId = `story-field-${field.key}`;
-          const value = storySheet[field.key] as string;
-
-          return (
-            <div key={field.key} className="glass card">
-              <label htmlFor={inputId} className="field-label">
-                {field.label}
-              </label>
-
-              {field.multiline ? (
-                <textarea
-                  id={inputId}
-                  rows={3}
-                  value={value}
-                  disabled={!included}
-                  placeholder={field.placeholder}
-                  onChange={(e) => updateStoryField(field.key, e.target.value)}
-                  className="field mt-1"
-                />
-              ) : (
-                <input
-                  id={inputId}
-                  type="text"
-                  value={value}
-                  disabled={!included}
-                  placeholder={field.placeholder}
-                  onChange={(e) => updateStoryField(field.key, e.target.value)}
-                  className="field mt-1"
-                />
-              )}
-
-              <div className="mt-3">
-                <Switch
-                  checked={included}
-                  onChange={() => toggleStorySection(field.key)}
-                  label={`Sertakan ${field.label} di lembar`}
-                />
-              </div>
-            </div>
-          );
-        })}
-
-        {/* Skala 1–5, dinilai sendiri (DESIGN 14) */}
-        <div className="glass card">
-          <p className="field-label">
-            Seberapa mengganggu aktivitas saya
-            <span
-              className="t-meta block"
-              style={{ fontWeight: 400, marginTop: 2 }}
-            >
-              Skala 1 sampai 5, dinilai sendiri.
-            </span>
-          </p>
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {[1, 2, 3, 4, 5].map((num) => (
-              <button
-                key={num}
-                type="button"
-                disabled={!storySelection.tingkat_gangguan}
-                aria-pressed={storySheet.tingkat_gangguan === num}
-                onClick={() => updateStoryField("tingkat_gangguan", num)}
-                className="chip-filter tnum justify-center"
-                style={{ minWidth: 44 }}
-              >
-                {num}
-              </button>
-            ))}
-            {storySheet.tingkat_gangguan !== null && (
-              <button
-                type="button"
-                onClick={() => updateStoryField("tingkat_gangguan", null)}
-                className="btn-text"
-              >
-                Kosongkan
-              </button>
-            )}
-          </div>
-
-          <div className="mt-3">
-            <Switch
-              checked={storySelection.tingkat_gangguan}
-              onChange={() => toggleStorySection("tingkat_gangguan")}
-              label="Sertakan skala gangguan di lembar"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Pratinjau tema kertas (DESIGN 5.3 & 14) */}
-      <section aria-labelledby="pratinjau-heading" className="stack-4">
-        <h2 id="pratinjau-heading" className="t-h3">
-          Pratinjau lembar
-        </h2>
-
-        <div className="paper">
-          <h3 className="t-h3" style={{ color: "var(--paper-accent)" }}>
-            Lembar Cerita
-          </h3>
-          <p className="paper-muted t-meta" style={{ color: "var(--paper-muted)" }}>
-            {hydrated
-              ? new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(
-                  new Date(),
-                )
-              : ""}
-          </p>
-
-          <div className="mt-4 space-y-4">
-            {storySelection.perasaan && storySheet.perasaan.trim() && (
-              <div>
-                <h4 className="t-label" style={{ color: "var(--paper-accent)" }}>
-                  Yang saya rasakan
-                </h4>
-                <p className="paper-quote mt-1 whitespace-pre-wrap">
-                  {storySheet.perasaan}
-                </p>
-              </div>
-            )}
-
-            {storySelection.durasi && storySheet.durasi.trim() && (
-              <div>
-                <h4 className="t-label" style={{ color: "var(--paper-accent)" }}>
-                  Sejak kapan
-                </h4>
-                <p className="mt-1">{storySheet.durasi}</p>
-              </div>
-            )}
-
-            {storySelection.pemicu && storySheet.pemicu.trim() && (
-              <div>
-                <h4 className="t-label" style={{ color: "var(--paper-accent)" }}>
-                  Pemicu yang saya sadari
-                </h4>
-                <p className="mt-1 whitespace-pre-wrap">{storySheet.pemicu}</p>
-              </div>
-            )}
-
-            {storySelection.tingkat_gangguan &&
-              storySheet.tingkat_gangguan !== null && (
-                <div>
-                  <h4
-                    className="t-label"
-                    style={{ color: "var(--paper-accent)" }}
-                  >
-                    Seberapa mengganggu aktivitas saya
-                  </h4>
-                  <p className="mt-1 tnum flex items-center gap-1.5">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <span
-                        key={n}
-                        aria-hidden="true"
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: "50%",
-                          border: "1px solid var(--paper-accent)",
-                          background:
-                            n <= (storySheet.tingkat_gangguan ?? 0)
-                              ? "var(--paper-accent)"
-                              : "transparent",
-                        }}
-                      />
-                    ))}
-                    <span className="ml-1">
-                      {storySheet.tingkat_gangguan} dari 5
-                    </span>
-                  </p>
-                </div>
-              )}
-
-            {storySelection.yang_sudah_dicoba &&
-              storySheet.yang_sudah_dicoba.trim() && (
-                <div>
-                  <h4 className="t-label" style={{ color: "var(--paper-accent)" }}>
-                    Yang sudah saya coba
-                  </h4>
-                  <p className="mt-1 whitespace-pre-wrap">
-                    {storySheet.yang_sudah_dicoba}
-                  </p>
-                </div>
-              )}
-
-            {storySelection.pertanyaan && storySheet.pertanyaan.trim() && (
-              <div>
-                <h4 className="t-label" style={{ color: "var(--paper-accent)" }}>
-                  Pertanyaan yang ingin saya ajukan
-                </h4>
-                <p className="mt-1 whitespace-pre-wrap">
-                  {storySheet.pertanyaan}
-                </p>
-              </div>
-            )}
-
-            {storySelection.kalimat_pembuka &&
-              storySheet.kalimat_pembuka.trim() && (
-                <div
-                  style={{
-                    border: "1px solid var(--paper-muted)",
-                    borderRadius: 10,
-                    padding: "0.75rem",
-                  }}
-                >
-                  <h4
-                    className="t-label"
-                    style={{ color: "var(--paper-accent)" }}
-                  >
-                    Kalimat pembuka
-                  </h4>
-                  <p className="mt-1">&ldquo;{storySheet.kalimat_pembuka}&rdquo;</p>
-                </div>
-              )}
-          </div>
-
-          <p
-            className="t-meta mt-5"
+          {/* Bagian 4: Skala Gangguan 1-5 */}
+          <section
+            className={`rounded-2xl p-5 transition-opacity ${
+              storySelection.tingkat_gangguan ? "" : "opacity-75"
+            }`}
             style={{
-              color: "var(--paper-muted)",
-              borderTop: "1px solid rgba(11,34,54,0.15)",
-              paddingTop: "0.75rem",
+              backgroundColor: "var(--surface)",
+              border: "1.5px solid var(--border-dark)",
+              boxShadow: "3.5px 3.5px 0px #2d2a26",
             }}
           >
-            Dibuat oleh pengguna dengan bantuan alat bantu. Bukan hasil
-            diagnosis.
-          </p>
-        </div>
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-[0.9375rem] font-bold text-[#2D2A26]">
+                <span
+                  className="h-3 w-3 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: "var(--mint)",
+                    border: "1.5px solid var(--border-dark)",
+                  }}
+                  aria-hidden="true"
+                />
+                <span>4. Seberapa Mengganggu Aktivitas (1–5)</span>
+              </p>
 
-        {pdfError && (
-          <p role="alert" className="t-body" style={{ color: "var(--danger)" }}>
-            {pdfError}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            aria-disabled={isDownloading}
-            onClick={handleDownloadPdf}
-            className="btn btn-primary"
-          >
-            {isDownloading ? "Menyiapkan PDF..." : "Unduh Lembar Cerita"}
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push("/layanan?kebutuhan=ingin_konsultasi")}
-            className="btn btn-secondary"
-          >
-            Lihat layanan yang cocok
-          </button>
-        </div>
-
-        {downloadDone && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="status-note"
-            style={{ borderColor: "rgba(142,230,168,0.5)" }}
-          >
-            <p className="t-body" style={{ color: "var(--success)" }}>
-              PDF sudah diunduh di perangkatmu.
-            </p>
-            <p
-              className="t-body mt-1"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Langkah berikutnya: pilih layanan yang cocok untuk mulai
-              menghubungi konselor atau psikolog.
-            </p>
-            <div className="mt-3">
-              <Link
-                href="/layanan?kebutuhan=ingin_konsultasi"
-                className="btn btn-secondary btn-sm"
-              >
-                Buka Peta Layanan sekarang
-              </Link>
+              <Switch
+                checked={storySelection.tingkat_gangguan}
+                onChange={() => toggleStorySection("tingkat_gangguan")}
+                label="Sertakan skala gangguan di lembar"
+              />
             </div>
+
+            <p className="t-meta mb-3">
+              Skala 1 sampai 5, dinilai sendiri sesuai kenyamananmu.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {[1, 2, 3, 4, 5].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  disabled={!storySelection.tingkat_gangguan}
+                  aria-pressed={storySheet.tingkat_gangguan === num}
+                  onClick={() => updateStoryField("tingkat_gangguan", num)}
+                  className="chip-filter tnum justify-center"
+                  style={{ minWidth: 44 }}
+                >
+                  {num}
+                </button>
+              ))}
+              {storySheet.tingkat_gangguan !== null && (
+                <button
+                  type="button"
+                  onClick={() => updateStoryField("tingkat_gangguan", null)}
+                  className="btn-text ml-1 text-[0.875rem]"
+                >
+                  Kosongkan
+                </button>
+              )}
+            </div>
+          </section>
+
+          {TEXT_SECTIONS.slice(3).map(renderFieldCard)}
+
+          {pdfError && (
+            <div role="alert" className="status-note status-note--danger">
+              <p className="t-body font-semibold">{pdfError}</p>
+            </div>
+          )}
+
+          {/* Tombol Aksi Utama Mustard + Sekunder */}
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+            <button
+              type="button"
+              aria-disabled={isDownloading}
+              onClick={handleDownloadPdf}
+              className="btn btn-primary min-h-[48px] flex-1 rounded-xl"
+            >
+              {isDownloading ? (
+                <LoadingSpinner size={18} />
+              ) : (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              )}
+              <span>
+                {isDownloading ? "Menyiapkan PDF..." : "Unduh Lembar PDF"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push("/layanan?kebutuhan=ingin_konsultasi")}
+              className="btn btn-secondary min-h-[48px] rounded-xl"
+              style={{ backgroundColor: "var(--bg-light)" }}
+            >
+              <span>Peta Layanan &amp; BPJS</span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
           </div>
-        )}
-      </section>
 
-      {/* Refleksi penutup opsional, tidak dikirim ke server */}
-      <section aria-labelledby="refleksi-heading" className="stack-4">
-        <h2 id="refleksi-heading" className="t-h3">
-          Setelah ini
-        </h2>
-        <p className="t-meta">
-          Opsional. Tidak dikirim ke mana pun, hanya untuk kamu sendiri.
-        </p>
+          {isDownloading && (
+            <LoadingStatusCard
+              compact
+              title="Sedang menyusun berkas PDF A4..."
+              description="Semua data diproses lokal di browsermu tanpa diunggah ke mana pun."
+            />
+          )}
 
-        <div>
-          <p className="t-meta">
-            Keyakinan untuk mulai bicara dengan konselor, sebelum dan sesudah
-            menyusun lembar.
-          </p>
-          <div className="mt-2 space-y-2">
-            {(
-              [
-                ["Sebelum", confidenceBefore, setConfidenceBefore],
-                ["Sesudah", confidenceAfter, setConfidenceAfter],
-              ] as const
-            ).map(([label, value, setter]) => (
-              <div key={label} className="flex flex-wrap items-center gap-2">
-                <span className="t-meta" style={{ minWidth: 64 }}>
-                  {label}
-                </span>
-                {[1, 2, 3, 4, 5].map((n) => (
+          {downloadDone && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="status-note status-note--success"
+            >
+              <p className="t-body font-semibold">
+                PDF sudah diunduh di perangkatmu.
+              </p>
+              <p
+                className="t-body mt-1"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Langkah berikutnya: pilih layanan yang cocok untuk mulai
+                menghubungi konselor atau faskes BPJS.
+              </p>
+              <div className="mt-3">
+                <Link
+                  href="/layanan?kebutuhan=ingin_konsultasi"
+                  className="btn btn-secondary btn-sm"
+                >
+                  Buka Peta Layanan sekarang
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Refleksi Penutup Opsional & Kontrol Hapus Data */}
+          <section
+            aria-labelledby="refleksi-heading"
+            className="mt-6 space-y-4 rounded-2xl p-5 sm:p-6"
+            style={{
+              backgroundColor: "var(--bg-light)",
+              border: "1.5px solid var(--border-dark)",
+              boxShadow: "var(--shadow-sm)",
+            }}
+          >
+            <div>
+              <h2 id="refleksi-heading" className="t-h3">
+                Setelah ini
+              </h2>
+              <p className="t-meta mt-0.5">
+                Opsional. Tidak dikirim ke mana pun, hanya tersimpan di sesi
+                tab ini untuk refleksi pribadimu.
+              </p>
+            </div>
+
+            <div>
+              <p className="t-meta mb-2">
+                Keyakinan untuk mulai bicara dengan konselor, sebelum dan
+                sesudah menyusun lembar:
+              </p>
+              <div className="space-y-2">
+                {(
+                  [
+                    ["Sebelum", confidenceBefore, setConfidenceBefore],
+                    ["Sesudah", confidenceAfter, setConfidenceAfter],
+                  ] as const
+                ).map(([label, value, setter]) => (
+                  <div key={label} className="flex flex-wrap items-center gap-2">
+                    <span className="t-meta" style={{ minWidth: 64 }}>
+                      {label}
+                    </span>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={`${label}-${n}`}
+                        type="button"
+                        aria-pressed={value === n}
+                        aria-label={`${label}: ${n} dari 5`}
+                        onClick={() => setter(n)}
+                        className="chip-filter tnum justify-center"
+                        style={{ minWidth: 44 }}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="t-meta mb-2">
+                Apakah kamu berencana menghubungi salah satu layanan dalam 7 hari
+                ke depan?
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["ya", "Ya"],
+                    ["mungkin", "Masih mempertimbangkan"],
+                    ["belum", "Belum dulu"],
+                  ] as const
+                ).map(([val, label]) => (
                   <button
-                    key={`${label}-${n}`}
+                    key={val}
                     type="button"
-                    aria-pressed={value === n}
-                    aria-label={`${label}: ${n} dari 5`}
-                    onClick={() => setter(n)}
-                    className="chip-filter tnum justify-center"
-                    style={{ minWidth: 44 }}
+                    aria-pressed={followUpIntent7Days === val}
+                    onClick={() => setFollowUpIntent7Days(val)}
+                    className="chip-filter"
                   >
-                    {n}
+                    {followUpIntent7Days === val && (
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m5 13 4 4L19 7" />
+                      </svg>
+                    )}
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
 
-        <div>
-          <p className="t-meta">
-            Apakah kamu berencana menghubungi salah satu layanan dalam 7 hari ke
-            depan?
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(
-              [
-                ["ya", "Ya"],
-                ["mungkin", "Masih mempertimbangkan"],
-                ["belum", "Belum dulu"],
-              ] as const
-            ).map(([val, label]) => (
+            <div
+              className="pt-3"
+              style={{ borderTop: "1px solid var(--line-soft)" }}
+            >
               <button
-                key={val}
                 type="button"
-                aria-pressed={followUpIntent7Days === val}
-                onClick={() => setFollowUpIntent7Days(val)}
-                className="chip-filter"
+                onClick={() => setDeleteOpen(true)}
+                className="btn btn-danger w-full sm:w-auto"
               >
-                {followUpIntent7Days === val && (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m5 13 4 4L19 7" />
-                  </svg>
-                )}
-                {label}
+                Hapus semua data
               </button>
-            ))}
-          </div>
+              <DeleteDataDialog
+                open={deleteOpen}
+                onClose={() => setDeleteOpen(false)}
+              />
+            </div>
+          </section>
         </div>
 
-        <div style={{ borderTop: "1px solid var(--line)", paddingTop: "1rem" }}>
-          <button
-            type="button"
-            onClick={() => setDeleteOpen(true)}
-            className="btn btn-danger"
+        {/* Kolom Kanan: Sticky Live Preview A4 Kertas Editorial (5 Kolom) */}
+        <aside
+          aria-labelledby="pratinjau-heading"
+          className="min-w-0 space-y-5 rounded-3xl p-6 sm:p-7 lg:sticky lg:top-24 lg:col-span-5"
+          style={{
+            backgroundColor: "var(--bg-light)",
+            border: "2px solid var(--border-dark)",
+            boxShadow: "var(--shadow-modal)",
+          }}
+        >
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 pb-4"
+            style={{ borderBottom: "1px solid rgba(45, 42, 38, 0.2)" }}
           >
-            Hapus semua data
-          </button>
-          <DeleteDataDialog
-            open={deleteOpen}
-            onClose={() => setDeleteOpen(false)}
-          />
-        </div>
-      </section>
+            <div>
+              <span
+                className="text-[0.75rem] font-bold tracking-wider uppercase"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Pratinjau Dokumen Konseli
+              </span>
+              <h2 id="pratinjau-heading" className="t-h2 font-bold">
+                Lembar Pengantar Cerita
+              </h2>
+            </div>
+            <span className="chip chip-success shrink-0 px-2.5 py-1 text-[0.75rem]">
+              A4 Ringkas
+            </span>
+          </div>
+
+          {/* Kertas Putih Pratinjau PDF */}
+          <div
+            className="space-y-4 rounded-2xl p-5 sm:p-6 text-[0.875rem] leading-relaxed"
+            style={{
+              backgroundColor: "var(--surface)",
+              border: "1.5px solid var(--border-dark)",
+              boxShadow: "var(--shadow-xs)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            <div
+              className="pb-3"
+              style={{ borderBottom: "1px solid var(--line-soft)" }}
+            >
+              <span className="block text-[0.9375rem] font-bold text-[#2D2A26]">
+                Disiapkan Melalui: Jembatan Curhat
+              </span>
+              <p
+                className="text-[0.75rem]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Dokumen anonim mandiri • Bukan diagnosis medis
+                {hydrated
+                  ? ` • ${new Intl.DateTimeFormat("id-ID", {
+                      dateStyle: "long",
+                    }).format(new Date())}`
+                  : ""}
+              </p>
+            </div>
+
+            {!hasVisiblePreviewSection ? (
+              <p
+                className="text-[0.8125rem] italic"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Semua bagian sedang disembunyikan atau masih kosong. Nyalakan
+                bagian di sebelah kiri untuk memunculkannya di lembar PDF.
+              </p>
+            ) : (
+              <div className="space-y-3.5">
+                {storySelection.perasaan && storySheet.perasaan.trim() && (
+                  <div>
+                    <h3 className="mb-1 text-[0.875rem] font-bold text-[#2D2A26]">
+                      1. Perasaan yang Dialami
+                    </h3>
+                    <p
+                      className="paper-quote rounded-lg p-3 text-[0.8125rem] whitespace-pre-wrap"
+                      style={{
+                        backgroundColor: "var(--bg-light)",
+                        border: "1px solid rgba(45, 42, 38, 0.2)",
+                        borderLeft: "3px solid var(--mustard)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      &ldquo;{storySheet.perasaan}&rdquo;
+                    </p>
+                  </div>
+                )}
+
+                {storySelection.durasi && storySheet.durasi.trim() && (
+                  <div>
+                    <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
+                      2. Sejak Kapan
+                    </h3>
+                    <p
+                      className="text-[0.8125rem]"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {storySheet.durasi}
+                    </p>
+                  </div>
+                )}
+
+                {storySelection.pemicu && storySheet.pemicu.trim() && (
+                  <div>
+                    <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
+                      3. Pemicu yang Disadari
+                    </h3>
+                    <p
+                      className="text-[0.8125rem] whitespace-pre-wrap"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {storySheet.pemicu}
+                    </p>
+                  </div>
+                )}
+
+                {storySelection.tingkat_gangguan &&
+                  storySheet.tingkat_gangguan !== null && (
+                    <div>
+                      <h3 className="mb-1 text-[0.875rem] font-bold text-[#2D2A26]">
+                        4. Seberapa Mengganggu Aktivitas
+                      </h3>
+                      <p
+                        className="tnum flex items-center gap-1.5 text-[0.8125rem]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <span
+                            key={n}
+                            aria-hidden="true"
+                            style={{
+                              width: 10,
+                              height: 10,
+                              borderRadius: "50%",
+                              border: "1.5px solid var(--border-dark)",
+                              backgroundColor:
+                                n <= (storySheet.tingkat_gangguan ?? 0)
+                                  ? "var(--border-dark)"
+                                  : "transparent",
+                            }}
+                          />
+                        ))}
+                        <span className="ml-1 font-medium text-[#2D2A26]">
+                          {storySheet.tingkat_gangguan} dari 5
+                        </span>
+                      </p>
+                    </div>
+                  )}
+
+                {storySelection.yang_sudah_dicoba &&
+                  storySheet.yang_sudah_dicoba.trim() && (
+                    <div>
+                      <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
+                        5. Yang Sudah Dicoba
+                      </h3>
+                      <p
+                        className="text-[0.8125rem] whitespace-pre-wrap"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {storySheet.yang_sudah_dicoba}
+                      </p>
+                    </div>
+                  )}
+
+                {storySelection.pertanyaan && storySheet.pertanyaan.trim() && (
+                  <div>
+                    <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
+                      6. Harapan &amp; Pertanyaan Konseli
+                    </h3>
+                    <p
+                      className="text-[0.8125rem] whitespace-pre-wrap"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {storySheet.pertanyaan}
+                    </p>
+                  </div>
+                )}
+
+                {storySelection.kalimat_pembuka &&
+                  storySheet.kalimat_pembuka.trim() && (
+                    <div
+                      className="rounded-lg p-3"
+                      style={{
+                        backgroundColor: "var(--bg-light)",
+                        border: "1px solid var(--border-dark)",
+                      }}
+                    >
+                      <h3 className="mb-0.5 text-[0.8125rem] font-bold text-[#2D2A26]">
+                        7. Kalimat Pembuka Sesi
+                      </h3>
+                      <p
+                        className="text-[0.8125rem] italic"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        &ldquo;{storySheet.kalimat_pembuka}&rdquo;
+                      </p>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            <p
+              className="pt-3 text-[0.75rem]"
+              style={{
+                color: "var(--text-secondary)",
+                borderTop: "1px solid var(--line-soft)",
+              }}
+            >
+              Dibuat oleh pengguna dengan bantuan alat bantu. Bukan hasil
+              diagnosis.
+            </p>
+          </div>
+
+          <p
+            className="text-center text-[0.8125rem] italic"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Bawa file PDF ini saat kamu berkunjung ke klinik kampus atau
+            Puskesmas BPJS agar tidak perlu memulai cerita dari nol.
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }

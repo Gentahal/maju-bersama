@@ -3,13 +3,16 @@
 import { useId } from "react";
 import type { VoiceNoteAttachment } from "@/lib/schemas/chat";
 import { formatDuration, MAX_VOICE_NOTE_SECONDS } from "@/lib/audio/voice-note";
+import { LoadingSpinner } from "@/components/ui/loading-indicator";
 
 export function VoiceRecordButton({
   isRecording,
+  isStarting = false,
   disabled,
   onToggle,
 }: {
   isRecording: boolean;
+  isStarting?: boolean;
   disabled: boolean;
   onToggle: () => void;
 }) {
@@ -17,18 +20,32 @@ export function VoiceRecordButton({
     <button
       type="button"
       aria-pressed={isRecording}
-      aria-disabled={disabled}
-      aria-label="Rekam pesan suara"
-      title={isRecording ? "Hentikan rekaman suara" : "Rekam pesan suara"}
+      aria-disabled={disabled || isStarting}
+      aria-label={
+        isStarting
+          ? "Menyiapkan mikrofon"
+          : isRecording
+            ? "Hentikan rekaman suara"
+            : "Rekam pesan suara"
+      }
+      title={
+        isStarting
+          ? "Menyiapkan mikrofon..."
+          : isRecording
+            ? "Hentikan rekaman suara"
+            : "Rekam pesan suara"
+      }
       onClick={() => {
-        if (disabled) return;
+        if (disabled || isStarting) return;
         onToggle();
       }}
       className={`btn btn-secondary shrink-0 voice-mic-btn ${
         isRecording ? "voice-mic-btn--active" : ""
       }`}
     >
-      {isRecording ? (
+      {isStarting ? (
+        <LoadingSpinner size={18} />
+      ) : isRecording ? (
         <svg
           width="20"
           height="20"
@@ -99,18 +116,18 @@ export function VoiceRecordingBanner({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <button
           type="button"
           onClick={onCancel}
-          className="btn btn-secondary btn-sm"
+          className="btn btn-secondary btn-sm flex-1 sm:flex-initial"
         >
           Batal
         </button>
         <button
           type="button"
           onClick={onStop}
-          className="btn btn-sm voice-stop-btn"
+          className="btn btn-sm voice-stop-btn flex-1 sm:flex-initial"
         >
           Selesai rekam
         </button>
@@ -138,7 +155,7 @@ export function VoiceDraftPreview({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <figcaption id={titleId} className="t-label" style={{ color: "var(--text-primary)" }}>
           Pesan suara siap dikirim{" "}
-          <span className="tnum" style={{ color: "var(--teal)" }}>
+          <span className="tnum" style={{ color: "var(--text-secondary)" }}>
             ({formatDuration(draft.durationSec)})
           </span>
         </figcaption>

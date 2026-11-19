@@ -46,7 +46,7 @@ Jembatan Curhat adalah aplikasi web nonklinis berbasis **Next.js (App Router)** 
 | Lapisan | Pilihan | Implementasi di Repositori |
 | :--- | :--- | :--- |
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript | `src/app/` |
-| Styling | Tailwind CSS v4 (komponen buatan sendiri, tanpa template/UI kit) | `src/app/globals.css`, `src/components/` |
+| Styling & Design System | Tailwind CSS v4 + **Warm Editorial & Soft Neo-Brutalism v2** (`Newsreader`, `Playfair Display`, `Plus Jakarta Sans`, komponen buatan sendiri tanpa UI kit) | `src/app/globals.css`, `src/app/layout.tsx`, `src/components/`, `docs/design_system_warm_editorial_soft_neo_brutalism.md` |
 | State | Zustand (ephemeral in-memory, tanpa `persist`/database) | `src/store/session-store.ts` |
 | Suara / Voice Note | `MediaRecorder` + Web Audio + `SpeechRecognition` (100% di sisi klien; hanya transkrip teks dikirim ke API) | `src/lib/audio/`, `src/components/chat/voice-note-ui.tsx` |
 | AI | **Hermes Agent** (open-source, endpoint OpenAI-compatible `/v1/chat/completions` via API Route) | `src/lib/ai/hermes.ts`, `src/lib/ai/prompts.ts` |

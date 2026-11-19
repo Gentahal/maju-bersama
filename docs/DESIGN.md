@@ -3,7 +3,7 @@
 Sistem desain untuk web app **Jembatan Curhat** (Techcomfest 2027, Web Application Competition, Sub-Tema 3: Smart Lifestyle & Digital Wellbeing).
 Dokumen ini turunan dari PRD v1.2 dan menjadi acuan tunggal untuk UI, animasi, teks antarmuka, aksesibilitas, dan PDF.
 
-- Versi: 1.0 (16 November 2026)
+- Versi: 2.0 (19 November 2026 — implementasi beralih ke sistem desain **Warm Editorial & Soft Neo-Brutalism** pada `docs/design_system_warm_editorial_soft_neo_brutalism.md`; bagian 1–17 tetap dipertahankan sebagai arsip riset dan konvensi non-visual)
 - Pemilik: Anggota 1 (Frontend dan UI/UX), ditinjau Anggota 3 (Konten)
 - Status: usulan desain. Belum diuji ke pengguna. Semua angka kontras dihitung dengan rumus WCAG 2.x dan perlu dicek ulang dengan alat (misalnya WebAIM Contrast Checker) sebelum rilis.
 
@@ -608,3 +608,35 @@ Pencarian web tim (16 November 2026). Periksa ulang sebelum dikutip di video ata
 - Lee dan Koh (2026), kerangka desain berorientasi trauma, JMIR Human Factors 13:e94438.
 - Plus Jakarta Sans: Tokotype, lisensi SIL OFL 1.1 (github.com/tokotype/PlusJakartaSans), tersedia sebagai variable font (fontsource.org) dan di Google Fonts.
 - Standar: WCAG 2.2 (w3.org/TR/WCAG22) untuk kontras, ukuran target, dan fokus. Rasio kontras pada dokumen ini dihitung sendiri oleh tim dan perlu diverifikasi.
+
+---
+
+## 18. Pembaruan Sistem Desain v2.0 — Warm Editorial & Soft Neo-Brutalism (Terimplementasi)
+
+Berdasarkan `docs/design_system_warm_editorial_soft_neo_brutalism.md`, tampilan visual aplikasi diperbarui dari tema gelap dasar laut v1.0 ke tema terang **Warm Editorial & Soft Neo-Brutalism** yang lebih hangat, ramah jurnal, dan mudah dibaca di ruang publik:
+
+- **Palet Warna Inti (`src/app/globals.css`, `src/app/layout.tsx`)**:
+  - Latar kanvas: `--bg: #F4EFE6` (Soft Warm Cream) dengan progresi kedalaman kertas hangat `--bg-depth` (`#F4EFE6` sampai `#E4D9C7` pada `data-depth="0..4"`).
+  - Permukaan kartu & kertas: `--bg-light: #FAF8F3` (`card`, `paper`, `dialog.jc-sheet`) dan `--surface: #FFFFFF` (`panel`/`card-elevated`, bubble pengguna, input teks).
+  - Tinta & garis struktural: `--text-primary` & `--border-dark: #2D2A26`, `--text-secondary: #5C564E`, garis tipis dalam kartu `--line-soft: rgba(45, 42, 38, 0.15)`.
+  - Aksen pastel bertumpu teks gelap `#2D2A26` (kontras WCAG AA ≥ 8:1):
+    - `--mustard: #F9D05F` (aksi utama `.btn-primary` / `.button-primary`, indikator aktif navigasi, titik tali selam, badge logo).
+    - `--soft-blue: #A2D2DF` (gelembung AI `.bubble-ai`, lingkaran napas `.breath-ring`, badge AI `.chip-ai`, kartu pastel `.card-pastel`).
+    - `--warm-peach: #F4BCA9` (**hanya** tombol & panel bantuan krisis F6 `.btn-help` / `.button-help` / `.status-note--crisis` / `.modal-crisis`, serta konfirmasi hapus `.btn-danger` / `.modal-delete`).
+    - `--mint: #BCE3C5` (chip filter terpilih `.chip-filter[aria-pressed="true"]`, switch reduksi teraktif, status berhasil `.status-note--success`).
+  - Status galat & tautan di atas permukaan terang menggunakan tinta kontras tinggi (`--danger-ink: #7D2114` di atas `--danger-bg: #FBE4DC`; `--link-ink: #1D5564`) agar tetap ≥ 4,5:1 dan tidak hanya mengandalkan warna pastel tipis.
+- **Tipografi (`src/app/layout.tsx` via `next/font/google`)**:
+  - Judul editorial (`.t-display`, `.t-h1`–`.t-h3`) memakai **Newsreader** dan kutipan/pembuka lembar cerita (`.paper-quote`) memakai **Playfair Display**.
+  - Teks isi, label, input, dan metadata memakai **Plus Jakarta Sans** dengan ukuran `rem` dan *line-height* tanpa satuan.
+- **Elevasi, Sudut, dan Gerak (`src/app/globals.css`)**:
+  - Sudut membulat `8px` (`.btn`, input, badge kecil), `16px` (`.card`, `.input-chat`, `.paper`), `24px` (`.card-elevated`, `.panel`, `dialog.jc-sheet`), `9999px` (tombol bantuan, chip, tali selam).
+  - Bayangan tegas soft neo-brutalism `3px 3px 0px #2D2A26` / `4px 4px 0px #2D2A26` (`6px 6px` pada `<dialog>`), pergeseran hover `-1px, -1px` (`150ms cubic-bezier(0.2, 0, 0, 1)`) yang hanya aktif pada `@media (prefers-reduced-motion: no-preference)`.
+  - Dukungan `@media (forced-colors: active)` mematikan bayangan kotak dan menggantinya dengan garis tepi `CanvasText` serta warna sistem `Highlight`/`HighlightText`.
+- **Lembar Cerita PDF (`src/lib/pdf/story-sheet.ts`)**: Palet tinta PDF diselaraskan ke Warm Editorial (`#2D2A26`, `#6E675D`, dan `#E0D7C7`).
+- **Tata Letak Beranda Dua Kolom (`src/app/page.tsx`, `src/components/onboarding/consent-gate.tsx`, `src/components/layout/app-header.tsx`)**: Beranda desktop memakai grid 12 kolom (`lg:col-span-7` + `lg:col-span-5`) dengan pill informasi (`Tanpa Akun • Tanpa Jejak • Ramah Beban Pikiran`), tiga kartu pilar transparansi berlatar `#FFFFFF` (`Mendengar Netral`, `Bukan Konselor`, `Data Milikmu`), kartu persetujuan `#FAF8F3` (*Mulai Percakapan Tenang*), CTA utama mustard (*Mulai Cerita Sekarang*), tautan *Etika & Privasi* / *Direktori Layanan*, serta jalur aman `<18` yang tetap aktif.
+- **Tata Letak Peta Layanan & Panduan (`src/components/directory/service-directory.tsx`)**: Menampilkan badge *Bantuan Terkurasi Tanpa Iklan*, bilah filter Soft Neo-Brutalism putih (Biaya, Tujuan, Mode dengan indikator aktif mustard `#F9D05F`), dua kartu panduan berdampingan (*Apa yang Terjadi di Sesi Pertama?* dan *Alur Rujukan BPJS Kesehatan*) dengan detail lipat `<details>`/`<summary>`, serta grid direktori layanan 1–3 kolom (`md:grid-cols-2 lg:grid-cols-3`) dengan lencana biaya/verifikasi, tombol kontak cepat (*Chat WhatsApp*, *Telepon Sekarang*, *Situs Resmi*), dan pelaporan lokal, tetap memakai `<AppHeader />` terpadu.
+- **Tata Letak Review Cerita & Pratinjau PDF (`src/app/cerita/page.tsx`, `src/components/chat/guided-chat.tsx`, `src/components/chat/story-review.tsx`, `src/lib/pdf/story-sheet.ts`)**: Tahap `review_cerita` memakai grid 12 kolom berdampingan (`max-w-[1140px]`): kolom kiri (`lg:col-span-7`) berisi 7 kartu sunting bernomor dengan titik aksen warna, input `#FAF8F3`, switch sertakan/sembunyikan, aksi utama *Unduh Lembar PDF* + *Peta Layanan & BPJS*, refleksi opsional, dan kontrol hapus data; kolom kanan (`lg:col-span-5`) berupa panel sticky *Lembar Pengantar Cerita* dengan pratinjau kertas putih A4 yang tersinkronisasi langsung dengan dokumen PDF keluaran.
+- **Tata Letak Langkah Mandiri & Latihan Napas (`src/components/chat/self-care-panel.tsx`, `src/components/chat/breathing-circle.tsx`)**: Menampilkan badge *Ruang Napas & Pengendalian Diri*, kartu putih Latihan Pernapasan Kotak 4-4-4-4 dengan transisi fase warna pastel (`#A2D2DF` -> `#F9D05F` -> `#BCE3C5` -> `#FAF8F3`) dan kontrol *Jeda/Lanjutkan* serta *Mulai Ulang*, maksimal 3 kartu langkah mandiri berikon pastel, serta tombol kartu penuh menuju penyusunan lembar cerita.
+- **Indikator Loading & Umpan Balik Tunggu UX (`src/components/ui/loading-indicator.tsx`, `src/app/globals.css`, `src/components/chat/guided-chat.tsx`, `src/components/chat/professional-result-panel.tsx`, `src/components/chat/story-review.tsx`, `src/components/chat/voice-note-ui.tsx`, `src/lib/audio/use-voice-recorder.ts`)**: Seluruh proses tunggu asinkron (merangkai balasan chat, analisis/ekstraksi ringkasan cerita, pembuatan PDF A4 di klien, dan inisialisasi mikrofon) menampilkan `LoadingSpinner` dan/atau `LoadingStatusCard` dengan bilah progres animatif yang menghormati `prefers-reduced-motion` serta `forced-colors`.
+- **Tata Letak Bantuan Darurat Krisis F6 (`src/components/safety/help-sheet.tsx`, `src/components/safety/crisis-banner.tsx`, `src/components/chat/guided-chat.tsx`)**: Dialog krisis global (`HelpSheet`) dan layar krisis terpusat (`stage === "krisis"`) menampilkan ikon hati `#F4BCA9`, pil `Bebas Pulsa & Resmi Nasional`, kartu putih berbayangan `6px 6px` berisi CTA telepon Healing119 (`119` ekstensi `8`), tautan web chat `healing119.id` serta layanan darurat umum `112`, dan kotak langkah awal menenangkan diri.
+- **Responsivitas & Adaptasi Mobile di Seluruh Halaman (`src/app/globals.css`, `src/app/tentang/page.tsx`, `src/components/layout/app-header.tsx`, `src/components/onboarding/consent-gate.tsx`, `src/components/chat/*`, `src/components/directory/service-directory.tsx`, `src/components/privacy/*`, `src/components/safety/*`)**: Menambahkan padding `safe-area-inset-*`, menu navigasi **Hamburger** (`< 1024px`) di `<AppHeader />` dengan tombol bantuan krisis F6 yang tetap terlihat 1-ketukan di bar utama, skala tipografi `clamp()` dengan `text-wrap: balance` / `text-wrap: pretty`, ukuran font input `16px` (`text-base`) di mobile untuk mencegah zoom otomatis iOS Safari, kartu pilar horizontal ringkas pada layar `< 640px`, tautan lompat cepat menuju pratinjau A4 pada `StoryReview` mobile, dan tombol aksi selebar layar (`w-full sm:w-auto`) yang ramah jempol hingga lebar viewport `320px`.

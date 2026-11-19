@@ -11,19 +11,47 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     title: "Yang dilakukan",
+    color: "var(--mint)",
     body: "Mendengarkan lewat beberapa pertanyaan terpandu, menyarankan paling banyak tiga langkah mandiri dari pustaka terkurasi, merapikan ceritamu menjadi satu lembar PDF di perangkatmu, dan menampilkan daftar layanan yang netral.",
   },
   {
     title: "Yang tidak dilakukan",
+    color: "var(--warm-peach)",
     body: "Tidak mendiagnosis, tidak memakai label klinis sebagai penilaian tentangmu, tidak menyarankan obat atau dosis, dan tidak menggantikan psikolog maupun layanan krisis.",
   },
 ];
 
 export default function TentangPage() {
   return (
-    <div className="stack-8 mx-auto w-full max-w-[720px]">
+    <div className="stack-8 mx-auto w-full max-w-[960px]">
       <section>
-        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
+        <div
+          className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
+          style={{ boxShadow: "var(--shadow-xs)" }}
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="shrink-0"
+            aria-hidden="true"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span>Transparansi AI &amp; Privasi Data</span>
+        </div>
+
+        <h1
+          id="konten-utama"
+          tabIndex={-1}
+          className="t-h1 prose-measure font-bold tracking-tight"
+        >
           Tentang Jembatan Curhat
         </h1>
         <p
@@ -39,12 +67,22 @@ export default function TentangPage() {
         <h2 id="batas-heading" className="t-h2">
           Batas yang perlu kamu tahu
         </h2>
-        <dl className="stack-4">
+        <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {SECTIONS.map((section) => (
-            <div key={section.title} className="glass card">
-              <dt className="t-label">{section.title}</dt>
+            <div key={section.title} className="card bg-[#FFFFFF]">
+              <div className="mb-2 flex items-center gap-2">
+                <span
+                  className="h-3 w-3 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: section.color,
+                    border: "1.5px solid var(--border-dark)",
+                  }}
+                  aria-hidden="true"
+                />
+                <dt className="t-label">{section.title}</dt>
+              </div>
               <dd
-                className="t-body prose-measure mt-1"
+                className="t-body prose-measure"
                 style={{ color: "var(--text-secondary)" }}
               >
                 {section.body}
@@ -58,11 +96,11 @@ export default function TentangPage() {
         <h2 id="ai-heading" className="t-h2">
           Bagian mana yang dibantu AI
         </h2>
-        <dl className="stack-4">
-          <div className="glass card">
-            <dt className="t-label">Deteksi sinyal bahaya</dt>
+        <dl className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="card">
+            <dt className="t-label">1. Deteksi sinyal bahaya</dt>
             <dd
-              className="t-body mt-1 prose-measure"
+              className="t-body prose-measure mt-1.5 text-[0.9375rem]"
               style={{ color: "var(--text-secondary)" }}
             >
               Dijalankan dengan daftar kata kunci berversi (
@@ -70,20 +108,20 @@ export default function TentangPage() {
               sebelum maupun sesudah balasan AI.
             </dd>
           </div>
-          <div className="glass card">
-            <dt className="t-label">Penentuan level dukungan</dt>
+          <div className="card">
+            <dt className="t-label">2. Penentuan level dukungan</dt>
             <dd
-              className="t-body mt-1 prose-measure"
+              className="t-body prose-measure mt-1.5 text-[0.9375rem]"
               style={{ color: "var(--text-secondary)" }}
             >
               Level dasar ditentukan aturan eksplisit. AI hanya merangkum dan
               boleh menaikkan level, tidak pernah menurunkannya.
             </dd>
           </div>
-          <div className="glass card">
-            <dt className="t-label">Percakapan dan ringkasan cerita</dt>
+          <div className="card">
+            <dt className="t-label">3. Percakapan dan ringkasan cerita</dt>
             <dd
-              className="t-body mt-1 prose-measure"
+              className="t-body prose-measure mt-1.5 text-[0.9375rem]"
               style={{ color: "var(--text-secondary)" }}
             >
               Memakai runtime AI open-source (Hermes Agent) melalui endpoint
@@ -100,29 +138,44 @@ export default function TentangPage() {
         </h2>
         <ul
           role="list"
-          className="stack-4"
+          className="grid grid-cols-1 gap-4 md:grid-cols-3"
           style={{ listStyle: "none", padding: 0 }}
         >
-          <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
-            Tanpa akun dan tanpa database. Tidak ada email, nama, atau pelacak
-            iklan.
+          <li
+            className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <strong className="mb-1 block text-[#2D2A26]">
+              Tanpa Akun &amp; Database
+            </strong>
+            Tidak ada pendaftaran email, nama, atau pelacak iklan komersial.
           </li>
-          <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
-            Server tidak menulis isi percakapan ke log.
+          <li
+            className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <strong className="mb-1 block text-[#2D2A26]">
+              Tanpa Log Percakapan
+            </strong>
+            Server tidak menyimpan atau menulis isi percakapanmu ke log.
           </li>
-          <li className="glass card t-body" style={{ color: "var(--text-secondary)" }}>
-            Teks percakapan (termasuk transkrip pesan suara yang kamu tinjau)
-            dikirim ke endpoint Hermes Agent yang dikonfigurasi di server hanya
-            untuk membuat balasan dan ringkasan. Rekaman audio pesan suara tetap
-            berada di memori tab browser dan tidak diunggah ke server, serta PDF
-            dibuat sepenuhnya di browser.
+          <li
+            className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <strong className="mb-1 block text-[#2D2A26]">
+              Audio &amp; PDF Lokal di Browser
+            </strong>
+            Hanya teks yang diproses Hermes Agent untuk balasan/ringkasan.
+            Rekaman audio pesan suara tetap di memori tab browser dan PDF dibuat
+            100% di perangkatmu.
           </li>
         </ul>
       </section>
 
-      <section aria-labelledby="usia-heading" className="stack-4">
-        <h2 id="usia-heading" className="t-h2">
-          Usia dan tinjauan
+      <section aria-labelledby="usia-heading" className="card-editorial space-y-2">
+        <h2 id="usia-heading" className="t-h3">
+          Usia dan tinjauan klinis
         </h2>
         <p
           className="t-body prose-measure"

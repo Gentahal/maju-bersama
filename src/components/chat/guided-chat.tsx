@@ -24,6 +24,10 @@ import {
   VoiceRecordingBanner,
 } from "./voice-note-ui";
 import { CrisisBanner } from "../safety/crisis-banner";
+import {
+  LoadingSpinner,
+  LoadingStatusCard,
+} from "../ui/loading-indicator";
 
 const MAX_USER_TURNS = 12;
 
@@ -151,7 +155,7 @@ export function GuidedChat() {
 
   if (!hasConsented) {
     return (
-      <div className="stack-6">
+      <div className="stack-6 mx-auto w-full max-w-[680px]">
         <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
           Persetujuan dulu, sebelum cerita
         </h1>
@@ -389,48 +393,262 @@ export function GuidedChat() {
 
   if (stage === "krisis") {
     return (
-      <div className="stack-6 mx-auto max-w-[560px] text-center">
-        <h1 id="konten-utama" tabIndex={-1} className="t-h1">
-          Kamu tidak harus melewati ini sendirian.
-        </h1>
-        <p className="t-body-lg" style={{ color: "var(--text-secondary)" }}>
-          Ada orang terlatih yang bisa diajak bicara sekarang. Hubungi Healing119
-          atau orang terdekat. Jika kamu dalam bahaya langsung, hubungi layanan
-          gawat darurat setempat.
-        </p>
-        <div className="flex flex-col items-stretch gap-3 sm:items-center">
-          <a href="tel:119" className="btn btn-help">
-            Telepon Healing119 (119 ekstensi 8)
+      <div className="mx-auto flex w-full max-w-2xl flex-col justify-center gap-7 py-2 text-center sm:py-6">
+        {/* Badge & Ikon Hati Krisis Hangat */}
+        <div>
+          <span
+            className="chip chip-success mb-4 px-3.5 py-1 text-[0.75rem]"
+            style={{ boxShadow: "1.5px 1.5px 0px #2d2a26" }}
+          >
+            Layanan Darurat Krisis 24 Jam · Bebas Pulsa &amp; Resmi Nasional
+          </span>
+
+          <div
+            className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl"
+            style={{
+              backgroundColor: "var(--warm-peach)",
+              border: "2px solid var(--border-dark)",
+              boxShadow: "var(--shadow-lg)",
+              color: "var(--text-primary)",
+            }}
+            aria-hidden="true"
+          >
+            <svg
+              width="38"
+              height="38"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+            </svg>
+          </div>
+
+          <h1
+            id="konten-utama"
+            tabIndex={-1}
+            className="t-h1 mb-2 font-bold tracking-tight sm:text-4xl"
+          >
+            Kamu tidak harus melewati ini sendirian.
+          </h1>
+          <p
+            className="t-body-lg mx-auto max-w-xl leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Jika kamu merasa dalam situasi yang sangat berat, takut tidak
+            terkendali, atau butuh teman bicara terlatih sekarang juga, saluran
+            darurat resmi di bawah ini siap mendengarkanmu 24 jam.
+          </p>
+        </div>
+
+        {/* Kartu Kontak Krisis Utama Healing119 */}
+        <div
+          className="space-y-5 rounded-3xl p-6 text-left sm:p-8"
+          style={{
+            backgroundColor: "var(--surface)",
+            border: "2px solid var(--border-dark)",
+            boxShadow: "var(--shadow-modal)",
+          }}
+        >
+          <a
+            href="tel:119"
+            className="btn min-h-[68px] w-full justify-between rounded-2xl p-3.5 text-left sm:p-5"
+            style={{
+              backgroundColor: "var(--warm-peach)",
+              border: "2px solid var(--border-dark)",
+              boxShadow: "var(--shadow-sm)",
+            }}
+          >
+            <span className="flex items-center gap-3 sm:gap-4">
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  border: "1.5px solid var(--border-dark)",
+                }}
+                aria-hidden="true"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+              </span>
+              <span>
+                <span className="block text-base font-bold leading-tight text-[#2D2A26] sm:text-lg">
+                  Telepon Hotline Healing119 (Bebas Pulsa)
+                </span>
+                <span className="mt-1 block text-[0.8125rem] font-semibold text-[#2D2A26]">
+                  Tekan 119 kemudian pilih ekstensi 8 untuk konseling kesehatan
+                  mental
+                </span>
+              </span>
+            </span>
+
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="hidden shrink-0 min-[400px]:block"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
           </a>
-          <button
-            type="button"
-            onClick={() => setHelpOpen(true)}
-            className="btn btn-secondary"
+
+          <div
+            className="grid grid-cols-1 gap-3 pt-3 text-[0.8125rem] sm:grid-cols-2"
+            style={{
+              borderTop: "1px solid var(--line-soft)",
+              color: "var(--text-secondary)",
+            }}
           >
-            Lihat semua kontak bantuan
-          </button>
-          <Link
-            href="/layanan?kebutuhan=butuh_segera"
-            className="btn btn-secondary"
-          >
-            Buka Peta Layanan
-          </Link>
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
+              style={{
+                backgroundColor: "var(--bg-light)",
+                border: "1.5px solid var(--border-dark)",
+              }}
+            >
+              <span>Kanal Web Chat Resmi:</span>
+              <a
+                href="https://healing119.id"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-bold underline underline-offset-4"
+                style={{ color: "var(--text-primary)" }}
+              >
+                <span>healing119.id</span>
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+              </a>
+            </div>
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
+              style={{
+                backgroundColor: "var(--bg-light)",
+                border: "1.5px solid var(--border-dark)",
+              }}
+            >
+              <span>Layanan Darurat Umum:</span>
+              <a
+                href="tel:112"
+                className="font-bold underline underline-offset-4"
+                style={{ color: "var(--text-primary)" }}
+              >
+                112 (Polisi / Ambulans)
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Pendampingan & Tips Penenang */}
+        <div
+          className="rounded-2xl p-5 text-left text-[0.875rem] leading-relaxed"
+          style={{
+            backgroundColor: "var(--bg-light)",
+            border: "1.5px solid var(--border-dark)",
+            color: "var(--text-secondary)",
+            boxShadow: "var(--shadow-xs)",
+          }}
+        >
+          <strong className="font-bold text-[#2D2A26]">
+            Langkah awal menenangkan diri:
+          </strong>{" "}
+          Atur napas perlahan, basuh wajah dengan air dingin, dan jangan sungkan
+          menghubungi orang terdekat di asrama atau kampusmu untuk menemani saat
+          ini.
+        </div>
+
+        {isAnalyzing && (
+          <LoadingStatusCard
+            compact
+            title="Sedang menyiapkan lembar ceritamu..."
+            description="Merapikan catatan percakapan agar kamu tidak perlu mengulang dari awal."
+          />
+        )}
+
+        {/* Tombol Navigasi Sekunder */}
+        <div className="flex flex-col items-center gap-3 pt-1">
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setStage("chat")}
+              className="btn btn-secondary min-h-[48px] w-full rounded-xl px-5 sm:w-auto"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <span>Kembali ke percakapan curhat</span>
+            </button>
+            <Link
+              href="/layanan?kebutuhan=butuh_segera"
+              className="btn btn-secondary min-h-[48px] w-full rounded-xl px-5 sm:w-auto"
+              style={{ backgroundColor: "var(--bg-light)" }}
+            >
+              Buka Peta Layanan Darurat
+            </Link>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="btn btn-secondary min-h-[48px] w-full rounded-xl px-5 sm:w-auto"
+              style={{ backgroundColor: "var(--bg-light)" }}
+            >
+              Ringkasan Bantuan Cepat
+            </button>
+          </div>
+
           <button
             type="button"
             disabled={isAnalyzing}
             onClick={() => void extractAndOpenReview()}
-            className="btn-text mx-auto"
+            className="btn-text inline-flex items-center gap-2"
           >
-            {isAnalyzing
-              ? "Menyiapkan lembar cerita..."
-              : "Siapkan lembar cerita setelah siap"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStage("chat")}
-            className="btn-text mx-auto"
-          >
-            Kembali ke percakapan
+            {isAnalyzing && <LoadingSpinner size={16} />}
+            <span>
+              {isAnalyzing
+                ? "Menyiapkan lembar cerita..."
+                : "Siapkan lembar cerita setelah siap"}
+            </span>
           </button>
         </div>
       </div>
@@ -438,7 +656,11 @@ export function GuidedChat() {
   }
 
   return (
-    <div className="stack-6">
+    <div
+      className={`stack-6 mx-auto w-full ${
+        stage === "review_cerita" ? "max-w-[1140px]" : "max-w-[680px]"
+      }`}
+    >
       {stage === "chat" && <DepthIndicator />}
 
       <CrisisBanner />
@@ -446,7 +668,9 @@ export function GuidedChat() {
       {stage === "result_ringan" && triageResult && (
         <SelfCarePanel
           triageResult={triageResult}
+          isPreparing={isAnalyzing}
           onMoveToProfessionalSheet={() => void extractAndOpenReview()}
+          onBackToChat={() => setStage("chat")}
           onResetChat={clearAllData}
         />
       )}
@@ -473,7 +697,7 @@ export function GuidedChat() {
               <h1 id="konten-utama" tabIndex={-1} className="t-h2">
                 Percakapan
               </h1>
-              <span className="chip chip-ai mt-2 md:hidden">
+              <span className="chip chip-ai mt-2">
                 Ini AI, bukan konselor
               </span>
             </div>
@@ -503,13 +727,14 @@ export function GuidedChat() {
                   className={`flex ${isUser ? "justify-end" : "justify-start"}`}
                 >
                   {emptyStreaming ? (
-                    <div className="bubble bubble-ai">
+                    <div className="bubble bubble-ai flex items-center gap-2">
+                      <LoadingSpinner size={16} />
                       <span className="typing" aria-hidden="true">
                         <span />
                         <span />
                         <span />
                       </span>
-                      <span className="typing-text">AI sedang menulis</span>
+                      <span className="typing-text">AI sedang merangkai balasan</span>
                     </div>
                   ) : (
                     <div
@@ -531,14 +756,8 @@ export function GuidedChat() {
           </div>
 
           {errorMessage && (
-            <div
-              role="alert"
-              className="status-note"
-              style={{ borderColor: "rgba(255,180,168,0.5)" }}
-            >
-              <p className="t-body" style={{ color: "var(--danger)" }}>
-                {errorMessage}
-              </p>
+            <div role="alert" className="status-note status-note--danger">
+              <p className="t-body font-medium">{errorMessage}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {lastFailedInput && (
                   <button
@@ -567,6 +786,13 @@ export function GuidedChat() {
             </div>
           )}
 
+          {isAnalyzing && (
+            <LoadingStatusCard
+              title="Sedang merangkum dan menentukan langkah berikutnya..."
+              description="AI sedang membaca ulang percakapanmu untuk menyiapkan ringkasan atau langkah yang paling sesuai. Tunggu sebentar, ya."
+            />
+          )}
+
           <form
             ref={formRef}
             onSubmit={(e) => {
@@ -587,7 +813,7 @@ export function GuidedChat() {
               void sendMessage(input);
             }}
             className="stack-4"
-            style={{ borderTop: "1px solid var(--line)", paddingTop: "1rem" }}
+            style={{ borderTop: "1px solid var(--line-soft)", paddingTop: "1rem" }}
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <label htmlFor="chat-input" className="field-label mb-0">
@@ -620,14 +846,8 @@ export function GuidedChat() {
             )}
 
             {voice.voiceError && (
-              <div
-                role="alert"
-                className="status-note"
-                style={{ borderColor: "rgba(255,180,168,0.5)" }}
-              >
-                <p className="t-body" style={{ color: "var(--danger)" }}>
-                  {voice.voiceError}
-                </p>
+              <div role="alert" className="status-note status-note--danger">
+                <p className="t-body font-medium">{voice.voiceError}</p>
               </div>
             )}
 
@@ -639,8 +859,8 @@ export function GuidedChat() {
               <p
                 id="chat-transcript-error"
                 role="alert"
-                className="t-meta"
-                style={{ color: "var(--danger)" }}
+                className="t-meta font-semibold"
+                style={{ color: "var(--danger-ink)" }}
               >
                 Ketik ringkas isi rekaman suaramu di kotak di bawah supaya bisa
                 diproses AI.
@@ -691,10 +911,11 @@ export function GuidedChat() {
                       ? "Sedang mendengarkan suaramu..."
                       : "Tulis di sini atau rekam pesan suara."
                 }
-                className="field min-w-0 flex-1"
+                className="input-chat min-w-0 flex-1"
               />
               <VoiceRecordButton
                 isRecording={voice.isRecording}
+                isStarting={voice.isStarting}
                 disabled={
                   !voice.isRecording &&
                   (isStreaming || isAnalyzing || reachedTurnLimit)
@@ -710,25 +931,29 @@ export function GuidedChat() {
               <button
                 type="submit"
                 aria-disabled={!canSend}
-                aria-label="Kirim pesan"
-                title="Kirim pesan"
+                aria-label={isStreaming || isAnalyzing ? "Sedang memproses pesan" : "Kirim pesan"}
+                title={isStreaming || isAnalyzing ? "Sedang memproses..." : "Kirim pesan"}
                 className="btn btn-primary shrink-0"
                 style={{ width: 48, padding: 0 }}
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.75}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 12h14" />
-                  <path d="M12 5.5 18.5 12 12 18.5" />
-                </svg>
+                {isStreaming || isAnalyzing ? (
+                  <LoadingSpinner size={18} />
+                ) : (
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 12h14" />
+                    <path d="M12 5.5 18.5 12 12 18.5" />
+                  </svg>
+                )}
               </button>
             </div>
 
@@ -742,9 +967,12 @@ export function GuidedChat() {
             type="button"
             disabled={isStreaming || isAnalyzing}
             onClick={handleFinishSession}
-            className="btn-text self-start"
+            className="btn-text inline-flex items-center gap-2 self-start"
           >
-            {isAnalyzing ? "Menyiapkan ringkasan..." : "Akhiri sesi"}
+            {isAnalyzing && <LoadingSpinner size={16} />}
+            <span>
+              {isAnalyzing ? "Menyiapkan ringkasan..." : "Akhiri sesi"}
+            </span>
           </button>
         </section>
       )}

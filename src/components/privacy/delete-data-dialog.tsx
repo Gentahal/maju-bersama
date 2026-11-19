@@ -31,7 +31,7 @@ export function DeleteDataDialog({
       onClose={onClose}
       aria-labelledby="hapus-data-title"
       aria-describedby="hapus-data-desc"
-      className="jc-sheet"
+      className="jc-sheet modal-delete"
     >
       <div className="sheet-body">
         <h2 id="hapus-data-title" className="t-h2">
@@ -46,12 +46,12 @@ export function DeleteDataDialog({
           hasil ringkasan, isi lembar cerita, dan pilihan yang kamu isi di sesi
           ini. Setelah dihapus, data tidak bisa dikembalikan.
         </p>
-        <div className="mt-2 flex flex-wrap gap-3">
+        <div className="mt-2 flex flex-col-reverse gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
           <button
             type="button"
             autoFocus
             onClick={() => dialogRef.current?.close()}
-            className="btn btn-secondary"
+            className="btn btn-secondary w-full sm:w-auto"
           >
             Batal
           </button>
@@ -61,7 +61,7 @@ export function DeleteDataDialog({
               clearAllData();
               dialogRef.current?.close();
             }}
-            className="btn btn-danger"
+            className="btn btn-danger w-full sm:w-auto"
           >
             Hapus semua data
           </button>

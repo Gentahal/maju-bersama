@@ -10,7 +10,7 @@ export function PrivacyResetCard() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
-    <section aria-labelledby="privasi-kontrol-title" className="glass panel">
+    <section aria-labelledby="privasi-kontrol-title" className="card-elevated">
       <h2 id="privasi-kontrol-title" className="t-h3">
         Data dan kendalimu
       </h2>
@@ -32,7 +32,7 @@ export function PrivacyResetCard() {
         <button
           type="button"
           onClick={() => setDialogOpen(true)}
-          className="btn btn-danger"
+          className="btn btn-danger w-full sm:w-auto"
         >
           Hapus semua data
         </button>

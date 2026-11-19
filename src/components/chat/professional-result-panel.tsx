@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { AmbientBubbles } from "@/components/layout/ambient-bubbles";
+import {
+  LoadingSpinner,
+  LoadingStatusCard,
+} from "@/components/ui/loading-indicator";
 import type { TriageResult } from "@/lib/schemas/triage";
 
 interface ProfessionalResultPanelProps {
@@ -40,7 +44,7 @@ export function ProfessionalResultPanel({
         </p>
       </section>
 
-      <section aria-label="Ringkasan ceritamu" className="glass panel stack-4">
+      <section aria-label="Ringkasan ceritamu" className="card-elevated stack-4">
         <p className="t-label">Dari yang kamu ceritakan</p>
         <p className="t-body-lg prose-measure">
           {triageResult.ringkasan_satu_kalimat}
@@ -53,21 +57,31 @@ export function ProfessionalResultPanel({
         </p>
       </section>
 
+      {isPreparing && (
+        <LoadingStatusCard
+          title="Sedang menyusun draf Lembar Cerita..."
+          description="Merapikan keluhan, pemicu, dan pertanyaan pentingmu sebelum masuk ke editor."
+        />
+      )}
+
       <div
-        className="flex flex-wrap items-center gap-3"
-        style={{ borderTop: "1px solid var(--line)", paddingTop: "1.5rem" }}
+        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+        style={{ borderTop: "1px solid var(--line-soft)", paddingTop: "1.5rem" }}
       >
         <button
           type="button"
           onClick={onPrepareStorySheet}
           aria-disabled={isPreparing}
-          className="btn btn-primary"
+          className="btn btn-primary w-full sm:w-auto"
         >
-          {isPreparing ? "Menyiapkan ceritamu..." : "Siapkan ceritamu"}
+          {isPreparing && <LoadingSpinner size={18} />}
+          <span>
+            {isPreparing ? "Menyiapkan ceritamu..." : "Siapkan ceritamu"}
+          </span>
         </button>
         <Link
           href="/layanan?kebutuhan=ingin_konsultasi"
-          className="btn btn-secondary"
+          className="btn btn-secondary w-full sm:w-auto"
         >
           Lihat layanan yang cocok
         </Link>

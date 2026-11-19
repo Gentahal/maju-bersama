@@ -17,7 +17,7 @@ export default function HomePage() {
   const isLocalAi = isLocalEndpointUrl(baseUrl);
 
   return (
-    <div className="mx-auto w-full max-w-[720px]">
+    <div className="mx-auto flex w-full flex-col justify-center py-2 lg:py-6">
       <AmbientBubbles />
       <ConsentGate providerLabel={providerLabel} isLocalAi={isLocalAi} />
     </div>

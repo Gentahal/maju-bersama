@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function CeritaPage() {
   return (
-    <div className="mx-auto w-full max-w-[680px]">
+    <div className="mx-auto w-full">
       <GuidedChat />
     </div>
   );
