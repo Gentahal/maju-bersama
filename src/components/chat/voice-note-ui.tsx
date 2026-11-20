@@ -25,14 +25,14 @@ export function VoiceRecordButton({
         isStarting
           ? "Menyiapkan mikrofon"
           : isRecording
-            ? "Hentikan rekaman suara"
+            ? "Selesai dan kirim pesan suara"
             : "Rekam pesan suara"
       }
       title={
         isStarting
           ? "Menyiapkan mikrofon..."
           : isRecording
-            ? "Hentikan rekaman suara"
+            ? "Selesai & kirim pesan suara"
             : "Rekam pesan suara"
       }
       onClick={() => {
@@ -127,9 +127,23 @@ export function VoiceRecordingBanner({
         <button
           type="button"
           onClick={onStop}
-          className="btn btn-sm voice-stop-btn flex-1 sm:flex-initial"
+          className="btn btn-primary btn-sm flex-1 sm:flex-initial"
         >
-          Selesai rekam
+          <span>Kirim suara</span>
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 12h14" />
+            <path d="M12 5.5 18.5 12 12 18.5" />
+          </svg>
         </button>
       </div>
     </div>

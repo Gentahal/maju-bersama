@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
-import type { ChatMessage, SessionChatMessage } from "@/lib/schemas/chat";
+import type {
+  ChatMessage,
+  SessionChatMessage,
+  VoiceNoteAttachment,
+} from "@/lib/schemas/chat";
 import { useVoiceRecorder } from "@/lib/audio/use-voice-recorder";
 import { toApiChatMessages } from "@/lib/audio/voice-note";
 import { TriageResultSchema } from "@/lib/schemas/triage";
@@ -30,10 +34,11 @@ import {
 } from "../ui/loading-indicator";
 import {
   inferLiraEmotionFromText,
-  LIRA_EMOTION_META,
+  inferRealtimeUserMood,
   LiraMascot,
   type LiraEmotionState,
 } from "../mascot/lira-mascot";
+import { LiraLiveStage } from "./lira-live-stage";
 import { useLiraVoice } from "@/lib/audio/lira-voice";
 
 const _UNLIMITED_TURNS = true;
@@ -88,12 +93,32 @@ export function GuidedChat() {
   const logRef = useRef<HTMLDivElement>(null);
   const lastCompositionEndRef = useRef<number | null>(null);
   const prevStageRef = useRef(stage);
+  const sendMessageRef = useRef<
+    (
+      textToSend: string,
+      reuseLastUser?: boolean,
+      directVoiceNote?: VoiceNoteAttachment | null,
+    ) => Promise<void>
+  >(async () => {});
 
   const handleTranscriptReady = useCallback(() => {
     requestAnimationFrame(() => {
       inputRef.current?.focus();
     });
   }, []);
+
+  const handleVoiceAutoSend = useCallback(
+    ({
+      text,
+      voiceNote,
+    }: {
+      text: string;
+      voiceNote: VoiceNoteAttachment;
+    }) => {
+      void sendMessageRef.current(text, false, voiceNote);
+    },
+    [],
+  );
 
   const voice = useVoiceRecorder({
     input,
@@ -104,6 +129,7 @@ export function GuidedChat() {
       }
     },
     onTranscriptReady: handleTranscriptReady,
+    onAutoSend: handleVoiceAutoSend,
   });
 
   const userTurnCount = messages.filter((m) => m.role === "user").length;
@@ -128,13 +154,17 @@ export function GuidedChat() {
     el.scrollTop = el.scrollHeight;
   }, [messages]);
 
-  // Menjaga kolom ketik dan header tetap terlihat saat keyboard layar muncul (DESIGN 12)
+  // Menjaga kolom ketik dan header tetap terlihat saat keyboard layar muncul di mobile (DESIGN 12)
   useEffect(() => {
     if (stage !== "chat") return;
     const vv = typeof window !== "undefined" ? window.visualViewport : null;
     if (!vv) return;
 
     const handleViewportChange = () => {
+      if (window.innerWidth >= 768) {
+        setViewportLogHeight(null);
+        return;
+      }
       const nextHeight = Math.max(180, Math.floor(vv.height * 0.44));
       setViewportLogHeight(nextHeight);
       if (logRef.current) {
@@ -160,34 +190,14 @@ export function GuidedChat() {
     }
   }, [stage]);
 
-  if (!hasConsented) {
-    return (
-      <div className="stack-6 mx-auto w-full max-w-[680px]">
-        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
-          Persetujuan dulu, sebelum cerita
-        </h1>
-        <p
-          className="t-body prose-measure"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Supaya jelas apa yang terjadi dengan tulisanmu, baca ringkasannya dan
-          centang dua hal di beranda.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/" className="btn btn-primary">
-            Buka beranda
-          </Link>
-          <Link href="/layanan" className="btn btn-secondary">
-            Lihat layanan
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const sendMessage = async (textToSend: string, reuseLastUser = false) => {
+  const sendMessage = async (
+    textToSend: string,
+    reuseLastUser = false,
+    directVoiceNote: VoiceNoteAttachment | null = null,
+  ) => {
     const trimmed = textToSend.trim();
-    if (!trimmed || voice.isRecording || isStreaming || isAnalyzing) {
+    const blockedByRecording = !directVoiceNote && voice.isRecording;
+    if (!trimmed || blockedByRecording || isStreaming || isAnalyzing) {
       return;
     }
 
@@ -195,7 +205,9 @@ export function GuidedChat() {
     setTranscriptRequiredError(false);
     setLastFailedInput(null);
 
-    const attachedVoiceNote = reuseLastUser ? null : voice.detachDraftForSend();
+    const attachedVoiceNote = reuseLastUser
+      ? null
+      : (directVoiceNote ?? voice.detachDraftForSend());
     const newUserMessage: SessionChatMessage = {
       id: `user-${Date.now()}`,
       role: "user",
@@ -319,6 +331,35 @@ export function GuidedChat() {
       setIsStreaming(false);
     }
   };
+
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  });
+
+  if (!hasConsented) {
+    return (
+      <div className="stack-6 mx-auto w-full max-w-[680px]">
+        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
+          Persetujuan dulu, sebelum cerita
+        </h1>
+        <p
+          className="t-body prose-measure"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Supaya jelas apa yang terjadi dengan tulisanmu, baca ringkasannya dan
+          centang dua hal di beranda.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/" className="btn btn-primary">
+            Buka beranda
+          </Link>
+          <Link href="/layanan" className="btn btn-secondary">
+            Lihat layanan
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const extractAndOpenReview = async (forceFallbackNotice = false) => {
     setIsAnalyzing(true);
@@ -658,26 +699,41 @@ export function GuidedChat() {
     );
   }
 
-  const latestUserText =
-    [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const userMessageTexts = messages
+    .filter((m) => m.role === "user")
+    .map((m) => m.content);
 
   const activeLiraState: LiraEmotionState =
     isStreaming || isAnalyzing
       ? "thinking"
       : errorMessage
         ? "sorry"
-        : input.trim()
-          ? inferLiraEmotionFromText(input, "listening")
-          : userTurnCount === 0
-            ? "confused"
-            : inferLiraEmotionFromText(latestUserText, "listening");
+        : inferRealtimeUserMood({
+            userMessages: userMessageTexts,
+            isRecording: voice.isRecording,
+          });
 
-  const activeLiraMeta = LIRA_EMOTION_META[activeLiraState];
+  const handleMascotSpeakToggle = () => {
+    if (liraVoice.isSpeaking) {
+      liraVoice.stop();
+    } else {
+      const lastAi = [...messages]
+        .reverse()
+        .find((m) => m.role === "assistant" && m.content);
+      liraVoice.speak(
+        lastAi?.content || "Halo, aku Lira! Aku siap mendengarkan ceritamu hari ini.",
+        activeLiraState,
+        lastAi?.id ?? null,
+      );
+    }
+  };
 
   return (
     <div
       className={`stack-6 mx-auto w-full ${
-        stage === "review_cerita" ? "max-w-[1140px]" : "max-w-[680px]"
+        stage === "review_cerita" || stage === "chat"
+          ? "max-w-[1140px]"
+          : "max-w-[680px]"
       }`}
     >
       {stage === "chat" && <DepthIndicator />}
@@ -707,453 +763,401 @@ export function GuidedChat() {
       {stage === "review_cerita" && <StoryReview />}
 
       {stage === "chat" && (
-        <section
-          aria-labelledby="konten-utama"
-          className="flex flex-col gap-4"
-        >
-          {/* Header Pendamping Reaktif Lira */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-3.5 sm:p-4"
-            style={{
-              backgroundColor: "var(--bg-light)",
-              border: "1.5px solid var(--border-dark)",
-              boxShadow: "var(--shadow-sm)",
-            }}
-          >
-            <div className="flex min-w-0 items-center gap-3.5">
-              <div
-                className="flex shrink-0 items-center justify-center rounded-2xl p-1"
-                style={{
-                  backgroundColor: "var(--surface)",
-                  border: "1.5px solid var(--border-dark)",
-                  boxShadow: "var(--shadow-xs)",
-                }}
-              >
-                <LiraMascot
-                  state={activeLiraState}
-                  size={60}
-                  isSpeaking={liraVoice.isSpeaking}
-                  speakingLevel={liraVoice.speakingLevel}
-                  onClick={() => {
-                    if (liraVoice.isSpeaking) {
-                      liraVoice.stop();
-                    } else {
-                      const lastAi = [...messages]
-                        .reverse()
-                        .find((m) => m.role === "assistant" && m.content);
-                      liraVoice.speak(
-                        lastAi?.content ||
-                          "Halo, aku Lira. Aku siap mendengarkan ceritamu.",
-                        activeLiraState,
-                        lastAi?.id ?? null,
-                      );
-                    }
-                  }}
-                />
-              </div>
+        <section aria-labelledby="konten-utama" className="lira-chat-studio">
+          {/* Kolom Kiri: Panggung Maskot Real-Time Lira */}
+          <LiraLiveStage
+            activeState={activeLiraState}
+            isTyping={Boolean(input.trim())}
+            isStreaming={isStreaming}
+            isAnalyzing={isAnalyzing}
+            isRecording={voice.isRecording}
+            recordingLevels={voice.levels}
+            isSpeaking={liraVoice.isSpeaking}
+            speakingLevel={liraVoice.speakingLevel}
+            autoSpeakEnabled={liraVoice.autoSpeakEnabled}
+            onToggleAutoSpeak={liraVoice.toggleAutoSpeak}
+            onMascotSpeakToggle={handleMascotSpeakToggle}
+            onStopSpeaking={liraVoice.stop}
+          />
+
+          {/* Kolom Kanan: Panel Percakapan Real-Time */}
+          <div className="lira-chat-panel">
+            {/* Header Chat Panel */}
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderBottom: "1.5px solid var(--border-dark)",
+              }}
+            >
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 id="konten-utama" tabIndex={-1} className="t-h2">
-                    Lira
-                  </h1>
-                  <span className="chip px-2.5 py-0.5 text-[0.75rem] font-bold">
-                    {liraVoice.isSpeaking
-                      ? "Sedang bicara..."
-                      : activeLiraMeta.labelId}
-                  </span>
-                </div>
+                <h2
+                  className="text-base font-bold text-[#2D2A26] sm:text-lg"
+                  style={{ fontFamily: "var(--font-serif-editorial)" }}
+                >
+                  Ruang Cerita
+                </h2>
                 <p
-                  className="mt-0.5 text-xs sm:text-[0.8125rem]"
+                  className="text-xs"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  Ini AI pendengar, bukan konselor atau dokter.
+                  AI pendengar, bukan konselor atau dokter.
                 </p>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2">
-              {liraVoice.isSpeaking && (
-                <button
-                  type="button"
-                  onClick={liraVoice.stop}
-                  className="btn btn-secondary btn-sm bg-[#F4BCA9] px-3 py-1.5 text-xs"
-                >
-                  Hentikan Suara
-                </button>
-              )}
               <button
                 type="button"
-                aria-pressed={liraVoice.autoSpeakEnabled}
-                onClick={liraVoice.toggleAutoSpeak}
-                className="btn btn-secondary btn-sm px-3 py-1.5 text-xs"
-                style={{
-                  backgroundColor: liraVoice.autoSpeakEnabled
-                    ? "var(--mustard)"
-                    : "var(--surface)",
-                }}
+                disabled={isStreaming || isAnalyzing}
+                onClick={handleFinishSession}
+                className="btn btn-secondary btn-sm min-h-[40px] shrink-0 rounded-full px-3.5 text-xs"
+                style={{ backgroundColor: "var(--bg-light)" }}
               >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                  {liraVoice.autoSpeakEnabled ? (
-                    <>
-                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                    </>
-                  ) : (
-                    <>
-                      <line x1="23" y1="9" x2="17" y2="15" />
-                      <line x1="17" y1="9" x2="23" y2="15" />
-                    </>
-                  )}
-                </svg>
+                {isAnalyzing && <LoadingSpinner size={14} />}
                 <span>
-                  {liraVoice.autoSpeakEnabled ? "Suara Lira: On" : "Suara: Off"}
+                  {isAnalyzing ? "Merangkum..." : "Akhiri & Ringkas"}
                 </span>
               </button>
             </div>
-          </div>
 
-          <div
-            ref={logRef}
-            role="log"
-            aria-live="polite"
-            aria-busy={isStreaming}
-            className="flex max-h-[58dvh] flex-col gap-4 overflow-y-auto pr-1"
-            style={
-              viewportLogHeight
-                ? { maxHeight: `${viewportLogHeight}px` }
-                : undefined
-            }
-          >
-            {messages.map((msg, idx) => {
-              const isUser = msg.role === "user";
-              const isLast = idx === messages.length - 1;
-              const emptyStreaming =
-                !isUser && !msg.content && isStreaming && isLast;
-              const msgId = msg.id ?? `msg-${idx}`;
-              const isThisBubbleSpeaking =
-                !isUser &&
-                liraVoice.isSpeaking &&
-                liraVoice.speakingMessageId === msgId;
-
-              return (
-                <div
-                  key={msgId}
-                  className={`flex items-end gap-2.5 ${
-                    isUser ? "justify-end" : "justify-start"
-                  }`}
-                >
-                  {!isUser && (
-                    <div
-                      className="hidden shrink-0 items-center justify-center rounded-xl border border-[#2D2A26] bg-[#FAF8F3] p-1 min-[420px]:flex"
-                      style={{ boxShadow: "2px 2px 0px #2D2A26" }}
-                      aria-hidden="true"
-                    >
-                      <LiraMascot
-                        state={emptyStreaming ? "thinking" : "listening"}
-                        size={34}
-                        decorative
-                        isSpeaking={isThisBubbleSpeaking}
-                        speakingLevel={liraVoice.speakingLevel}
-                      />
-                    </div>
-                  )}
-                  {emptyStreaming ? (
-                    <div className="bubble bubble-ai flex items-center gap-2">
-                      <LoadingSpinner size={16} />
-                      <span className="typing" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                      </span>
-                      <span className="typing-text">Lira sedang merangkai balasan</span>
-                    </div>
-                  ) : (
-                    <div
-                      className={`bubble ${isUser ? "bubble-user" : "bubble-ai"}`}
-                    >
-                      {isUser && msg.voiceNote ? (
-                        <VoiceBubbleContent
-                          voiceNote={msg.voiceNote}
-                          content={msg.content}
-                        />
-                      ) : (
-                        <div className="space-y-2">
-                          <div>{msg.content}</div>
-                          {!isUser && msg.content && (
-                            <div className="flex justify-end">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (isThisBubbleSpeaking) {
-                                    liraVoice.stop();
-                                  } else {
-                                    liraVoice.speak(
-                                      msg.content,
-                                      activeLiraState,
-                                      msgId,
-                                    );
-                                  }
-                                }}
-                                aria-label={
-                                  isThisBubbleSpeaking
-                                    ? "Hentikan suara Lira"
-                                    : "Dengarkan suara Lira"
-                                }
-                                className="inline-flex items-center gap-1 rounded-full border border-[#2D2A26]/30 bg-[#FFFFFF] px-2.5 py-0.5 text-[0.7rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
-                              >
-                                <svg
-                                  width="12"
-                                  height="12"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth={2.2}
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                                </svg>
-                                <span>
-                                  {isThisBubbleSpeaking
-                                    ? "Berhenti"
-                                    : "Dengar Lira"}
-                                </span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {errorMessage && (
-            <div role="alert" className="status-note status-note--danger">
-              <p className="t-body font-medium">{errorMessage}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {lastFailedInput && (
-                  <button
-                    type="button"
-                    onClick={() => sendMessage(lastFailedInput, true)}
-                    className="btn btn-secondary btn-sm"
-                  >
-                    Coba lagi
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStorySheet(buildClientFallbackSheet(messages));
-                    setManualFallbackNotice(true);
-                    setStage("review_cerita");
-                  }}
-                  className="btn btn-secondary btn-sm"
-                >
-                  Isi lembar sendiri
-                </button>
-                <Link href="/layanan" className="btn btn-secondary btn-sm">
-                  Lihat layanan
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {isAnalyzing && (
-            <LoadingStatusCard
-              title="Merangkum ceritamu..."
-              description="Menyiapkan langkah berikutnya."
-            />
-          )}
-
-          <form
-            ref={formRef}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (
-                voice.draft &&
-                !input.trim() &&
-                !voice.isRecording &&
-                !isStreaming &&
-                !isAnalyzing
-              ) {
-                setTranscriptRequiredError(true);
-                inputRef.current?.focus();
-                return;
+            {/* Area Pesan Chat */}
+            <div
+              ref={logRef}
+              role="log"
+              aria-live="polite"
+              aria-busy={isStreaming}
+              className="lira-chat-log"
+              style={
+                viewportLogHeight
+                  ? { maxHeight: `${viewportLogHeight}px` }
+                  : undefined
               }
-              if (!canSend) return;
-              void sendMessage(input);
-            }}
-            className="stack-4"
-            style={{ borderTop: "1px solid var(--line-soft)", paddingTop: "1rem" }}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <label htmlFor="chat-input" className="field-label mb-0">
-                Ceritamu
-              </label>
-            </div>
+            >
+              {messages.map((msg, idx) => {
+                const isUser = msg.role === "user";
+                const isLast = idx === messages.length - 1;
+                const emptyStreaming =
+                  !isUser && !msg.content && isStreaming && isLast;
+                const msgId = msg.id ?? `msg-${idx}`;
+                const isThisBubbleSpeaking =
+                  !isUser &&
+                  liraVoice.isSpeaking &&
+                  liraVoice.speakingMessageId === msgId;
 
-            {voice.isRecording && (
-              <VoiceRecordingBanner
-                elapsedSec={voice.elapsedSec}
-                levels={voice.levels}
-                onStop={voice.stopRecording}
-                onCancel={voice.cancelRecording}
-              />
-            )}
-
-            {!voice.isRecording && voice.draft && (
-              <VoiceDraftPreview
-                draft={voice.draft}
-                hasTranscript={Boolean(input.trim())}
-                speechSupported={voice.speechSupported}
-                onRemove={() => {
-                  voice.clearDraft(true);
-                  setTranscriptRequiredError(false);
-                }}
-              />
-            )}
-
-            {voice.voiceError && (
-              <div role="alert" className="status-note status-note--danger">
-                <p className="t-body font-medium">{voice.voiceError}</p>
-              </div>
-            )}
-
-            <p role="status" className="visually-hidden">
-              {voice.statusMessage ?? ""}
-            </p>
-
-            {transcriptRequiredError && (
-              <p
-                id="chat-transcript-error"
-                role="alert"
-                className="t-meta font-semibold"
-                style={{ color: "var(--danger-ink)" }}
-              >
-                Ketik ringkas isi rekaman suaramu di kotak di bawah supaya bisa
-                diproses AI.
-              </p>
-            )}
-
-            <div className="flex items-end gap-2 sm:gap-3">
-              <textarea
-                ref={inputRef}
-                id="chat-input"
-                rows={2}
-                value={input}
-                readOnly={voice.isRecording}
-                disabled={isStreaming || isAnalyzing}
-                aria-invalid={transcriptRequiredError || undefined}
-                onCompositionEnd={(e) => {
-                  lastCompositionEndRef.current = e.timeStamp;
-                }}
-                onChange={(e) => {
-                  setInput(e.target.value);
-                  if (e.target.value.trim()) {
-                    setTranscriptRequiredError(false);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    if (
-                      e.nativeEvent.isComposing ||
-                      (lastCompositionEndRef.current !== null &&
-                        Math.abs(e.timeStamp - lastCompositionEndRef.current) <
-                          50)
-                    ) {
-                      return;
-                    }
-                    formRef.current?.requestSubmit();
-                  }
-                }}
-                aria-describedby={
-                  transcriptRequiredError
-                    ? "chat-transcript-error chat-hint"
-                    : "chat-hint"
-                }
-                placeholder={
-                  voice.isRecording
-                    ? "Sedang mendengarkan suaramu..."
-                    : "Tulis di sini atau rekam pesan suara."
-                }
-                className="input-chat min-w-0 flex-1"
-              />
-              <VoiceRecordButton
-                isRecording={voice.isRecording}
-                isStarting={voice.isStarting}
-                disabled={!voice.isRecording && (isStreaming || isAnalyzing)}
-                onToggle={() => {
-                  if (voice.isRecording) {
-                    voice.stopRecording();
-                  } else {
-                    void voice.startRecording();
-                  }
-                }}
-              />
-              <button
-                type="submit"
-                aria-disabled={!canSend}
-                aria-label={isStreaming || isAnalyzing ? "Sedang memproses pesan" : "Kirim pesan"}
-                title={isStreaming || isAnalyzing ? "Sedang memproses..." : "Kirim pesan"}
-                className="btn btn-primary shrink-0"
-                style={{ width: 48, padding: 0 }}
-              >
-                {isStreaming || isAnalyzing ? (
-                  <LoadingSpinner size={18} />
-                ) : (
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.75}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+                return (
+                  <div
+                    key={msgId}
+                    className={`flex items-end gap-2.5 ${
+                      isUser ? "justify-end" : "justify-start"
+                    }`}
                   >
-                    <path d="M4 12h14" />
-                    <path d="M12 5.5 18.5 12 12 18.5" />
-                  </svg>
-                )}
-              </button>
+                    {!isUser && (
+                      <div
+                        className="hidden shrink-0 items-center justify-center rounded-xl border border-[#2D2A26] bg-[#FFFFFF] p-1 min-[420px]:flex"
+                        style={{ boxShadow: "2px 2px 0px #2D2A26" }}
+                        aria-hidden="true"
+                      >
+                        <LiraMascot
+                          state={emptyStreaming ? "thinking" : activeLiraState}
+                          size={34}
+                          decorative
+                          isSpeaking={isThisBubbleSpeaking}
+                          speakingLevel={liraVoice.speakingLevel}
+                        />
+                      </div>
+                    )}
+                    {emptyStreaming ? (
+                      <div className="bubble bubble-ai flex items-center gap-2">
+                        <LoadingSpinner size={16} />
+                        <span className="typing" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                        <span className="typing-text">
+                          Lira sedang merangkai balasan
+                        </span>
+                      </div>
+                    ) : (
+                      <div
+                        className={`bubble ${isUser ? "bubble-user" : "bubble-ai"}`}
+                      >
+                        {isUser && msg.voiceNote ? (
+                          <VoiceBubbleContent
+                            voiceNote={msg.voiceNote}
+                            content={msg.content}
+                          />
+                        ) : (
+                          <div className="space-y-2">
+                            <div>{msg.content}</div>
+                            {!isUser && msg.content && (
+                              <div className="flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (isThisBubbleSpeaking) {
+                                      liraVoice.stop();
+                                    } else {
+                                      liraVoice.speak(
+                                        msg.content,
+                                        activeLiraState,
+                                        msgId,
+                                      );
+                                    }
+                                  }}
+                                  aria-label={
+                                    isThisBubbleSpeaking
+                                      ? "Hentikan suara Lira"
+                                      : "Dengarkan suara Lira"
+                                  }
+                                  className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#2D2A26]/30 bg-[#FFFFFF] px-2.5 py-0.5 text-[0.7rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
+                                >
+                                  <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth={2.2}
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                  </svg>
+                                  <span>
+                                    {isThisBubbleSpeaking
+                                      ? "Berhenti"
+                                      : "Dengar Lira"}
+                                  </span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
-            <p id="chat-hint" className="t-meta">
-              Tekan Enter untuk kirim, atau gunakan mikrofon.
-            </p>
-          </form>
+            {/* Area Notifikasi Galat / Loading & Composer Bawah */}
+            <div
+              className="space-y-3 p-4 sm:px-5"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderTop: "1.5px solid var(--border-dark)",
+              }}
+            >
+              {errorMessage && (
+                <div role="alert" className="status-note status-note--danger">
+                  <p className="t-body font-medium">{errorMessage}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {lastFailedInput && (
+                      <button
+                        type="button"
+                        onClick={() => sendMessage(lastFailedInput, true)}
+                        className="btn btn-secondary btn-sm"
+                      >
+                        Coba lagi
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStorySheet(buildClientFallbackSheet(messages));
+                        setManualFallbackNotice(true);
+                        setStage("review_cerita");
+                      }}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Isi lembar sendiri
+                    </button>
+                    <Link href="/layanan" className="btn btn-secondary btn-sm">
+                      Lihat layanan
+                    </Link>
+                  </div>
+                </div>
+              )}
 
-          <button
-            type="button"
-            disabled={isStreaming || isAnalyzing}
-            onClick={handleFinishSession}
-            className="btn-text inline-flex items-center gap-2 self-start"
-          >
-            {isAnalyzing && <LoadingSpinner size={16} />}
-            <span>
-              {isAnalyzing
-                ? "Menyiapkan ringkasan..."
-                : "Akhiri & Buat Ringkasan"}
-            </span>
-          </button>
+              {isAnalyzing && (
+                <LoadingStatusCard
+                  compact
+                  title="Merangkum ceritamu..."
+                  description="Menyiapkan langkah berikutnya."
+                />
+              )}
+
+              <form
+                ref={formRef}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (
+                    voice.draft &&
+                    !input.trim() &&
+                    !voice.isRecording &&
+                    !isStreaming &&
+                    !isAnalyzing
+                  ) {
+                    setTranscriptRequiredError(true);
+                    inputRef.current?.focus();
+                    return;
+                  }
+                  if (!canSend) return;
+                  void sendMessage(input);
+                }}
+                className="space-y-3"
+              >
+                <label htmlFor="chat-input" className="visually-hidden">
+                  Ceritamu
+                </label>
+
+                {voice.isRecording && (
+                  <VoiceRecordingBanner
+                    elapsedSec={voice.elapsedSec}
+                    levels={voice.levels}
+                    onStop={voice.stopRecording}
+                    onCancel={voice.cancelRecording}
+                  />
+                )}
+
+                {!voice.isRecording && voice.draft && (
+                  <VoiceDraftPreview
+                    draft={voice.draft}
+                    hasTranscript={Boolean(input.trim())}
+                    speechSupported={voice.speechSupported}
+                    onRemove={() => {
+                      voice.clearDraft(true);
+                      setTranscriptRequiredError(false);
+                    }}
+                  />
+                )}
+
+                {voice.voiceError && (
+                  <div role="alert" className="status-note status-note--danger">
+                    <p className="t-body font-medium">{voice.voiceError}</p>
+                  </div>
+                )}
+
+                <p role="status" className="visually-hidden">
+                  {voice.statusMessage ?? ""}
+                </p>
+
+                {transcriptRequiredError && (
+                  <p
+                    id="chat-transcript-error"
+                    role="alert"
+                    className="t-meta font-semibold"
+                    style={{ color: "var(--danger-ink)" }}
+                  >
+                    Ketik ringkas isi rekaman suaramu di kotak di bawah supaya
+                    bisa diproses AI.
+                  </p>
+                )}
+
+                <div className="flex items-end gap-2 sm:gap-2.5">
+                  <textarea
+                    ref={inputRef}
+                    id="chat-input"
+                    rows={2}
+                    value={input}
+                    readOnly={voice.isRecording}
+                    disabled={isStreaming || isAnalyzing}
+                    aria-invalid={transcriptRequiredError || undefined}
+                    onCompositionEnd={(e) => {
+                      lastCompositionEndRef.current = e.timeStamp;
+                    }}
+                    onChange={(e) => {
+                      setInput(e.target.value);
+                      if (e.target.value.trim()) {
+                        setTranscriptRequiredError(false);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        if (
+                          e.nativeEvent.isComposing ||
+                          (lastCompositionEndRef.current !== null &&
+                            Math.abs(
+                              e.timeStamp - lastCompositionEndRef.current,
+                            ) < 50)
+                        ) {
+                          return;
+                        }
+                        formRef.current?.requestSubmit();
+                      }
+                    }}
+                    aria-describedby={
+                      transcriptRequiredError
+                        ? "chat-transcript-error chat-hint"
+                        : "chat-hint"
+                    }
+                    placeholder={
+                      voice.isRecording
+                        ? "Lira sedang mendengarkan suaramu..."
+                        : "Ceritakan apa yang kamu rasakan, Lira merespons real-time..."
+                    }
+                    className="input-chat min-w-0 flex-1"
+                  />
+                  <VoiceRecordButton
+                    isRecording={voice.isRecording}
+                    isStarting={voice.isStarting}
+                    disabled={
+                      !voice.isRecording && (isStreaming || isAnalyzing)
+                    }
+                    onToggle={() => {
+                      if (voice.isRecording) {
+                        voice.stopRecording();
+                      } else {
+                        void voice.startRecording();
+                      }
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    aria-disabled={!canSend}
+                    aria-label={
+                      isStreaming || isAnalyzing
+                        ? "Sedang memproses pesan"
+                        : "Kirim pesan"
+                    }
+                    title={
+                      isStreaming || isAnalyzing
+                        ? "Sedang memproses..."
+                        : "Kirim pesan"
+                    }
+                    className="btn btn-primary shrink-0"
+                    style={{ width: 48, padding: 0 }}
+                  >
+                    {isStreaming || isAnalyzing ? (
+                      <LoadingSpinner size={18} />
+                    ) : (
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.75}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 12h14" />
+                        <path d="M12 5.5 18.5 12 12 18.5" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+
+                <p id="chat-hint" className="t-meta">
+                  Tekan Enter untuk kirim, atau rekam suara untuk langsung kirim.
+                </p>
+              </form>
+            </div>
+          </div>
         </section>
       )}
     </div>

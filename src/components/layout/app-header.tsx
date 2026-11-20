@@ -135,7 +135,7 @@ export function AppHeader() {
             style={{ color: "var(--text-primary)", textDecoration: "none" }}
           >
             <span
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px]"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
               style={{
                 backgroundColor: "var(--mustard)",
                 color: "var(--text-primary)",
@@ -143,7 +143,7 @@ export function AppHeader() {
                 boxShadow: "var(--shadow-xs)",
               }}
             >
-              <Logo />
+              <Logo size={34} />
             </span>
             <span className="flex min-w-0 flex-col leading-tight">
               <span

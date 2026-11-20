@@ -1320,6 +1320,183 @@ dialog.jc-sheet.modal-delete {
       opacity 550ms cubic-bezier(0.4, 0, 0.2, 1),
       transform 550ms cubic-bezier(0.4, 0, 0.2, 1);
   }
+
+  @keyframes liraStageFloat {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  @keyframes liraLivePulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.82);
+    }
+  }
+
+  .lira-stage-avatar--float {
+    animation: liraStageFloat 3.6s ease-in-out infinite;
+  }
+
+  .lira-stage-card:not(.lira-stage-card--paused) .lira-live-dot {
+    animation: liraLivePulse 1.8s ease-in-out infinite;
+  }
+}
+
+/* ── Real-Time 2-Column Companion Chat Studio (/cerita) ── */
+.lira-chat-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (min-width: 768px) {
+  .lira-chat-studio {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lira-chat-studio {
+    gap: 24px;
+  }
+}
+
+.lira-stage-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  background-color: var(--bg-light);
+  border: 2px solid var(--border-dark);
+  box-shadow: var(--shadow-lg);
+  overflow: clip;
+  transition: background-image 350ms var(--ease);
+}
+
+@media (min-width: 768px) {
+  .lira-stage-card {
+    position: sticky;
+    top: 84px;
+    flex: 0 0 310px;
+    padding: 20px;
+    height: min(74dvh, 660px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .lira-stage-card {
+    flex: 0 0 380px;
+    padding: 22px;
+  }
+}
+
+.lira-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-full);
+  border: 1.5px solid var(--border-dark);
+  flex-shrink: 0;
+}
+
+.lira-stage-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: min(210px, 56vw);
+  aspect-ratio: 1 / 1;
+}
+
+.lira-stage-ring {
+  position: absolute;
+  inset: 12px;
+  border-radius: var(--r-full);
+  border: 2px solid var(--border-dark);
+  pointer-events: none;
+  transition:
+    transform 120ms ease-out,
+    background-color 350ms var(--ease),
+    opacity 180ms ease-out;
+}
+
+.lira-stage-ring--outer {
+  inset: 0;
+  border-style: dashed;
+}
+
+.lira-stage-ring--inner {
+  inset: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.lira-stage-avatar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.lira-stage-wave-bar {
+  display: inline-block;
+  width: 5px;
+  height: 24px;
+  border-radius: var(--r-full);
+  transform-origin: center;
+  transition:
+    transform 100ms ease-out,
+    background-color 200ms ease-out;
+}
+
+.lira-chat-panel {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-inline-size: 0;
+  border-radius: var(--r-lg);
+  background-color: var(--bg-light);
+  border: 2px solid var(--border-dark);
+  box-shadow: var(--shadow-lg);
+  overflow: clip;
+}
+
+@media (min-width: 768px) {
+  .lira-chat-panel {
+    height: min(74dvh, 660px);
+  }
+}
+
+.lira-chat-log {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-block-size: 280px;
+  max-block-size: 56dvh;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 18px;
+}
+
+@media (min-width: 768px) {
+  .lira-chat-log {
+    max-block-size: none;
+  }
 }
 
 /* ── Splash Screen Layar Penuh (Lira) ── */

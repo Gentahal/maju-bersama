@@ -41,12 +41,9 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/lira/icons/favicon.svg", type: "image/svg+xml" },
-      { url: "/lira/icons/lira-icon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/lira/icons/lira-icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: [
-      { url: "/lira/icons/lira-icon-180.png", sizes: "180x180", type: "image/png" },
-    ],
+    shortcut: "/lira/icons/favicon.svg",
+    apple: "/lira/icons/favicon.svg",
   },
 };
 

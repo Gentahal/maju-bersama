@@ -73,10 +73,15 @@ export function useVoiceRecorder({
   input,
   onInputChange,
   onTranscriptReady,
+  onAutoSend,
 }: {
   input: string;
   onInputChange: (nextValue: string) => void;
   onTranscriptReady?: () => void;
+  onAutoSend?: (payload: {
+    text: string;
+    voiceNote: VoiceNoteAttachment;
+  }) => void;
 }) {
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -104,9 +109,11 @@ export function useVoiceRecorder({
   const isStartingRef = useRef(false);
   const baseInputRef = useRef("");
   const finalTranscriptRef = useRef("");
+  const latestTranscriptRef = useRef("");
   const unsentDraftUrlRef = useRef<string | null>(null);
   const onInputChangeRef = useRef(onInputChange);
   const onTranscriptReadyRef = useRef(onTranscriptReady);
+  const onAutoSendRef = useRef(onAutoSend);
 
   useEffect(() => {
     onInputChangeRef.current = onInputChange;
@@ -115,6 +122,10 @@ export function useVoiceRecorder({
   useEffect(() => {
     onTranscriptReadyRef.current = onTranscriptReady;
   }, [onTranscriptReady]);
+
+  useEffect(() => {
+    onAutoSendRef.current = onAutoSend;
+  }, [onAutoSend]);
 
   const stopAudioMeter = useCallback(() => {
     if (rafRef.current !== null) {
@@ -262,6 +273,7 @@ export function useVoiceRecorder({
     cancelRequestedRef.current = false;
     baseInputRef.current = input;
     finalTranscriptRef.current = "";
+    latestTranscriptRef.current = input.trim();
 
     const preferredMime = selectSupportedAudioMimeType((mime) =>
       MediaRecorder.isTypeSupported(mime),
@@ -314,18 +326,35 @@ export function useVoiceRecorder({
       }
 
       const objectUrl = URL.createObjectURL(blob);
-      unsentDraftUrlRef.current = objectUrl;
-      setDraft({
+      const voiceNote: VoiceNoteAttachment = {
         objectUrl,
         mimeType,
         durationSec: recordedSec,
-      });
+      };
 
-      const hasTranscript = Boolean(finalTranscriptRef.current.trim());
+      const capturedText = (
+        latestTranscriptRef.current ||
+        mergeTranscriptText(baseInputRef.current, finalTranscriptRef.current)
+      ).trim();
+
+      if (capturedText && onAutoSendRef.current) {
+        unsentDraftUrlRef.current = null;
+        setDraft(null);
+        setStatusMessage(
+          `Pesan suara (${formatDuration(recordedSec)}) langsung dikirim.`,
+        );
+        onAutoSendRef.current({ text: capturedText, voiceNote });
+        return;
+      }
+
+      unsentDraftUrlRef.current = objectUrl;
+      setDraft(voiceNote);
+
+      const hasTranscript = Boolean(capturedText);
       setStatusMessage(
         hasTranscript
           ? `Rekaman selesai, durasi ${formatDuration(recordedSec)}. Periksa transkrip di kolom pesan lalu kirim.`
-          : `Rekaman selesai, durasi ${formatDuration(recordedSec)}. Lengkapi ringkasan singkat di kolom pesan agar bisa diproses AI.`,
+          : `Rekaman selesai, durasi ${formatDuration(recordedSec)}. Suara belum terbaca otomatis — ketik ringkas ceritamu lalu kirim.`,
       );
       onTranscriptReadyRef.current?.();
     };
@@ -402,13 +431,13 @@ export function useVoiceRecorder({
             }
           }
           finalTranscriptRef.current = aggregatedFinal.trim();
-          onInputChangeRef.current(
-            mergeTranscriptText(
-              baseInputRef.current,
-              finalTranscriptRef.current,
-              interim.trim(),
-            ),
+          const merged = mergeTranscriptText(
+            baseInputRef.current,
+            finalTranscriptRef.current,
+            interim.trim(),
           );
+          latestTranscriptRef.current = merged.trim();
+          onInputChangeRef.current(merged);
         };
 
         recognition.onerror = () => {
