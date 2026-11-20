@@ -145,11 +145,19 @@ export function AppHeader() {
             >
               <Logo />
             </span>
-            <span
-              className="text-[0.9375rem] whitespace-nowrap min-[360px]:text-[1rem] sm:text-[1.125rem]"
-              style={{ fontFamily: "var(--font-serif-editorial)" }}
-            >
-              Jembatan Curhat
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span
+                className="text-[1rem] font-bold tracking-tight whitespace-nowrap sm:text-[1.125rem]"
+                style={{ fontFamily: "var(--font-serif-editorial)" }}
+              >
+                LIRA
+              </span>
+              <span
+                className="truncate text-[0.625rem] font-medium whitespace-nowrap sm:text-[0.6875rem]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                (A Little Light Along the Way)
+              </span>
             </span>
           </Link>
 

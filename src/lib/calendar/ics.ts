@@ -69,7 +69,7 @@ export function buildWeeklyCheckInIcs({
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Jembatan Curhat//Proactive Check-in Reminder v1.4//ID",
+    "PRODID:-//LIRA (A Little Light Along the Way)//Proactive Check-in Reminder v1.4//ID",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
@@ -78,12 +78,12 @@ export function buildWeeklyCheckInIcs({
     `DTSTART:${formatIcsLocalDateTime(start)}`,
     `DTEND:${formatIcsLocalDateTime(end)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${day}`,
-    `SUMMARY:Check-in 60 Detik — Jembatan Curhat (${studentName})`,
-    "DESCRIPTION:Luangkan 60 detik untuk mengenali suasana hati\\, energi\\, dan pemicu pekan ini di Jembatan Curhat. Kamu selalu memegang kendali.",
+    `SUMMARY:Check-in 60 Detik — LIRA (A Little Light Along the Way) (${studentName})`,
+    "DESCRIPTION:Luangkan 60 detik untuk mengenali suasana hati\\, energi\\, dan pemicu pekan ini di LIRA (A Little Light Along the Way). Kamu selalu memegang kendali.",
     "BEGIN:VALARM",
     "TRIGGER:-PT10M",
     "ACTION:DISPLAY",
-    "DESCRIPTION:Pengingat Check-in Jembatan Curhat",
+    "DESCRIPTION:Pengingat Check-in LIRA (A Little Light Along the Way)",
     "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
@@ -104,7 +104,7 @@ export function downloadCheckInIcsFile(params: {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `pengingat-checkin-jembatan-curhat-${params.day.toLowerCase()}.ics`;
+  anchor.download = `pengingat-checkin-lira-${params.day.toLowerCase()}.ics`;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

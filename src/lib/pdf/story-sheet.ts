@@ -178,7 +178,7 @@ export function buildStoryWhatsAppUrl(
     lines.push("");
   }
 
-  lines.push("_(Disiapkan mandiri melalui Jembatan Curhat · Bukan diagnosis medis)_");
+  lines.push("_(Disiapkan mandiri melalui LIRA (A Little Light Along the Way) · Bukan diagnosis medis)_");
 
   const digits = phone.replace(/\D/g, "");
   const normalizedPhone = digits.startsWith("0")
@@ -264,7 +264,7 @@ export async function downloadStorySheetPdf(
     dateStyle: "long",
   }).format(new Date());
   doc.text(
-    `Disiapkan melalui Jembatan Curhat · Dokumen anonim mandiri · ${dateLabel}`,
+    `Disiapkan melalui LIRA (A Little Light Along the Way) · Dokumen anonim mandiri · ${dateLabel}`,
     margin,
     y,
   );

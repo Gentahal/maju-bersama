@@ -18,7 +18,7 @@ const LIRA_SHOWCASE_STATES: LiraEmotionState[] = [
 export const metadata: Metadata = {
   title: "Tentang & Privasi",
   description:
-    "Cara kerja Jembatan Curhat bersama Lira, batasan nonklinis, dan kendali privasi datamu.",
+    "Cara kerja LIRA (A Little Light Along the Way), batasan nonklinis, dan kendali privasi datamu.",
 };
 
 const SECTIONS = [
@@ -50,7 +50,7 @@ export default function TentangPage() {
           tabIndex={-1}
           className="t-h1 prose-measure font-bold tracking-tight"
         >
-          Tentang Jembatan Curhat
+          Tentang LIRA (A Little Light Along the Way)
         </h1>
         <p
           className="t-body-lg prose-measure mt-2"

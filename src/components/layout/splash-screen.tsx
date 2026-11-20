@@ -43,7 +43,7 @@ export function SplashScreen() {
   return (
     <div
       role="status"
-      aria-label="Memuat Jembatan Curhat"
+      aria-label="Memuat LIRA (A Little Light Along the Way)"
       onClick={close}
       className={`lira-splash ${closing ? "lira-splash--closing" : ""}`}
     >
@@ -57,15 +57,12 @@ export function SplashScreen() {
 
         <h1 className="lira-splash-title">
           <span className="lira-splash-word">
-            <span style={{ animationDelay: "0.55s" }}>Jembatan</span>
-          </span>{" "}
-          <span className="lira-splash-word">
-            <span style={{ animationDelay: "0.7s" }}>Curhat</span>
+            <span style={{ animationDelay: "0.55s" }}>LIRA</span>
           </span>
         </h1>
 
         <p className="lira-splash-tagline">
-          bersama Lira — <em>a little light along the way</em>
+          <em>(A Little Light Along the Way)</em>
         </p>
 
         <span aria-hidden="true" className="lira-splash-line">

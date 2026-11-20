@@ -33,11 +33,11 @@ import { HelpSheet } from "@/components/safety/help-sheet";
 
 export const metadata: Metadata = {
   title: {
-    default: "Jembatan Curhat · Bersama Lira",
-    template: "%s · Jembatan Curhat",
+    default: "LIRA (A Little Light Along the Way)",
+    template: "%s · LIRA (A Little Light Along the Way)",
   },
   description:
-    "Ruang tenang bersama Lira untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, Dual-Mode (Tamu & Terhubung).",
+    "LIRA (A Little Light Along the Way) — ruang tenang untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, Dual-Mode (Tamu & Terhubung).",
   icons: {
     icon: [
       { url: "/lira/icons/favicon.svg", type: "image/svg+xml" },

@@ -845,7 +845,7 @@ export function StoryReview() {
               style={{ borderBottom: "1px solid var(--line-soft)" }}
             >
               <span className="block text-[0.9375rem] font-bold text-[#2D2A26]">
-                Disiapkan Melalui: Jembatan Curhat
+                Disiapkan Melalui: LIRA (A Little Light Along the Way)
               </span>
               <p
                 className="text-[0.75rem]"
