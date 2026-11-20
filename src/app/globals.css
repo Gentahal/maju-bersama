@@ -1230,10 +1230,10 @@ dialog.jc-sheet.modal-delete {
     animation-delay: 1.5s;
   }
 
-  @keyframes liraSplashCardIn {
+  @keyframes liraSplashRise {
     0% {
       opacity: 0;
-      transform: translateY(18px) scale(0.95);
+      transform: translateY(26px) scale(0.92);
     }
     100% {
       opacity: 1;
@@ -1241,57 +1241,228 @@ dialog.jc-sheet.modal-delete {
     }
   }
 
-  @keyframes liraSplashHaloSpin {
+  @keyframes liraSplashHaloIn {
     0% {
-      transform: rotate(0deg) scale(1);
-    }
-    50% {
-      transform: rotate(180deg) scale(1.06);
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.4);
     }
     100% {
-      transform: rotate(360deg) scale(1);
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
     }
   }
 
-  @keyframes liraSplashProgressFill {
-    0% {
-      width: 6%;
-    }
-    100% {
-      width: 100%;
-    }
-  }
-
-  @keyframes liraSplashFloat {
+  @keyframes liraSplashBreathe {
     0%,
     100% {
-      transform: translateY(0px) rotate(-2deg);
+      transform: translate(-50%, -50%) scale(1);
     }
     50% {
-      transform: translateY(-8px) rotate(2deg);
+      transform: translate(-50%, -50%) scale(1.06);
     }
   }
 
-  .lira-splash-card {
-    animation: liraSplashCardIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes liraSplashWordUp {
+    0% {
+      transform: translateY(110%);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes liraSplashFadeIn {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes liraSplashLine {
+    0% {
+      transform: scaleX(0);
+    }
+    100% {
+      transform: scaleX(1);
+    }
+  }
+
+  .lira-splash-mascot {
+    animation: liraSplashRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
   }
 
   .lira-splash-halo {
-    animation: liraSplashHaloSpin 14s linear infinite;
+    animation:
+      liraSplashHaloIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both,
+      liraSplashBreathe 3.2s ease-in-out 0.9s infinite;
   }
 
-  .lira-splash-progress {
-    animation: liraSplashProgressFill 2.35s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  .lira-splash-word > span {
+    animation: liraSplashWordUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .lira-splash-float-slow {
-    animation: liraSplashFloat 3.6s ease-in-out infinite;
+  .lira-splash-tagline {
+    animation: liraSplashFadeIn 0.7s ease-out 1.05s both;
   }
 
-  .lira-splash-float-delayed {
-    animation: liraSplashFloat 4.2s ease-in-out 0.9s infinite;
+  .lira-splash-line > span {
+    animation: liraSplashLine 2.1s cubic-bezier(0.45, 0, 0.2, 1) 0.6s both;
+  }
+
+  .lira-splash-hint {
+    animation: liraSplashFadeIn 0.6s ease-out 1.6s both;
+  }
+
+  .lira-splash {
+    transition:
+      opacity 550ms cubic-bezier(0.4, 0, 0.2, 1),
+      transform 550ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
+
+/* ── Splash Screen Layar Penuh (Lira) ── */
+.lira-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.lira-splash--closing {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.lira-splash-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(249, 208, 95, 0.32) 0%, rgba(249, 208, 95, 0) 42%),
+    radial-gradient(circle at 18% 85%, rgba(162, 210, 223, 0.22) 0%, rgba(162, 210, 223, 0) 38%),
+    radial-gradient(circle at 85% 15%, rgba(188, 227, 197, 0.22) 0%, rgba(188, 227, 197, 0) 36%);
+}
+
+.lira-splash-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lira-splash-mascot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 200px;
+  margin-bottom: 20px;
+}
+
+.lira-splash-mascot > :not(.lira-splash-halo) {
+  position: relative;
+}
+
+.lira-splash-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 176px;
+  height: 176px;
+  border-radius: 9999px;
+  background-color: var(--mustard);
+  border: 2px solid var(--border-dark);
+  box-shadow: var(--shadow-lg);
+  transform: translate(-50%, -50%);
+}
+
+.lira-splash-title {
+  margin: 0;
+  font-family: var(--font-serif-editorial);
+  font-size: clamp(2.25rem, 7vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.lira-splash-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+}
+
+.lira-splash-word > span {
+  display: inline-block;
+}
+
+.lira-splash-tagline {
+  margin: 14px 0 0;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.lira-splash-tagline em {
+  font-family: var(--font-serif-quote);
+  font-style: italic;
+}
+
+.lira-splash-line {
+  display: block;
+  width: 120px;
+  height: 2px;
+  margin-top: 28px;
+  border-radius: 9999px;
+  background-color: var(--line-soft);
+  overflow: hidden;
+}
+
+.lira-splash-line > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--border-dark);
+  transform-origin: left center;
+}
+
+.lira-splash-hint {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+@media (forced-colors: active) {
+  .lira-splash {
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .lira-splash-glow {
+    display: none;
+  }
+
+  .lira-splash-halo {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}
+
 
 /* ── Forced Colors / Windows High Contrast Accessibility ── */
 @media (forced-colors: active) {
