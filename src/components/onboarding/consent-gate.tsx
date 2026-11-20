@@ -8,6 +8,10 @@ import {
   type ClientConnectedUser,
 } from "@/store/session-store";
 import { LoadingSpinner } from "@/components/ui/loading-indicator";
+import {
+  LiraMascot,
+  type LiraEmotionState,
+} from "@/components/mascot/lira-mascot";
 
 /**
  * Hero Onboarding Beranda — Tata letak dua kolom Warm Editorial & Soft Neo-Brutalism:
@@ -15,12 +19,14 @@ import { LoadingSpinner } from "@/components/ui/loading-indicator";
  * Kolom kanan: kartu persetujuan 18+, satu CTA utama mustard, tautan sekunder, & jalur <18.
  */
 export function ConsentGate({
-  providerLabel,
-  isLocalAi,
+  providerLabel: _providerLabel,
+  isLocalAi: _isLocalAi,
 }: {
   providerLabel: string;
   isLocalAi: boolean;
 }) {
+  void _providerLabel;
+  void _isLocalAi;
   const router = useRouter();
   const hasConsented = useSessionStore((s) => s.hasConsented);
   const ageStatus = useSessionStore((s) => s.ageStatus);
@@ -94,6 +100,26 @@ export function ConsentGate({
     }
   };
 
+  const onboardingLiraState: LiraEmotionState = loadingRole
+    ? "thinking"
+    : authError
+      ? "sorry"
+      : showUnder18
+        ? "serious"
+        : canStart
+          ? "safe"
+          : "welcome";
+
+  const onboardingLiraCaption = loadingRole
+    ? "Menyiapkan ruangmu..."
+    : authError
+      ? "Email atau kata sandi belum sesuai."
+      : showUnder18
+        ? "Layanan AI ini khusus 18+ tahun."
+        : canStart
+          ? "Siap mulai kapan saja."
+          : "Halo, aku Lira. Siap mendengarkan ceritamu.";
+
   return (
     <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
       {/* Kolom Kiri: Headline, Nilai Utama, dan 3 Pilar Transparansi (7 Kolom) */}
@@ -107,7 +133,7 @@ export function ConsentGate({
             style={{ backgroundColor: "var(--border-dark)" }}
             aria-hidden="true"
           />
-          <span>Tanpa Akun • Tanpa Jejak • Ramah Beban Pikiran</span>
+          <span>Tanpa Akun • Privasi Aman</span>
         </div>
 
         <h1
@@ -128,12 +154,11 @@ export function ConsentGate({
           className="t-body-lg max-w-xl"
           style={{ color: "var(--text-secondary)" }}
         >
-          Ceritakan pelan-pelan. Jembatan Curhat membantumu menamai apa yang
-          dirasakan, merapikannya ke dalam lembar ringkas, lalu menghubungkanmu
-          ke konselor atau faskes BPJS terdekat tanpa penghakiman.
+          Ceritakan yang sedang kamu rasakan. Lira membantumu merapikan cerita
+          sebelum bertemu konselor atau psikolog.
         </p>
 
-        {/* 3 Pilar Transparansi PRD F1 — Horizontal ringkas di mobile, 3 kolom vertikal di sm+ */}
+        {/* 3 Pilar Transparansi — Ringkas & Jelas */}
         <div className="grid grid-cols-1 gap-3.5 pt-2 sm:grid-cols-3 sm:gap-4">
           <div className="card flex items-start gap-3.5 bg-[#FFFFFF] p-4 sm:flex-col sm:justify-between sm:gap-0 sm:p-5">
             <div
@@ -166,13 +191,13 @@ export function ConsentGate({
                   color: "var(--text-primary)",
                 }}
               >
-                Mendengar Netral
+                Mendengar Tenang
               </h2>
               <p
                 className="text-[0.8125rem] leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Membantu menamai perasaan tanpa interupsi atau nasihat klise.
+                Menemani bercerita tanpa menghakimi.
               </p>
             </div>
           </div>
@@ -217,7 +242,7 @@ export function ConsentGate({
                 className="text-[0.8125rem] leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Ini AI pendengar, bukan diagnosis klinis atau saran medis.
+                AI pendengar, bukan pengganti profesional.
               </p>
             </div>
           </div>
@@ -259,9 +284,7 @@ export function ConsentGate({
                 className="text-[0.8125rem] leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                {isLocalAi
-                  ? `Riwayat disimpan di memori browser tab ini; audio tidak diunggah ke server.`
-                  : `Riwayat disimpan di memori browsermu dan dapat dihapus seketika.`}
+                Bisa tanpa akun dan dihapus kapan saja.
               </p>
             </div>
           </div>
@@ -274,7 +297,7 @@ export function ConsentGate({
         className="min-w-0 lg:col-span-5"
       >
         <div
-          className="space-y-6 rounded-3xl p-5 sm:p-8"
+          className="space-y-5 rounded-3xl p-5 sm:p-7"
           style={{
             backgroundColor: "var(--bg-light)",
             border: "1.5px solid var(--border-dark)",
@@ -282,21 +305,31 @@ export function ConsentGate({
           }}
         >
           <div
-            className="pb-4"
+            className="flex items-center gap-4 pb-4"
             style={{ borderBottom: "1px solid var(--line-soft)" }}
           >
-            <h2
-              id="persetujuan-heading"
-              className="t-h2 font-bold tracking-tight"
+            <div
+              className="flex shrink-0 items-center justify-center rounded-2xl p-1.5"
+              style={{
+                backgroundColor: "var(--surface)",
+                border: "1.5px solid var(--border-dark)",
+                boxShadow: "var(--shadow-xs)",
+              }}
             >
-              Mulai Percakapan Tenang
-            </h2>
-            <p className="t-meta mt-1">
-              Hanya 5 pertanyaan reflektif tanpa batas waktu terburu-buru.
-            </p>
+              <LiraMascot state={onboardingLiraState} size={64} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2
+                id="persetujuan-heading"
+                className="t-h2 font-bold tracking-tight"
+              >
+                Mulai Cerita
+              </h2>
+              <p className="t-meta mt-0.5">{onboardingLiraCaption}</p>
+            </div>
           </div>
 
-          {/* Persetujuan Interaktif (F1) */}
+          {/* Persetujuan Interaktif */}
           <div
             className="space-y-2.5 rounded-xl p-4"
             style={{
@@ -322,7 +355,7 @@ export function ConsentGate({
                 }}
               />
               <span className="text-[0.9375rem] font-medium leading-snug">
-                Saya berusia 18 tahun atau lebih.
+                Saya berusia 18 tahun ke atas.
               </span>
             </label>
 
@@ -339,14 +372,12 @@ export function ConsentGate({
                 onChange={(e) => setDataConfirmed(e.target.checked)}
               />
               <span className="text-[0.9375rem] font-medium leading-snug">
-                Saya paham sistem ini adalah AI pendengar dan perangkum via{" "}
-                {providerLabel}, bukan pengganti konseling psikologis
-                profesional.
+                Saya paham ini AI pendengar, bukan konselor atau dokter.
               </span>
             </label>
           </div>
 
-          {/* Aksi Utama Mustard (Mode Tamu) + Mode Terhubung Kampus (PRD v1.4 F1) */}
+          {/* Aksi Utama Mustard (Mode Tamu) + Mode Akun Kampus */}
           <div className="space-y-3">
             <button
               type="button"
@@ -355,7 +386,7 @@ export function ConsentGate({
               aria-describedby={!canStart ? "persetujuan-syarat" : undefined}
               className="btn btn-primary min-h-[48px] w-full rounded-xl text-base font-bold"
             >
-              <span>Lanjut sebagai Tamu (Anonim)</span>
+              <span>Mulai sebagai Tamu</span>
               <svg
                 width="18"
                 height="18"
@@ -374,12 +405,11 @@ export function ConsentGate({
 
             {!canStart && (
               <p id="persetujuan-syarat" className="t-meta text-center">
-                Centang kedua pernyataan di atas untuk mulai sebagai Tamu atau
-                Mahasiswa.
+                Centang kedua kotak di atas untuk mulai.
               </p>
             )}
 
-            {/* Mode Terhubung & 1-Click Demo Login (PRD v1.4 F1 & Bagian 19) */}
+            {/* Masuk Akun Kampus */}
             <div
               className="space-y-2.5 rounded-2xl p-3.5"
               style={{
@@ -387,16 +417,11 @@ export function ConsentGate({
                 border: "1.5px solid var(--border-dark)",
               }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
-                  Mode Terhubung Kampus (1-Click Demo)
-                </span>
-                <span className="chip px-2 py-0 text-[0.7rem]">
-                  Hybrid v1.4
-                </span>
-              </div>
+              <span className="block text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
+                Masuk Akun Kampus
+              </span>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   aria-disabled={!canStart || loadingRole !== null}
@@ -407,7 +432,7 @@ export function ConsentGate({
                   style={{ backgroundColor: "var(--mint)" }}
                 >
                   {loadingRole === "STUDENT" && <LoadingSpinner size={14} />}
-                  <span>Mahasiswa (F7)</span>
+                  <span>Mahasiswa</span>
                 </button>
 
                 <button
@@ -420,7 +445,7 @@ export function ConsentGate({
                   style={{ backgroundColor: "var(--soft-blue)" }}
                 >
                   {loadingRole === "COUNSELOR" && <LoadingSpinner size={14} />}
-                  <span>Konselor (F8)</span>
+                  <span>Konselor</span>
                 </button>
 
                 <button
@@ -431,39 +456,39 @@ export function ConsentGate({
                   style={{ backgroundColor: "var(--bg-light)" }}
                 >
                   {loadingRole === "ADMIN" && <LoadingSpinner size={14} />}
-                  <span>Admin (F9)</span>
+                  <span>Admin</span>
                 </button>
               </div>
 
               <details className="pt-1">
                 <summary className="cursor-pointer text-xs font-semibold underline underline-offset-4 text-[#1D5564]">
-                  Masuk dengan email &amp; kata sandi akun kampus
+                  Masuk dengan email kampus
                 </summary>
                 <div className="mt-2.5 space-y-2">
                   <input
                     type="text"
                     value={customName}
                     onChange={(e) => setCustomName(e.target.value)}
-                    aria-label="Nama tampilan atau nama panggilan"
-                    placeholder="Nama tampilan / nama panggilan"
+                    aria-label="Nama panggilan"
+                    placeholder="Nama panggilan"
                     className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
                   />
                   <input
                     type="email"
                     value={customEmail}
                     onChange={(e) => setCustomEmail(e.target.value)}
-                    aria-label="Email akun kampus"
+                    aria-label="Email kampus"
                     autoComplete="username"
-                    placeholder="email@student.telkomuniversity.ac.id"
+                    placeholder="Email kampus"
                     className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
                   />
                   <input
                     type="password"
                     value={customPassword}
                     onChange={(e) => setCustomPassword(e.target.value)}
-                    aria-label="Kata sandi akun kampus"
+                    aria-label="Kata sandi"
                     autoComplete="current-password"
-                    placeholder="Kata sandi (demo: DemoJembatan2027!)"
+                    placeholder="Kata sandi"
                     className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
                   />
                   {authError && (
@@ -488,7 +513,7 @@ export function ConsentGate({
                     }
                     className="btn btn-secondary btn-sm w-full text-xs"
                   >
-                    Masuk ke Dasbor Mahasiswa
+                    Masuk
                   </button>
                 </div>
               </details>
@@ -499,13 +524,13 @@ export function ConsentGate({
                 href="/tentang"
                 className="btn-text whitespace-nowrap text-[0.8125rem]"
               >
-                Etika &amp; Privasi
+                Tentang &amp; Privasi
               </Link>
               <Link
                 href="/layanan"
                 className="btn-text whitespace-nowrap text-[0.8125rem]"
               >
-                Lihat Direktori Layanan
+                Layanan Bantuan
               </Link>
             </div>
           </div>
@@ -527,8 +552,8 @@ export function ConsentGate({
             {showUnder18 && (
               <div role="status" className="status-note status-note--crisis mt-2">
                 <p className="t-body">
-                  Percakapan dengan AI ini untuk usia 18 tahun ke atas. Kamu
-                  tetap bisa langsung menghubungi bantuan manusia.
+                  Chat AI ini untuk usia 18 tahun ke atas. Kamu tetap bisa
+                  langsung menghubungi bantuan di bawah ini.
                 </p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <button
@@ -536,13 +561,13 @@ export function ConsentGate({
                     onClick={() => setHelpOpen(true)}
                     className="btn btn-help w-full sm:w-auto"
                   >
-                    Bantuan sekarang
+                    Bantuan Darurat
                   </button>
                   <Link
                     href="/layanan"
                     className="btn btn-secondary btn-sm w-full sm:w-auto"
                   >
-                    Lihat layanan
+                    Lihat Layanan
                   </Link>
                 </div>
               </div>

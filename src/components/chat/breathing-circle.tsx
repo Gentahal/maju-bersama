@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 
 interface BreathingPhase {
   key: "inhale" | "hold-full" | "exhale" | "hold-empty";
@@ -90,22 +91,12 @@ export function BreathingCircle() {
       <div className="breath-stage" style={ringStyle}>
         <div className="breath-ring" aria-hidden="true" />
         <div className="breath-readout">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          <LiraMascot
+            state="grounded"
+            size={54}
+            decorative
             className="mb-1"
-            aria-hidden="true"
-          >
-            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
-            <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
-            <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
-          </svg>
+          />
           <p className="text-lg font-bold leading-tight text-[#2D2A26]">
             {isRunning
               ? activePhase.label

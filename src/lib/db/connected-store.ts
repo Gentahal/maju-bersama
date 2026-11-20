@@ -1373,7 +1373,7 @@ export async function getAnonymousAdminInsights() {
   return {
     generatedAt: new Date().toISOString(),
     privacyGuarantee:
-      "Data diagregasi secara anonim dari Neon PostgreSQL (UU PDP & PRD Bagian 10). Isi Lembar Cerita dan identitas individu tidak disertakan.",
+      "Data diagregasi secara anonim. Isi cerita dan identitas mahasiswa tidak disertakan.",
     totalStudentsConnected,
     totalCheckIns,
     totalTickets,

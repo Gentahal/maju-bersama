@@ -6,6 +6,7 @@ import {
   LoadingSpinner,
   LoadingStatusCard,
 } from "@/components/ui/loading-indicator";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 import type { TriageResult } from "@/lib/schemas/triage";
 
 interface ProfessionalResultPanelProps {
@@ -31,17 +32,30 @@ export function ProfessionalResultPanel({
     <div className="stack-6">
       <AmbientBubbles />
 
-      <section>
-        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
-          Bicara dengan profesional bisa membantu.
-        </h1>
-        <p
-          className="t-body-lg prose-measure mt-3"
-          style={{ color: "var(--text-secondary)" }}
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
+            Bicara dengan profesional bisa membantu.
+          </h1>
+          <p
+            className="t-body-lg prose-measure mt-3"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Siapkan ceritamu bersama Lira supaya lebih mudah memulai saat
+            bertemu konselor atau psikolog.
+          </p>
+        </div>
+
+        <div
+          className="flex shrink-0 items-center justify-center self-start rounded-2xl p-2 sm:self-center"
+          style={{
+            backgroundColor: "var(--bg-light)",
+            border: "1.5px solid var(--border-dark)",
+            boxShadow: "var(--shadow-sm)",
+          }}
         >
-          Siapkan ceritamu supaya lebih mudah memulai saat bertemu konselor atau
-          psikolog.
-        </p>
+          <LiraMascot state="supported" size={76} showBadge />
+        </div>
       </section>
 
       <section aria-label="Ringkasan ceritamu" className="card-elevated stack-4">

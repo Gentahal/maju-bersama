@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIRA — Maskot & Sistem Animasi</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F4EFE6; --paper:#FAF8F3; --ink:#2D2A26; --ink2:#5C564E;
+    --mustard:#F9D05F; --blue:#A2D2DF; --peach:#F4BCA9; --mint:#BCE3C5;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  header{padding:64px 32px 40px;max-width:1180px;margin:0 auto;}
+  h1{font-family:'Newsreader',serif;font-weight:600;font-size:52px;
+    line-height:1.05;letter-spacing:-1px;margin:0 0 12px;}
+  .tagline{font-family:'Newsreader',serif;font-style:italic;font-size:21px;
+    color:var(--ink2);margin:0 0 22px;}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;}
+  .pill{border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;
+    font-size:13px;font-weight:600;background:var(--paper);
+    box-shadow:2px 2px 0 var(--ink);}
+  .pill.m{background:var(--mustard);}
+  .pill.b{background:var(--blue);}
+  .pill.p{background:var(--peach);}
+  .pill.g{background:var(--mint);}
+  main{max-width:1180px;margin:0 auto;padding:0 32px 90px;}
+  section{margin-top:52px;}
+  h2{font-family:'Newsreader',serif;font-size:26px;font-weight:600;
+    margin:0 0 20px;padding-bottom:10px;border-bottom:2px solid var(--ink);}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:18px;}
+  .card{margin:0;background:var(--paper);border:2px solid var(--ink);
+    border-radius:16px;box-shadow:3px 3px 0 var(--ink);
+    padding:14px 12px 16px;text-align:center;
+    transition:transform .15s cubic-bezier(.2,0,0,1),box-shadow .15s;}
+  .card:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink);}
+  .art{height:170px;display:flex;align-items:center;justify-content:center;}
+  .art img{max-height:170px;max-width:100%;}
+  figcaption{display:flex;flex-direction:column;gap:3px;margin-top:8px;}
+  .name{font-weight:700;font-size:14px;}
+  .en{font-size:11px;color:var(--ink2);text-transform:uppercase;
+    letter-spacing:.06em;}
+  .desc{font-size:11.5px;color:var(--ink2);line-height:1.45;margin-top:3px;}
+  .note{background:var(--paper);border:2px solid var(--ink);border-radius:16px;
+    box-shadow:4px 4px 0 var(--ink);padding:24px 26px;margin-top:26px;}
+  .note h3{font-family:'Newsreader',serif;font-size:20px;margin:0 0 10px;}
+  .note p,.note li{font-size:14px;line-height:1.65;color:var(--ink2);}
+  .note ul{margin:8px 0 0;padding-left:20px;}
+  code{background:var(--bg);border:1px solid rgba(45,42,38,.25);
+    border-radius:6px;padding:1px 6px;font-size:12.5px;}
+  footer{border-top:2px solid var(--ink);margin-top:60px;padding:26px 32px 50px;
+    max-width:1180px;margin-left:auto;margin-right:auto;
+    font-size:13px;color:var(--ink2);}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;} }
+</style></head>
+<body>
+<header>
+  <h1>LIRA</h1>
+  <p class="tagline">A Little Light Along the Way.</p>
+  <div class="meta">
+    <span class="pill m">23 emosi</span>
+    <span class="pill b">SVG + GIF</span>
+    <span class="pill p">Warm Editorial</span>
+    <span class="pill g">Soft Neo-Brutalism</span>
+    <span class="pill">240 × 270 grid</span>
+  </div>
+</header>
+<main>
+
+  <section>
+    <h2>Inti & Peran</h2>
+    <div class="grid">
+      <figure class="card">
+        <div class="art"><img src="animated/lira-neutral.svg" alt="Netral"></div>
+        <figcaption>
+          <span class="name">Netral</span>
+          <span class="en">Neutral</span>
+          <span class="desc">Tenang, siap mendengar</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-welcome.svg" alt="Menyambut"></div>
+        <figcaption>
+          <span class="name">Menyambut</span>
+          <span class="en">Welcome</span>
+          <span class="desc">Onboarding — menyapa pengguna</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-listening.svg" alt="Mendengar"></div>
+        <figcaption>
+          <span class="name">Mendengar</span>
+          <span class="en">Listening</span>
+          <span class="desc">Menemani pengguna bercerita</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-reflect.svg" alt="Refleksi"></div>
+        <figcaption>
+          <span class="name">Refleksi</span>
+          <span class="en">Reflecting</span>
+          <span class="desc">Meninjau ringkasan cerita</span>
+        </figcaption>
+      </figure></div>
+  </section>
+  <section>
+    <h2>Emosi Sulit</h2>
+    <div class="grid">
+      <figure class="card">
+        <div class="art"><img src="animated/lira-sad.svg" alt="Sedih"></div>
+        <figcaption>
+          <span class="name">Sedih</span>
+          <span class="en">Sad</span>
+          <span class="desc">Kesedihan — divalidasi, tidak dihakimi</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-anxious.svg" alt="Cemas"></div>
+        <figcaption>
+          <span class="name">Cemas</span>
+          <span class="en">Anxious</span>
+          <span class="desc">Kecemasan — napas pendek, butuh jeda</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-overwhelmed.svg" alt="Kewalahan"></div>
+        <figcaption>
+          <span class="name">Kewalahan</span>
+          <span class="en">Overwhelmed</span>
+          <span class="desc">Beban berlebih — ajak berhenti sejenak</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-angry.svg" alt="Marah"></div>
+        <figcaption>
+          <span class="name">Marah</span>
+          <span class="en">Angry</span>
+          <span class="desc">Kemarahan — energi yang sah</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-numb.svg" alt="Hampa"></div>
+        <figcaption>
+          <span class="name">Hampa</span>
+          <span class="en">Numb</span>
+          <span class="desc">Mati rasa — tidak apa-apa belum bisa merasakan</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-lonely.svg" alt="Kesepian"></div>
+        <figcaption>
+          <span class="name">Kesepian</span>
+          <span class="en">Lonely</span>
+          <span class="desc">Kesepian — hadir tanpa menuntut</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-confused.svg" alt="Bingung"></div>
+        <figcaption>
+          <span class="name">Bingung</span>
+          <span class="en">Confused</span>
+          <span class="desc">Belum tahu harus mulai dari mana</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-tired.svg" alt="Lelah"></div>
+        <figcaption>
+          <span class="name">Lelah</span>
+          <span class="en">Tired</span>
+          <span class="desc">Kelelahan — istirahat itu sah</span>
+        </figcaption>
+      </figure></div>
+  </section>
+  <section>
+    <h2>Pertumbuhan</h2>
+    <div class="grid">
+      <figure class="card">
+        <div class="art"><img src="animated/lira-hopeful.svg" alt="Berharap"></div>
+        <figcaption>
+          <span class="name">Berharap</span>
+          <span class="en">Hopeful</span>
+          <span class="desc">Harapan — satu langkah kecil</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-relieved.svg" alt="Lega"></div>
+        <figcaption>
+          <span class="name">Lega</span>
+          <span class="en">Relieved</span>
+          <span class="desc">Kelegaan — beban sedikit berkurang</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-grateful.svg" alt="Bersyukur"></div>
+        <figcaption>
+          <span class="name">Bersyukur</span>
+          <span class="en">Grateful</span>
+          <span class="desc">Rasa syukur — hal kecil yang berarti</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-grounded.svg" alt="Membumi"></div>
+        <figcaption>
+          <span class="name">Membumi</span>
+          <span class="en">Grounded</span>
+          <span class="desc">Latihan napas & grounding</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-curious.svg" alt="Ingin tahu"></div>
+        <figcaption>
+          <span class="name">Ingin tahu</span>
+          <span class="en">Curious</span>
+          <span class="desc">Menjelajah pilihan bantuan</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-supported.svg" alt="Didampingi"></div>
+        <figcaption>
+          <span class="name">Didampingi</span>
+          <span class="en">Supported</span>
+          <span class="desc">Merasa ditemani — bukan sendiri</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-proud.svg" alt="Bangga"></div>
+        <figcaption>
+          <span class="name">Bangga</span>
+          <span class="en">Proud</span>
+          <span class="desc">Mengapresiasi usaha sendiri</span>
+        </figcaption>
+      </figure></div>
+  </section>
+  <section>
+    <h2>Antarmuka</h2>
+    <div class="grid">
+      <figure class="card">
+        <div class="art"><img src="animated/lira-thinking.svg" alt="Memproses"></div>
+        <figcaption>
+          <span class="name">Memproses</span>
+          <span class="en">Thinking</span>
+          <span class="desc">Loading / memproses cerita</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-sorry.svg" alt="Meminta maaf"></div>
+        <figcaption>
+          <span class="name">Meminta maaf</span>
+          <span class="en">Apologetic</span>
+          <span class="desc">Batas AI — jujur & rendah hati</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-serious.svg" alt="Serius"></div>
+        <figcaption>
+          <span class="name">Serius</span>
+          <span class="en">Serious</span>
+          <span class="desc">Konteks darurat — tanpa ekspresi ceria</span>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <div class="art"><img src="animated/lira-safe.svg" alt="Aman"></div>
+        <figcaption>
+          <span class="name">Aman</span>
+          <span class="en">Safe</span>
+          <span class="desc">Status aman — privasi terjaga</span>
+        </figcaption>
+      </figure></div>
+  </section>
+
+  <div class="note">
+    <h3>Cara pakai</h3>
+    <ul>
+      <li><strong>Web (animasi):</strong> <code>&lt;img src="animated/lira-listening.svg"&gt;</code> — animasi CSS sudah tertanam di dalam file.</li>
+      <li><strong>Web (statis):</strong> <code>&lt;img src="svg/lira-listening.svg"&gt;</code> untuk ikon &amp; keadaan beban-rendah.</li>
+      <li><strong>Chat / sosmed:</strong> pakai file di <code>gif/</code>.</li>
+      <li><strong>Inline (bisa diwarnai via CSS):</strong> tempel isi SVG langsung ke DOM, lalu targetkan <code>#lira-&lt;state&gt;-eyes</code>, <code>-mouth</code>, <code>-star</code>, dst.</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <h3>Prinsip yang dijaga</h3>
+    <ul>
+      <li>Ungu pada konsep awal diganti <strong>peach</strong> agar sesuai token desain; mustard pada bintang, mint pada tunas, soft blue pada pita.</li>
+      <li>Tanpa glow berat / gradasi 3D — hanya isian rata, outline gelap, dan bayangan solid.</li>
+      <li><strong>Serius</strong> &amp; <strong>Meminta maaf</strong> sengaja tanpa ekspresi ceria untuk konteks darurat dan batas AI.</li>
+      <li>Semua animasi menghormati <code>prefers-reduced-motion</code>.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  Lira bukan cahaya yang menghapus semua kesulitan. Lira adalah cahaya kecil yang menemani seseorang melihat langkah berikutnya.
+</footer>
+</body></html>

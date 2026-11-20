@@ -1,5 +1,7 @@
 "use client";
 
+import { LiraMascot } from "@/components/mascot/lira-mascot";
+
 export function LoadingSpinner({
   size = 18,
   className = "",
@@ -56,23 +58,29 @@ export function LoadingStatusCard({
         boxShadow: "var(--shadow-sm)",
       }}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3.5">
         <div
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+          className="flex shrink-0 items-center justify-center rounded-2xl p-1"
           style={{
-            backgroundColor: "var(--soft-blue)",
+            backgroundColor: "var(--surface)",
             border: "1.5px solid var(--border-dark)",
-            color: "var(--text-primary)",
+            boxShadow: "var(--shadow-xs)",
           }}
-          aria-hidden="true"
         >
-          <LoadingSpinner size={18} />
+          <LiraMascot
+            state="thinking"
+            size={compact ? 52 : 64}
+            decorative
+          />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[0.9375rem] font-bold text-[#2D2A26]">{title}</p>
+          <div className="flex items-center gap-2">
+            <LoadingSpinner size={16} />
+            <p className="text-[0.9375rem] font-bold text-[#2D2A26]">{title}</p>
+          </div>
           {description && (
             <p
-              className="mt-0.5 text-[0.8125rem] leading-relaxed"
+              className="mt-1 text-[0.8125rem] leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
               {description}
@@ -97,4 +105,3 @@ export function LoadingStatusCard({
     </div>
   );
 }
-

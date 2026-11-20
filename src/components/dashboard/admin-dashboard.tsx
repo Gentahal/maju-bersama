@@ -13,6 +13,7 @@ import {
   LoadingSpinner,
   LoadingStatusCard,
 } from "@/components/ui/loading-indicator";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 
 interface AdminInsightsPayload {
   generatedAt: string;
@@ -313,8 +314,8 @@ export function AdminDashboard() {
     return (
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
-          title="Memuat Dasbor Admin Institusi..."
-          description="Mengagregasi tren pemicu stres kampus secara anonim dari Pattern & Insights Agent."
+          title="Memuat Dasbor Admin..."
+          description="Menyiapkan ringkasan statistik kampus secara anonim."
         />
       </div>
     );
@@ -325,15 +326,13 @@ export function AdminDashboard() {
       <div className="mx-auto max-w-xl space-y-5 py-6">
         <section className="card-elevated space-y-4">
           <span className="chip chip-warning px-3 py-1 text-[0.75rem] font-bold">
-            Pembatasan Akses Berbasis Peran (RBAC · PRD Bagian 15)
+            Khusus Admin
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Halaman Ini Khusus Admin Institusi
+            Halaman Admin Kampus
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            {deniedRole && deniedRole !== "GUEST"
-              ? `Akses ditolak untuk peran ${deniedRole}. Sesuai PRD v1.4 Bagian 15, mahasiswa tidak dapat mengakses rute /admin.`
-              : "Dasbor Analitik Agregat Anonim & Manajemen Kebijakan hanya dapat diakses oleh akun berhak akses ADMIN."}
+            Halaman ini hanya dapat dibuka oleh akun Admin Kemahasiswaan.
           </p>
           <button
             type="button"
@@ -342,7 +341,7 @@ export function AdminDashboard() {
             className="btn btn-primary w-full sm:w-auto"
           >
             {isLoggingIn && <LoadingSpinner size={18} />}
-            <span>1-Click Login Demo Admin Kemahasiswaan</span>
+            <span>Masuk Akun Demo Admin</span>
           </button>
         </section>
       </div>
@@ -353,43 +352,53 @@ export function AdminDashboard() {
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
       {/* Header Dasbor Admin */}
       <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div>
+        <div className="flex items-center gap-4">
           <div
-            className="chip chip-warning mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
-            style={{ boxShadow: "var(--shadow-xs)" }}
+            className="hidden shrink-0 items-center justify-center rounded-2xl p-1.5 sm:flex"
+            style={{
+              backgroundColor: "var(--bg-light)",
+              border: "1.5px solid var(--border-dark)",
+              boxShadow: "var(--shadow-xs)",
+            }}
           >
-            <span>Policy &amp; Macro Insights Manager (F9)</span>
+            <LiraMascot state="safe" size={64} showBadge />
           </div>
-          <h1
-            id="konten-utama"
-            tabIndex={-1}
-            className="t-h1 font-bold tracking-tight"
-          >
-            Dasbor Admin Institusi
-          </h1>
-          <p
-            className="t-body prose-measure mt-1"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Pemisahan Privasi (PRD Bagian 10): Admin hanya melihat statistik
-            agregat untuk kebijakan preventif kampus dan{" "}
-            <strong>tidak memiliki akses membaca Lembar Cerita individu</strong>
-            .
-          </p>
+          <div>
+            <div
+              className="chip chip-warning mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
+              style={{ boxShadow: "var(--shadow-xs)" }}
+            >
+              <span>Admin Kampus</span>
+            </div>
+            <h1
+              id="konten-utama"
+              tabIndex={-1}
+              className="t-h1 font-bold tracking-tight"
+            >
+              Dasbor Admin
+            </h1>
+            <p
+              className="t-body prose-measure mt-1"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Statistik agregat anonim tanpa akses ke isi cerita individu
+              mahasiswa.
+            </p>
+          </div>
         </div>
 
         {policy && (
           <span className="chip chip-success px-3.5 py-1.5 text-[0.8125rem] font-bold">
-            Kebijakan Aktif: {policy.version}
+            Versi Kebijakan: {policy.version}
           </span>
         )}
       </section>
 
-      {/* Ringkasan Analitik Agregat Anonim (Pattern & Insights Agent) */}
+      {/* Ringkasan Analitik Agregat Anonim */}
       {insights && (
         <section aria-labelledby="agregat-heading" className="space-y-5">
           <h2 id="agregat-heading" className="t-h2 font-bold">
-            1. Analitik Agregat Anonim (Pattern &amp; Insights Agent)
+            1. Ringkasan Tren Kampus (Anonim)
           </h2>
 
           <div
@@ -527,11 +536,10 @@ export function AdminDashboard() {
         >
           <div>
             <h2 id="policy-editor-heading" className="t-h2 font-bold">
-              2. Editor Berkas Kebijakan Berversi (PolicyConfig)
+              2. Kata Kunci Krisis &amp; Langkah Mandiri
             </h2>
             <p className="t-meta mt-0.5">
-              Perbarui versi rubrik kata kunci krisis deterministik beserta nama
-              peninjau psikolog/konselor.
+              Perbarui daftar kata kunci krisis dan intervensi langkah mandiri.
             </p>
           </div>
 
@@ -621,11 +629,8 @@ export function AdminDashboard() {
             <div className="space-y-2.5 rounded-xl border border-[#2D2A26] bg-[#FAF8F3] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[0.875rem] font-bold text-[#2D2A26]">
-                  Pustaka Langkah Mandiri Terkurasi (
-                  {policy?.selfCareLibrary.length ?? 0} intervensi aktif)
-                </span>
-                <span className="chip px-2.5 py-0.5 text-[0.75rem]">
-                  F3 &amp; F9
+                  Pustaka Langkah Mandiri (
+                  {policy?.selfCareLibrary.length ?? 0} item)
                 </span>
               </div>
 

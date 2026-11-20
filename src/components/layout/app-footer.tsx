@@ -16,15 +16,14 @@ export function AppFooter() {
         className="mx-auto flex w-full max-w-[1140px] flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
         <p className="t-meta prose-measure">
-          Alat bantu refleksi awal dan navigasi layanan. Bukan pengganti
-          psikolog, konselor, atau dokter.
+          Ruang cerita awal bersama Lira. Bukan pengganti konselor atau dokter.
         </p>
         <nav aria-label="Tautan kaki halaman" className="flex flex-wrap gap-4">
           <Link href="/layanan" className="btn-text">
-            Peta layanan
+            Layanan
           </Link>
           <Link href="/tentang" className="btn-text">
-            Batasan dan privasi
+            Tentang &amp; Privasi
           </Link>
         </nav>
       </div>

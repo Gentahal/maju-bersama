@@ -8,6 +8,7 @@ import {
   LoadingSpinner,
   LoadingStatusCard,
 } from "@/components/ui/loading-indicator";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 import { BreathingCircle } from "./breathing-circle";
 
 interface SelfCarePanelProps {
@@ -148,51 +149,57 @@ export function SelfCarePanel({
     <div className="stack-6">
       <AmbientBubbles />
 
-      {/* Header Judul */}
-      <section>
-        <div
-          className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
-          style={{ boxShadow: "var(--shadow-xs)" }}
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shrink-0"
-            aria-hidden="true"
+      {/* Header Judul dengan Maskot Lira Lega */}
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <div
+            className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
+            style={{ boxShadow: "var(--shadow-xs)" }}
           >
-            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
-            <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
-            <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
-          </svg>
-          <span>Ruang Napas &amp; Pengendalian Diri</span>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+              <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+              <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+            </svg>
+            <span>Ruang Napas &amp; Pengendalian Diri</span>
+          </div>
+
+          <h1
+            id="konten-utama"
+            tabIndex={-1}
+            className="t-h1 prose-measure mb-2 font-bold tracking-tight"
+          >
+            Langkah Kecil untuk Dicoba Sekarang
+          </h1>
+          <p
+            className="t-body prose-measure leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {triageResult.ringkasan_satu_kalimat}
+          </p>
         </div>
 
-        <h1
-          id="konten-utama"
-          tabIndex={-1}
-          className="t-h1 prose-measure mb-2 font-bold tracking-tight"
+        <div
+          className="flex shrink-0 items-center justify-center self-start rounded-2xl p-2 sm:self-center"
+          style={{
+            backgroundColor: "var(--bg-light)",
+            border: "1.5px solid var(--border-dark)",
+            boxShadow: "var(--shadow-sm)",
+          }}
         >
-          Beberapa langkah kecil untuk dicoba sekarang.
-        </h1>
-        <p
-          className="t-body prose-measure leading-relaxed"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          {triageResult.ringkasan_satu_kalimat}
-        </p>
-        <p
-          className="t-meta prose-measure mt-1.5"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Pustaka terkurasi berbasis teknik relaksasi mandiri. Tidak ada paksaan
-          atau target harian; lakukan sesuai kesiapanmu.
-        </p>
+          <LiraMascot state="relieved" size={72} showBadge />
+        </div>
       </section>
 
       {/* Kartu Latihan Pernapasan Kotak 4-4-4-4 */}
@@ -324,8 +331,8 @@ export function SelfCarePanel({
             )}
             <span>
               {isPreparing
-                ? "Menyiapkan lembar ceritamu..."
-                : "Hasil ini kurang sesuai, saya ingin menyiapkan cerita untuk profesional"}
+                ? "Menyiapkan lembar cerita..."
+                : "Siapkan cerita untuk konselor / psikolog"}
             </span>
           </span>
           <svg

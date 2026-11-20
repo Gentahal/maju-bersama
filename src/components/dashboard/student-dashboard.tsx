@@ -16,6 +16,10 @@ import {
   LoadingSpinner,
   LoadingStatusCard,
 } from "@/components/ui/loading-indicator";
+import {
+  inferLiraEmotionFromCheckIn,
+  LiraMascot,
+} from "@/components/mascot/lira-mascot";
 
 const TRIGGER_TAGS = [
   "Akademik",
@@ -218,7 +222,7 @@ export function StudentDashboard() {
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
           title="Memuat Dasbor Mahasiswa..."
-          description="Menyiapkan riwayat check-in proaktif dan analisis Pattern & Insights Agent."
+          description="Menyiapkan riwayat check-in dan pola mingguanmu."
         />
       </div>
     );
@@ -229,15 +233,14 @@ export function StudentDashboard() {
       <div className="mx-auto max-w-xl space-y-5 py-6">
         <section className="card-elevated space-y-4">
           <span className="chip chip-warning px-3 py-1 text-[0.75rem] font-bold">
-            Mode Terhubung · Khusus Mahasiswa (RBAC)
+            Khusus Mahasiswa
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Masuk sebagai Mahasiswa untuk Membuka Dasbor Proaktif
+            Masuk sebagai Mahasiswa
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            {accessDeniedRole && accessDeniedRole !== "GUEST"
-              ? `Saat ini kamu masuk dengan peran ${accessDeniedRole}. Dasbor Check-in Proaktif & Pola Mingguan hanya dapat diakses oleh akun STUDENT.`
-              : "Dasbor ini menyimpan jadwal check-in 60 detik, grafik pola suasana hati mingguan, serta status tiket konseling kampusmu."}
+            Pantau check-in harian, pola suasana hati mingguan, dan status
+            konseling kampusmu di satu tempat.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button
@@ -247,13 +250,13 @@ export function StudentDashboard() {
               className="btn btn-primary w-full sm:w-auto"
             >
               {isLoggingIn && <LoadingSpinner size={18} />}
-              <span>1-Click Login Demo Mahasiswa (Raka)</span>
+              <span>Masuk Akun Demo Mahasiswa</span>
             </button>
             <Link
               href="/cerita"
               className="btn btn-secondary w-full sm:w-auto"
             >
-              Lanjut sebagai Tamu (Anonim)
+              Mulai sebagai Tamu
             </Link>
           </div>
         </section>
@@ -272,7 +275,7 @@ export function StudentDashboard() {
             className="chip chip-success mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
             style={{ boxShadow: "var(--shadow-xs)" }}
           >
-            <span>Mode Terhubung • Mahasiswa ({user.faculty})</span>
+            <span>Mahasiswa • {user.faculty}</span>
           </div>
           <h1
             id="konten-utama"
@@ -282,45 +285,71 @@ export function StudentDashboard() {
             Halo, {user.name}
           </h1>
           <p
-            className="t-body prose-measure mt-1.5"
+            className="t-body prose-measure mt-1"
             style={{ color: "var(--text-secondary)" }}
           >
-            Pantau ritme mingguanmu lewat check-in 60 detik, atur pengingat
-            proaktif, atau mulai percakapan terpandu kapan pun dibutuhkan.
+            Catat check-in singkat hari ini atau mulai ruang cerita bersama
+            Lira.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/cerita" className="btn btn-primary w-full sm:w-auto">
-            Mulai Percakapan Terpandu (F2)
+            Mulai Cerita
           </Link>
           <Link href="/layanan" className="btn btn-secondary w-full sm:w-auto">
-            Peta Layanan Bandung
+            Lihat Layanan
           </Link>
         </div>
       </section>
 
-      {/* Grid Utama: Check-in 60 Detik (Kiri) + Pola Mingguan Pattern Agent (Kanan) */}
+      {/* Grid Utama: Check-in 60 Detik (Kiri) + Pola Mingguan (Kanan) */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        {/* Kolom Kiri (6 Kolom): Check-in Harian 60 Detik */}
+        {/* Kolom Kiri (6 Kolom): Check-in Harian 60 Detik Bersama Lira Reaktif */}
         <section
           aria-labelledby="checkin-heading"
           className="card-elevated space-y-5 lg:col-span-6"
         >
-          <div
-            className="pb-3"
-            style={{ borderBottom: "1px solid var(--line-soft)" }}
-          >
-            <span className="chip chip-ai mb-2 px-2.5 py-0.5 text-[0.75rem]">
-              Check-in &amp; Outreach Agent (F7)
-            </span>
-            <h2 id="checkin-heading" className="t-h2 font-bold">
-              Check-in Harian 60 Detik
-            </h2>
-            <p className="t-meta mt-0.5">
-              Catat suasana hati, tingkat energi, dan pemicu utamamu hari ini.
-            </p>
-          </div>
+          {(() => {
+            const reactiveCheckInLira = inferLiraEmotionFromCheckIn(
+              moodScore,
+              energyScore,
+              selectedTriggers,
+            );
+            return (
+              <div
+                className="flex flex-wrap items-center gap-4 pb-3"
+                style={{ borderBottom: "1px solid var(--line-soft)" }}
+              >
+                <div
+                  className="flex shrink-0 items-center justify-center rounded-2xl p-1.5"
+                  style={{
+                    backgroundColor: "var(--bg-light)",
+                    border: "1.5px solid var(--border-dark)",
+                    boxShadow: "var(--shadow-xs)",
+                  }}
+                >
+                  <LiraMascot
+                    state={
+                      isSubmittingCheckIn
+                        ? "thinking"
+                        : checkInSavedMessage
+                          ? "proud"
+                          : reactiveCheckInLira.state
+                    }
+                    size={64}
+                    showBadge
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 id="checkin-heading" className="t-h2 font-bold">
+                    Check-in 60 Detik
+                  </h2>
+                  <p className="t-meta mt-0.5">{reactiveCheckInLira.caption}</p>
+                </div>
+              </div>
+            );
+          })()}
 
           <form onSubmit={handleSubmitCheckIn} className="space-y-4">
             <div>
@@ -428,14 +457,9 @@ export function StudentDashboard() {
             className="card-elevated space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="chip chip-warning mb-1.5 px-2.5 py-0.5 text-[0.75rem]">
-                  Pattern &amp; Insights Agent
-                </span>
-                <h2 id="pola-heading" className="t-h2 font-bold">
-                  Ringkasan Pola Mingguan
-                </h2>
-              </div>
+              <h2 id="pola-heading" className="t-h2 font-bold">
+                Pola Mingguanmu
+              </h2>
               {pattern && (
                 <div className="flex gap-2">
                   <span className="chip text-[0.75rem] tnum">
@@ -529,11 +553,11 @@ export function StudentDashboard() {
                 </span>
               </div>
 
-              {/* Riwayat Check-in Tersimpan di Neon PostgreSQL (dengan opsi Hapus) */}
+              {/* Riwayat Check-in */}
               {checkIns.length > 0 && (
                 <details className="rounded-xl border border-[#2D2A26]/20 bg-[#FAF8F3] p-3">
                   <summary className="cursor-pointer text-xs font-bold text-[#2D2A26]">
-                    Kelola Riwayat Check-in ({checkIns.length} catatan di Neon PostgreSQL)
+                    Riwayat Check-in ({checkIns.length} catatan)
                   </summary>
                   <div className="mt-2.5 max-h-48 space-y-2 overflow-y-auto">
                     {[...checkIns].reverse().map((item) => (

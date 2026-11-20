@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 270" width="240" height="270" role="img" aria-label="Lira — Lelah"><style type="text/css"><![CDATA[
+
+@keyframes lira-breathe {
+  0%,100% { transform: translateY(0) scaleY(1); }
+  50%     { transform: translateY(-1.6px) scaleY(1.012); }
+}
+@keyframes lira-sway {
+  0%,100% { transform: rotate(-1.4deg); }
+  50%     { transform: rotate(1.4deg); }
+}
+@keyframes lira-blink {
+  0%,92%,100% { transform: scaleY(1); }
+  95%         { transform: scaleY(0.08); }
+}
+@keyframes lira-leaf-sway {
+  0%,100% { transform: rotate(-3deg); }
+  50%     { transform: rotate(3.5deg); }
+}
+@keyframes lira-ribbon-drift {
+  0%,100% { transform: translate(0,0) rotate(0deg); }
+  50%     { transform: translate(-1.5px,-1px) rotate(1.6deg); }
+}
+@keyframes lira-star-glow {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50%     { opacity: 0.82; transform: scale(1.05); }
+}
+@keyframes lira-star-float {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50%     { transform: translateY(-3px) rotate(2deg); }
+}
+
+/* breathing variants */
+@keyframes lira-breathe-slow {
+  0%,100% { transform: translateY(0) scaleY(1); }
+  50%     { transform: translateY(-1px) scaleY(1.008); }
+}
+@keyframes lira-breathe-fast {
+  0%,100% { transform: translateY(0) scaleY(1); }
+  50%     { transform: translateY(-2.2px) scaleY(1.02); }
+}
+@keyframes lira-tremble {
+  0%,100% { transform: translate(0,0); }
+  20%     { transform: translate(-0.7px,0.4px); }
+  40%     { transform: translate(0.6px,-0.5px); }
+  60%     { transform: translate(-0.5px,-0.3px); }
+  80%     { transform: translate(0.5px,0.5px); }
+}
+@keyframes lira-slump {
+  0%,100% { transform: translateY(0) scaleY(1); }
+  50%     { transform: translateY(1.6px) scaleY(0.985); }
+}
+@keyframes lira-joy-bounce {
+  0%,100% { transform: translateY(0) scaleY(1); }
+  30%     { transform: translateY(-3.4px) scaleY(1.02); }
+  55%     { transform: translateY(0.6px) scaleY(0.99); }
+}
+@keyframes lira-tear-fall {
+  0%      { transform: translateY(0); opacity: 0; }
+  12%     { opacity: 1; }
+  80%     { transform: translateY(14px); opacity: 1; }
+  100%    { transform: translateY(20px); opacity: 0; }
+}
+@keyframes lira-pulse-glow {
+  0%,100% { opacity: 0.18; transform: scale(1); }
+  50%     { opacity: 0.4;  transform: scale(1.12); }
+}
+@keyframes lira-twinkle {
+  0%,100% { opacity: 0.35; transform: scale(0.85); }
+  50%     { opacity: 1;    transform: scale(1.15); }
+}
+@keyframes lira-dots {
+  0%,100% { opacity: 0.2; }
+  50%     { opacity: 1; }
+}
+@keyframes lira-rise {
+  0%   { transform: translateY(4px); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translateY(-10px); opacity: 0; }
+}
+@keyframes lira-swing {
+  0%,100% { transform: rotate(-5deg); }
+  50%     { transform: rotate(5deg); }
+}
+@keyframes lira-shiver-arm {
+  0%,100% { transform: rotate(0deg); }
+  50%     { transform: rotate(2.5deg); }
+}
+.lira-z { animation: lira-rise 3.6s ease-out infinite; }
+.lira-z:nth-of-type(2) { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}
+
+
+#lira-tired-body { animation: lira-breathe-slow 7s ease-in-out infinite; transform-origin: 120px 250px; transform-box: view-box; }
+#lira-tired-leaf { animation: lira-leaf-sway 9s ease-in-out infinite; transform-origin: 132px 30px; transform-box: view-box; }
+#lira-tired-ribbon-back { animation: lira-ribbon-drift 12s ease-in-out infinite; transform-origin: 120px 214px; transform-box: view-box; }
+#lira-tired-star { animation: lira-star-glow 6s ease-in-out infinite; transform-origin: 120px 192px; transform-box: view-box; }
+#lira-tired-eyes { animation: lira-blink 5.5s ease-in-out infinite; transform-origin: 120px 118px; transform-box: view-box; }
+]]></style><g id="lira-tired-char" transform="translate(120 252) rotate(2.0) scale(1 0.92) translate(-120 -252)"><g id="lira-tired-body"><ellipse cx="120" cy="253" rx="56" ry="6.5" fill="#2D2A26" opacity="0.13"/><g id="lira-tired-ribbon-back"><path d="M 72 212 C 58 222 44 227 31 227" fill="none" stroke="#2D2A26" stroke-width="23" stroke-linecap="round"/><path d="M 72 212 C 58 222 44 227 31 227" fill="none" stroke="#A2D2DF" stroke-width="14" stroke-linecap="round"/><path d="M 168 212 C 182 222 196 227 209 227" fill="none" stroke="#2D2A26" stroke-width="23" stroke-linecap="round"/><path d="M 168 212 C 182 222 196 227 209 227" fill="none" stroke="#A2D2DF" stroke-width="14" stroke-linecap="round"/></g><ellipse cx="95" cy="245" rx="19" ry="10" fill="#FAF8F3" stroke="#2D2A26" stroke-width="4.6"/><ellipse cx="145" cy="245" rx="19" ry="10" fill="#FAF8F3" stroke="#2D2A26" stroke-width="4.6"/><path d="M 89 247 q 6 4 12 0" fill="none" stroke="#2D2A26" stroke-width="2.2" stroke-linecap="round" opacity="0.4"/><path d="M 139 247 q 6 4 12 0" fill="none" stroke="#2D2A26" stroke-width="2.2" stroke-linecap="round" opacity="0.4"/><path d="M 120 156 C 154 156 175 180 176 206 C 177 230 152 240 120 240 C 88 240 63 230 64 206 C 65 180 86 156 120 156 Z" fill="#FAF8F3" stroke="#2D2A26" stroke-width="4.6" stroke-linejoin="round"/><path d="M 120 240 C 88 240 63 230 64 206 C 65 192 71 180 81 172 C 74 182 70 194 70 207 C 70 229 92 238 120 239 Z" fill="#EFE4D2" opacity="0.85"/><path d="M 68 205 C 92 219 148 219 172 205 L 172 226 C 148 240 92 240 68 226 Z" fill="#A2D2DF" stroke="#2D2A26" stroke-width="4.6" stroke-linejoin="round"/><g id="lira-tired-hood"><path d="M 120 14 C 142 16 160 27 172 46 C 186 67 194 91 194 115 C 194 143 184 168 168 184 C 152 199 138 204 120 204 C 102 204 88 199 72 184 C 56 168 46 143 46 115 C 46 91 54 67 68 46 C 80 27 98 16 120 14 Z" fill="#F4BCA9" stroke="#2D2A26" stroke-width="4.6" stroke-linejoin="round"/><path d="M 72 184 C 88 199 102 204 120 204 C 138 204 152 199 168 184 C 160 194 143 200 120 200 C 97 200 80 194 72 184 Z" fill="#EEA993" opacity="0.65"/></g><circle cx="120" cy="116" r="46" fill="#FAF8F3" stroke="#2D2A26" stroke-width="4.6"/><g id="lira-tired-petals"><path d="M 90 66 C 71 77 58 98 57 124 C 56 149 67 169 86 178 C 94 181 101 176 99 168 C 88 154 82 136 82 118 C 82 100 85 84 94 70 Z" fill="#F9D6C8" stroke="#2D2A26" stroke-width="4.2" stroke-linejoin="round"/><path d="M 150 66 C 169 77 182 98 183 124 C 184 149 173 169 154 178 C 146 181 139 176 141 168 C 152 154 158 136 158 118 C 158 100 155 84 146 70 Z" fill="#F9D6C8" stroke="#2D2A26" stroke-width="4.2" stroke-linejoin="round"/><path d="M 90 72 C 80 89 76 105 76 123 C 76 141 81 156 90 166" fill="none" stroke="#EEA993" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/><path d="M 150 72 C 160 89 164 105 164 123 C 164 141 159 156 150 166" fill="none" stroke="#EEA993" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/></g><g id="lira-tired-leaf"><path d="M 130 30 C 137 18 148 10 161 7" fill="none" stroke="#2D2A26" stroke-width="10" stroke-linecap="round"/><path d="M 130 30 C 137 18 148 10 161 7" fill="none" stroke="#BCE3C5" stroke-width="3.6" stroke-linecap="round"/><path d="M 160 8 C 176 0 193 8 192 21 C 191 34 174 39 162 30 C 155 25 155 14 160 8 Z" fill="#BCE3C5" stroke="#2D2A26" stroke-width="4.2" stroke-linejoin="round"/><path d="M 163 12 C 172 15 182 19 188 20" fill="none" stroke="#2D2A26" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/></g><ellipse cx="81" cy="133" rx="10.5" ry="7" fill="#E9977E" opacity="0.3"/><ellipse cx="159" cy="133" rx="10.5" ry="7" fill="#E9977E" opacity="0.3"/><g id="lira-tired-eyes"><path d="M 89 118 A 9 11 0 0 1 107 118 Z" fill="#2D2A26"/><path d="M 87.5 118 h 21" stroke="#2D2A26" stroke-width="4.2" stroke-linecap="round" fill="none"/><path d="M 133 118 A 9 11 0 0 1 151 118 Z" fill="#2D2A26"/><path d="M 131.5 118 h 21" stroke="#2D2A26" stroke-width="4.2" stroke-linecap="round" fill="none"/></g><g id="lira-tired-brows"><path d="M 86 102 Q 97.5 99.4 109 102" fill="none" stroke="#2D2A26" stroke-width="4" stroke-linecap="round"/><path d="M 131 102 Q 142.5 99.4 154 102" fill="none" stroke="#2D2A26" stroke-width="4" stroke-linecap="round"/></g><g id="lira-tired-mouth"><ellipse cx="120" cy="145" rx="6" ry="8.4" fill="#2D2A26"/><ellipse cx="120" cy="148.5" rx="3.4" ry="3" fill="#E9977E"/></g><g id="lira-tired-star"><path d="M 120.00 176.00 L 124.23 186.18 L 135.22 187.06 L 126.85 194.22 L 129.40 204.94 L 120.00 199.20 L 110.60 204.94 L 113.15 194.22 L 104.78 187.06 L 115.77 186.18 Z" fill="#2D2A26" stroke="#2D2A26" stroke-width="4.8" stroke-linejoin="round"/><path d="M 120.00 176.00 L 124.23 186.18 L 135.22 187.06 L 126.85 194.22 L 129.40 204.94 L 120.00 199.20 L 110.60 204.94 L 113.15 194.22 L 104.78 187.06 L 115.77 186.18 Z" fill="#F9D05F" stroke="#F9D05F" stroke-width="2.4" stroke-linejoin="round"/><path d="M 120 187.68 C 121.1232 190.8768 121.1232 190.8768 124.32 192 C 121.1232 193.1232 121.1232 193.1232 120 196.32 C 118.8768 193.1232 118.8768 193.1232 115.68 192 C 118.8768 190.8768 118.8768 190.8768 120 187.68 Z" fill="#FFFFFF" opacity="0.95"/></g><g id="lira-tired-bow"><path d="M 172 215 C 182 198 200 193 204 204 C 207 214 190 219 172 215 Z" fill="#A2D2DF" stroke="#2D2A26" stroke-width="3.8" stroke-linejoin="round"/><path d="M 172 215 C 182 232 200 237 204 226 C 207 216 190 211 172 215 Z" fill="#A2D2DF" stroke="#2D2A26" stroke-width="3.8" stroke-linejoin="round"/><circle cx="172" cy="215" r="10" fill="#8EC7D6" stroke="#2D2A26" stroke-width="3.8"/></g><g id="lira-tired-arms"><path d="M 78 184 C 68 196 68 212 76 222" fill="none" stroke="#2D2A26" stroke-width="24.2" stroke-linecap="round"/><path d="M 78 184 C 68 196 68 212 76 222" fill="none" stroke="#FAF8F3" stroke-width="15.0" stroke-linecap="round"/><circle cx="76" cy="222" r="8.9" fill="#FAF8F3" stroke="#2D2A26" stroke-width="4"/><path d="M 72.6 220.4 q 3.6 -2.6 7 0.4" fill="none" stroke="#2D2A26" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/><path d="M 162 184 C 172 196 172 212 164 222" fill="none" stroke="#2D2A26" stroke-width="24.2" stroke-linecap="round"/><path d="M 162 184 C 172 196 172 212 164 222" fill="none" stroke="#FAF8F3" stroke-width="15.0" stroke-linecap="round"/><circle cx="164" cy="222" r="8.9" fill="#FAF8F3" stroke="#2D2A26" stroke-width="4"/><path d="M 160.6 220.4 q 3.6 -2.6 7 0.4" fill="none" stroke="#2D2A26" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/></g><text x="182" y="70" font-family="Plus Jakarta Sans,Helvetica,sans-serif" font-size="18.700000000000003" font-weight="700" fill="#2D2A26" opacity="0.8">z</text><text x="197" y="55" font-family="Plus Jakarta Sans,Helvetica,sans-serif" font-size="12.75" font-weight="700" fill="#2D2A26" opacity="0.8">z</text></g></g></svg>

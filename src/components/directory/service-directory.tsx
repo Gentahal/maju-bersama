@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import guidesData from "@/data/guides.json";
 import { useIsHydrated, useQueryParam } from "@/lib/hooks/client-only";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 import {
   filterServices,
   formatWhatsAppUrl,
@@ -160,44 +161,56 @@ export function ServiceDirectory() {
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
       {/* Header Judul & Bilah Filter Soft Neo-Brutalism */}
       <section className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
           <div
-            className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
-            style={{ boxShadow: "var(--shadow-xs)" }}
+            className="flex shrink-0 items-center justify-center self-start rounded-2xl p-2 sm:self-center"
+            style={{
+              backgroundColor: "var(--bg-light)",
+              border: "1.5px solid var(--border-dark)",
+              boxShadow: "var(--shadow-sm)",
+            }}
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-            <span>Bantuan Terkurasi Tanpa Iklan</span>
+            <LiraMascot state="curious" size={72} showBadge />
           </div>
 
-          <h1
-            id="konten-utama"
-            tabIndex={-1}
-            className="t-h1 prose-measure mb-2 font-bold tracking-tight"
-          >
-            Layanan yang Bisa Dihubungi
-          </h1>
-          <p
-            className="t-body prose-measure"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Semua entri ({meta.wilayah_awal}) diverifikasi manual tanpa sponsor
-            berbayar, promosi komersial, atau urutan iklan.{" "}
-            {meta.catatan_penting}
-          </p>
+          <div className="min-w-0">
+            <div
+              className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
+              style={{ boxShadow: "var(--shadow-xs)" }}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span>Bantuan Terkurasi Tanpa Iklan</span>
+            </div>
+
+            <h1
+              id="konten-utama"
+              tabIndex={-1}
+              className="t-h1 prose-measure mb-2 font-bold tracking-tight"
+            >
+              Layanan yang Bisa Dihubungi
+            </h1>
+            <p
+              className="t-body prose-measure"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Direktori layanan konseling kampus, Puskesmas (BPJS), psikolog,
+              dan saluran krisis 24 jam di {meta.wilayah_awal}.
+            </p>
+          </div>
         </div>
 
         {/* Bilah Filter Terpadu (Kebutuhan, Biaya, Mode) */}

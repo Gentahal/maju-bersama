@@ -12,6 +12,7 @@ import {
   LoadingSpinner,
   LoadingStatusCard,
 } from "@/components/ui/loading-indicator";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 
 const TRIAGE_BADGE: Record<
   DbTriageLevel,
@@ -189,8 +190,8 @@ export function CounselorDashboard() {
     return (
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
-          title="Memuat Service Desk Konselor..."
-          description="Mengurutkan antrean tiket berdasarkan urgensi keselamatan triase."
+          title="Memuat Dasbor Konselor..."
+          description="Menyiapkan antrean tiket berdasarkan prioritas."
         />
       </div>
     );
@@ -201,15 +202,14 @@ export function CounselorDashboard() {
       <div className="mx-auto max-w-xl space-y-5 py-6">
         <section className="card-elevated space-y-4">
           <span className="chip chip-warning px-3 py-1 text-[0.75rem] font-bold">
-            Pembatasan Akses Berbasis Peran (RBAC · PRD Bagian 15)
+            Khusus Konselor
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Halaman Ini Khusus Konselor / Psikolog Kampus
+            Halaman Konselor Kampus
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            {deniedRole && deniedRole !== "GUEST"
-              ? `Akses ditolak untuk peran ${deniedRole}. Sesuai PRD v1.4 Bagian 15, mahasiswa dan admin tidak dapat membuka isi Lembar Cerita di Service Desk Konselor.`
-              : "Service Desk Konselor hanya dapat diakses oleh akun berhak akses COUNSELOR."}
+            Halaman ini hanya dapat dibuka oleh akun Konselor atau Psikolog
+            Kampus.
           </p>
           <button
             type="button"
@@ -218,7 +218,7 @@ export function CounselorDashboard() {
             className="btn btn-primary w-full sm:w-auto"
           >
             {isLoggingIn && <LoadingSpinner size={18} />}
-            <span>1-Click Login Demo Konselor (Psikolog Nadia)</span>
+            <span>Masuk Akun Demo Konselor</span>
           </button>
         </section>
       </div>
@@ -232,29 +232,39 @@ export function CounselorDashboard() {
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
       {/* Header Service Desk */}
       <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div>
+        <div className="flex items-center gap-4">
           <div
-            className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
-            style={{ boxShadow: "var(--shadow-xs)" }}
+            className="hidden shrink-0 items-center justify-center rounded-2xl p-1.5 sm:flex"
+            style={{
+              backgroundColor: "var(--bg-light)",
+              border: "1.5px solid var(--border-dark)",
+              boxShadow: "var(--shadow-xs)",
+            }}
           >
-            <span>Service Desk &amp; Human-in-the-Loop (F8)</span>
+            <LiraMascot state="supported" size={64} showBadge />
           </div>
-          <h1
-            id="konten-utama"
-            tabIndex={-1}
-            className="t-h1 font-bold tracking-tight"
-          >
-            Dasbor Konselor Kampus
-          </h1>
-          <p
-            className="t-body prose-measure mt-1"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Masuk sebagai <strong>{counselor.name}</strong> ({counselor.faculty}
-            ). Tiket diurutkan otomatis mulai dari urgensi{" "}
-            <strong>Krisis Akut</strong>, <strong>Profesional</strong>, hingga{" "}
-            <strong>Ringan</strong>.
-          </p>
+          <div>
+            <div
+              className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
+              style={{ boxShadow: "var(--shadow-xs)" }}
+            >
+              <span>Konselor Kampus • {counselor.faculty}</span>
+            </div>
+            <h1
+              id="konten-utama"
+              tabIndex={-1}
+              className="t-h1 font-bold tracking-tight"
+            >
+              Dasbor Konselor
+            </h1>
+            <p
+              className="t-body prose-measure mt-1"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Halo, <strong>{counselor.name}</strong>. Antrean diurutkan mulai
+              dari prioritas tertinggi.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -488,28 +498,22 @@ export function CounselorDashboard() {
                   </details>
                 ) : (
                   <div className="rounded-xl border border-[#2D2A26]/20 bg-[#FAF8F3] px-3 py-2 text-xs text-[#5C564E]">
-                    <strong>Privasi Obrolan (PRD F8):</strong> Mahasiswa memilih
-                    hanya membagikan <em>Lembar Cerita</em> terstruktur tanpa
-                    melampirkan log obrolan mentah.
+                    Log obrolan mentah tidak disertakan oleh mahasiswa.
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Form Human-in-the-Loop Override & Manajemen Status */}
+            {/* Form Tindak Lanjut Konselor */}
             <form
               onSubmit={handleSaveOverride}
               className="card space-y-4 bg-[#FAF8F3]"
             >
               <div>
-                <h3 className="t-h3 font-bold">
-                  Keputusan Profesional (Human-in-the-Loop Override)
-                </h3>
+                <h3 className="t-h3 font-bold">Tindak Lanjut Konselor</h3>
                 <p className="t-meta mt-0.5">
-                  Rekomendasi AI awal:{" "}
-                  <strong>{activeTicket.aiTriageLevel}</strong>. Sebagai
-                  konselor, Anda memegang keputusan akhir untuk mengubah level
-                  triase dan status penanganan.
+                  Rekomendasi awal sistem:{" "}
+                  <strong>{activeTicket.aiTriageLevel}</strong>.
                 </p>
               </div>
 

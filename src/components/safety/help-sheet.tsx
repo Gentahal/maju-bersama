@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 
 /**
  * DESIGN 9.2 (F6) — panel bantuan krisis statis di klien.
@@ -40,27 +41,14 @@ export function HelpSheet() {
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+              className="flex shrink-0 items-center justify-center rounded-2xl p-1"
               style={{
-                backgroundColor: "var(--warm-peach)",
+                backgroundColor: "var(--bg-light)",
                 border: "1.5px solid var(--border-dark)",
                 boxShadow: "var(--shadow-xs)",
-                color: "var(--text-primary)",
               }}
-              aria-hidden="true"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-              </svg>
+              <LiraMascot state="serious" size={52} />
             </div>
 
             <div>

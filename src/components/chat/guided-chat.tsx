@@ -28,6 +28,12 @@ import {
   LoadingSpinner,
   LoadingStatusCard,
 } from "../ui/loading-indicator";
+import {
+  inferLiraEmotionFromText,
+  LIRA_EMOTION_META,
+  LiraMascot,
+  type LiraEmotionState,
+} from "../mascot/lira-mascot";
 
 const MAX_USER_TURNS = 12;
 
@@ -394,7 +400,7 @@ export function GuidedChat() {
   if (stage === "krisis") {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col justify-center gap-7 py-2 text-center sm:py-6">
-        {/* Badge & Ikon Hati Krisis Hangat */}
+        {/* Badge & Maskot Lira Serius (Tanpa Blush/Senyum sesuai Aturan Keselamatan Lira §7) */}
         <div>
           <span
             className="chip chip-success mb-4 px-3.5 py-1 text-[0.75rem]"
@@ -404,27 +410,14 @@ export function GuidedChat() {
           </span>
 
           <div
-            className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl"
+            className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-3xl p-1.5"
             style={{
-              backgroundColor: "var(--warm-peach)",
+              backgroundColor: "var(--bg-light)",
               border: "2px solid var(--border-dark)",
               boxShadow: "var(--shadow-lg)",
-              color: "var(--text-primary)",
             }}
-            aria-hidden="true"
           >
-            <svg
-              width="38"
-              height="38"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-            </svg>
+            <LiraMascot state="serious" size={76} />
           </div>
 
           <h1
@@ -432,15 +425,14 @@ export function GuidedChat() {
             tabIndex={-1}
             className="t-h1 mb-2 font-bold tracking-tight sm:text-4xl"
           >
-            Kamu tidak harus melewati ini sendirian.
+            Kamu tidak sendirian.
           </h1>
           <p
             className="t-body-lg mx-auto max-w-xl leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Jika kamu merasa dalam situasi yang sangat berat, takut tidak
-            terkendali, atau butuh teman bicara terlatih sekarang juga, saluran
-            darurat resmi di bawah ini siap mendengarkanmu 24 jam.
+            Hubungi layanan darurat 24 jam di bawah ini untuk bicara langsung
+            dengan petugas terlatih.
           </p>
         </div>
 
@@ -655,6 +647,22 @@ export function GuidedChat() {
     );
   }
 
+  const latestUserText =
+    [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+
+  const activeLiraState: LiraEmotionState =
+    isStreaming || isAnalyzing
+      ? "thinking"
+      : errorMessage
+        ? "sorry"
+        : input.trim()
+          ? inferLiraEmotionFromText(input, "listening")
+          : userTurnCount === 0
+            ? "confused"
+            : inferLiraEmotionFromText(latestUserText, "listening");
+
+  const activeLiraMeta = LIRA_EMOTION_META[activeLiraState];
+
   return (
     <div
       className={`stack-6 mx-auto w-full ${
@@ -692,14 +700,42 @@ export function GuidedChat() {
           aria-labelledby="konten-utama"
           className="flex flex-col gap-4"
         >
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h1 id="konten-utama" tabIndex={-1} className="t-h2">
-                Percakapan
-              </h1>
-              <span className="chip chip-ai mt-2">
-                Ini AI pendengar, bukan konselor atau dokter.
-              </span>
+          {/* Header Pendamping Reaktif Lira */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-3.5 sm:p-4"
+            style={{
+              backgroundColor: "var(--bg-light)",
+              border: "1.5px solid var(--border-dark)",
+              boxShadow: "var(--shadow-sm)",
+            }}
+          >
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div
+                className="flex shrink-0 items-center justify-center rounded-2xl p-1"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  border: "1.5px solid var(--border-dark)",
+                  boxShadow: "var(--shadow-xs)",
+                }}
+              >
+                <LiraMascot state={activeLiraState} size={60} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 id="konten-utama" tabIndex={-1} className="t-h2">
+                    Ruang Cerita
+                  </h1>
+                  <span className="chip px-2.5 py-0.5 text-[0.75rem] font-bold">
+                    Lira • {activeLiraMeta.labelId}
+                  </span>
+                </div>
+                <p
+                  className="mt-0.5 text-xs sm:text-[0.8125rem]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Ini AI pendengar, bukan konselor atau dokter.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -724,8 +760,23 @@ export function GuidedChat() {
               return (
                 <div
                   key={msg.id ?? `msg-${idx}`}
-                  className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+                  className={`flex items-end gap-2.5 ${
+                    isUser ? "justify-end" : "justify-start"
+                  }`}
                 >
+                  {!isUser && (
+                    <div
+                      className="hidden shrink-0 items-center justify-center rounded-xl border border-[#2D2A26] bg-[#FAF8F3] p-1 min-[420px]:flex"
+                      style={{ boxShadow: "2px 2px 0px #2D2A26" }}
+                      aria-hidden="true"
+                    >
+                      <LiraMascot
+                        state={emptyStreaming ? "thinking" : "listening"}
+                        size={34}
+                        decorative
+                      />
+                    </div>
+                  )}
                   {emptyStreaming ? (
                     <div className="bubble bubble-ai flex items-center gap-2">
                       <LoadingSpinner size={16} />
@@ -734,7 +785,7 @@ export function GuidedChat() {
                         <span />
                         <span />
                       </span>
-                      <span className="typing-text">AI sedang merangkai balasan</span>
+                      <span className="typing-text">Lira sedang merangkai balasan</span>
                     </div>
                   ) : (
                     <div
@@ -788,8 +839,8 @@ export function GuidedChat() {
 
           {isAnalyzing && (
             <LoadingStatusCard
-              title="Sedang merangkum dan menentukan langkah berikutnya..."
-              description="AI sedang membaca ulang percakapanmu untuk menyiapkan ringkasan atau langkah yang paling sesuai. Tunggu sebentar, ya."
+              title="Merangkum ceritamu..."
+              description="Menyiapkan langkah berikutnya."
             />
           )}
 
@@ -817,10 +868,10 @@ export function GuidedChat() {
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <label htmlFor="chat-input" className="field-label mb-0">
-                Apa yang sedang kamu rasakan
+                Ceritamu
               </label>
               <span className="t-meta tnum">
-                Pesan {userTurnCount} dari sekitar {MAX_USER_TURNS}
+                {userTurnCount}/{MAX_USER_TURNS} pesan
               </span>
             </div>
 
@@ -958,8 +1009,7 @@ export function GuidedChat() {
             </div>
 
             <p id="chat-hint" className="t-meta">
-              Enter untuk mengirim, Shift+Enter untuk baris baru, atau tekan
-              tombol mikrofon untuk pesan suara. Jangan tulis nama asli atau NIM.
+              Tekan Enter untuk kirim, atau gunakan mikrofon.
             </p>
           </form>
 

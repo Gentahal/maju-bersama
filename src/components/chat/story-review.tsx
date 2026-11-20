@@ -14,6 +14,7 @@ import {
   LoadingSpinner,
   LoadingStatusCard,
 } from "@/components/ui/loading-indicator";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 import { DeleteDataDialog } from "@/components/privacy/delete-data-dialog";
 
 const TEXT_SECTIONS: Array<{
@@ -304,75 +305,96 @@ export function StoryReview() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header Judul */}
-      <section>
-        <div
-          className="chip chip-warning mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
-          style={{ boxShadow: "var(--shadow-xs)" }}
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shrink-0"
-            aria-hidden="true"
+      {/* Header Judul dengan Maskot Lira Reaktif (Reflect -> Proud) */}
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <div
+            className="chip chip-warning mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
+            style={{ boxShadow: "var(--shadow-xs)" }}
           >
-            <line x1="4" y1="21" x2="4" y2="14" />
-            <line x1="4" y1="10" x2="4" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="12" />
-            <line x1="12" y1="8" x2="12" y2="3" />
-            <line x1="20" y1="21" x2="20" y2="16" />
-            <line x1="20" y1="12" x2="20" y2="3" />
-            <line x1="2" y1="14" x2="6" y2="14" />
-            <line x1="10" y1="8" x2="14" y2="8" />
-            <line x1="18" y1="16" x2="22" y2="16" />
-          </svg>
-          <span>Fleksibel &amp; Dapat Disesuaikan</span>
-        </div>
-
-        <h1
-          id="konten-utama"
-          tabIndex={-1}
-          className="t-h1 prose-measure mb-2 font-bold tracking-tight"
-        >
-          Periksa &amp; Sunting Lembar Ceritamu
-        </h1>
-        <p
-          className="t-body max-w-3xl leading-relaxed"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Kamu memegang kendali penuh. Periksa teks hasil rangkuman di sebelah
-          kiri, sesuaikan redaksinya, atau matikan bagian yang belum ingin
-          dibagikan. Pratinjau lembar PDF yang akan konselor baca tampil
-          langsung di sebelah kanan.
-        </p>
-
-        <div className="mt-3 lg:hidden">
-          <a
-            href="#pratinjau-heading"
-            className="btn btn-secondary btn-sm w-full sm:w-auto"
-          >
-            <span>Lihat Pratinjau Lembar A4</span>
             <svg
-              width="16"
-              height="16"
+              width="15"
+              height="15"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
               strokeWidth={2.2}
               strokeLinecap="round"
               strokeLinejoin="round"
+              className="shrink-0"
               aria-hidden="true"
             >
-              <path d="M12 5v14" />
-              <path d="m19 12-7 7-7-7" />
+              <line x1="4" y1="21" x2="4" y2="14" />
+              <line x1="4" y1="10" x2="4" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12" y2="3" />
+              <line x1="20" y1="21" x2="20" y2="16" />
+              <line x1="20" y1="12" x2="20" y2="3" />
+              <line x1="2" y1="14" x2="6" y2="14" />
+              <line x1="10" y1="8" x2="14" y2="8" />
+              <line x1="18" y1="16" x2="22" y2="16" />
             </svg>
-          </a>
+            <span>Fleksibel &amp; Dapat Disesuaikan</span>
+          </div>
+
+          <h1
+            id="konten-utama"
+            tabIndex={-1}
+            className="t-h1 prose-measure mb-2 font-bold tracking-tight"
+          >
+            Review Lembar Cerita
+          </h1>
+          <p
+            className="t-body max-w-2xl leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Sunting bagian yang ingin kamu bagikan. Pratinjau lembar A4 tampil
+            langsung di sebelah kanan.
+          </p>
+
+          <div className="mt-3 lg:hidden">
+            <a
+              href="#pratinjau-heading"
+              className="btn btn-secondary btn-sm w-full sm:w-auto"
+            >
+              <span>Lihat Pratinjau Lembar A4</span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14" />
+                <path d="m19 12-7 7-7-7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div
+          className="flex shrink-0 items-center justify-center self-start rounded-2xl p-2 sm:self-center"
+          style={{
+            backgroundColor: "var(--bg-light)",
+            border: "1.5px solid var(--border-dark)",
+            boxShadow: "var(--shadow-sm)",
+          }}
+        >
+          <LiraMascot
+            state={
+              isDownloading || isSendingTicket
+                ? "thinking"
+                : downloadDone || submittedTicketId
+                  ? "proud"
+                  : "reflect"
+            }
+            size={76}
+            showBadge
+          />
         </div>
       </section>
 
@@ -494,7 +516,7 @@ export function StoryReview() {
                   </svg>
                 )}
                 <span>
-                  {isDownloading ? "Menyiapkan PDF..." : "1. Unduh Lembar PDF"}
+                  {isDownloading ? "Menyiapkan PDF..." : "Unduh PDF"}
                 </span>
               </button>
 
@@ -505,7 +527,7 @@ export function StoryReview() {
                 className="btn btn-secondary min-h-[48px] flex-1 rounded-xl"
                 style={{ backgroundColor: "var(--mint)" }}
               >
-                <span>2. Kirim via WhatsApp</span>
+                <span>Kirim via WhatsApp</span>
                 <svg
                   width="16"
                   height="16"
@@ -523,7 +545,7 @@ export function StoryReview() {
               </a>
             </div>
 
-            {/* Opsi 3: Kirim ke Antrean Service Desk Konselor Kampus (PRD v1.4 F4 & F8) */}
+            {/* Opsi 3: Kirim ke Konselor Kampus */}
             <div
               className="space-y-3 rounded-2xl p-4"
               style={{
@@ -532,14 +554,9 @@ export function StoryReview() {
                 boxShadow: "var(--shadow-sm)",
               }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[0.875rem] font-bold text-[#2D2A26]">
-                  3. Kirim ke Antrean Konselor Kampus (Service Desk F8)
-                </span>
-                <span className="chip chip-ai px-2.5 py-0.5 text-[0.75rem]">
-                  Mode Terhubung
-                </span>
-              </div>
+              <span className="block text-[0.875rem] font-bold text-[#2D2A26]">
+                Kirim ke Konselor Kampus
+              </span>
 
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <input
@@ -547,7 +564,7 @@ export function StoryReview() {
                   value={studentAlias}
                   onChange={(e) => setStudentAlias(e.target.value)}
                   aria-label="Nama panggilan atau samaran untuk konselor"
-                  placeholder="Nama panggilan / samaran (opsional)"
+                  placeholder="Nama panggilan / samaran"
                   className="field min-h-[44px] flex-1 bg-[#FFFFFF] text-base sm:text-[0.875rem]"
                 />
                 <button
@@ -559,23 +576,21 @@ export function StoryReview() {
                   {isSendingTicket && <LoadingSpinner size={16} />}
                   <span>
                     {isSendingTicket
-                      ? "Mengirim Tiket..."
-                      : "Kirim ke Konselor Kampus"}
+                      ? "Mengirim..."
+                      : "Kirim ke Konselor"}
                   </span>
                 </button>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#2D2A26]/20 bg-[#FFFFFF] px-3 py-2 text-xs text-[#2D2A26]">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#2D2A26]/20 bg-[#FFFFFF] px-3 py-2 text-xs text-[#2D2A26]">
                 <input
                   type="checkbox"
                   checked={allowRawTranscript}
                   onChange={(e) => setAllowRawTranscript(e.target.checked)}
-                  className="check-input mt-0.5 shrink-0"
+                  className="check-input shrink-0"
                 />
                 <span>
-                  <strong>Izinkan konselor melihat log obrolan mentah sesi ini</strong>{" "}
-                  (opsional — secara bawaan konselor hanya melihat Lembar Cerita
-                  terstruktur yang telah Anda kurasi sesuai PRD Bagian 6 F8).
+                  Sertakan log obrolan mentah untuk konselor (opsional)
                 </span>
               </label>
 
@@ -591,21 +606,20 @@ export function StoryReview() {
                   className="status-note status-note--success space-y-2 text-[0.875rem]"
                 >
                   <p className="font-bold">
-                    Lembar Cerita berhasil masuk ke antrean Service Desk
-                    Konselor (Tiket #{submittedTicketId}).
+                    Terkirim ke Konselor Kampus (Tiket #{submittedTicketId}).
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href="/mahasiswa"
                       className="btn btn-secondary btn-sm bg-[#FFFFFF] text-xs"
                     >
-                      Pantau di Dasbor Mahasiswa
+                      Dasbor Mahasiswa
                     </Link>
                     <Link
                       href="/counselor"
                       className="btn btn-secondary btn-sm bg-[#FFFFFF] text-xs"
                     >
-                      Lihat di Service Desk Konselor (Demo F8)
+                      Dasbor Konselor
                     </Link>
                   </div>
                 </div>
@@ -618,7 +632,7 @@ export function StoryReview() {
               className="btn btn-secondary min-h-[48px] w-full rounded-xl"
               style={{ backgroundColor: "var(--surface)" }}
             >
-              <span>Buka Peta Layanan Bandung &amp; Panduan BPJS</span>
+              <span>Lihat Layanan &amp; Panduan BPJS</span>
               <svg
                 width="16"
                 height="16"

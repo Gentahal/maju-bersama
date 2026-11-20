@@ -12,8 +12,8 @@ import { Logo } from "./logo";
 const BASE_NAV_ITEMS = [
   { href: "/", label: "Beranda" },
   { href: "/cerita", label: "Cerita" },
-  { href: "/layanan", label: "Direktori Layanan" },
-  { href: "/tentang", label: "Etika & Privasi" },
+  { href: "/layanan", label: "Layanan" },
+  { href: "/tentang", label: "Tentang" },
 ];
 
 const ROLE_DASHBOARD_LINK: Record<
@@ -22,17 +22,17 @@ const ROLE_DASHBOARD_LINK: Record<
 > = {
   STUDENT: {
     href: "/mahasiswa",
-    label: "Dasbor Mahasiswa",
+    label: "Dasbor",
     badge: "Mahasiswa",
   },
   COUNSELOR: {
     href: "/counselor",
-    label: "Service Desk",
+    label: "Konselor",
     badge: "Konselor",
   },
   ADMIN: {
     href: "/admin",
-    label: "Dasbor Admin",
+    label: "Admin",
     badge: "Admin",
   },
 };
@@ -156,9 +156,9 @@ export function AppHeader() {
           {connectedUser && roleNav && (
             <span
               className="chip chip-success hidden shrink-0 px-2.5 py-0.5 text-[0.75rem] xl:inline-flex"
-              title={`Mode Terhubung: ${connectedUser.name}`}
+              title={connectedUser.name}
             >
-              Mode {roleNav.badge}
+              {roleNav.badge}
             </span>
           )}
         </div>
@@ -217,10 +217,8 @@ export function AppHeader() {
               <path d="M12 16.5v.01" />
               <circle cx="12" cy="12" r="9" />
             </svg>
-            <span className="hidden min-[540px]:inline">
-              Butuh bantuan sekarang?
-            </span>
-            <span className="min-[540px]:hidden">Bantuan</span>
+            <span className="hidden min-[540px]:inline">Bantuan Darurat</span>
+            <span className="min-[540px]:hidden">Darurat</span>
           </button>
 
           <button
@@ -331,14 +329,14 @@ export function AppHeader() {
               );
             })}
 
-            {/* Pintasan Ekosistem Kampus (Mode Terhubung) */}
+            {/* Pintasan Akun Kampus */}
             <div
               className="mt-2 space-y-2 pt-2.5"
               style={{ borderTop: "1px solid var(--line-soft)" }}
             >
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-bold tracking-wider uppercase text-[#5C564E]">
-                  Ekosistem Kampus (Mode Terhubung)
+                  Akun Kampus
                 </span>
                 {connectedUser && (
                   <button
@@ -346,7 +344,7 @@ export function AppHeader() {
                     onClick={() => void handleLogout()}
                     className="btn-text !min-h-[32px] !p-0 text-xs"
                   >
-                    Keluar ({connectedUser.role})
+                    Keluar
                   </button>
                 )}
               </div>

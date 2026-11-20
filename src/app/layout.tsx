@@ -32,11 +32,21 @@ import { HelpSheet } from "@/components/safety/help-sheet";
 
 export const metadata: Metadata = {
   title: {
-    default: "Jembatan Curhat",
+    default: "Jembatan Curhat · Bersama Lira",
     template: "%s · Jembatan Curhat",
   },
   description:
-    "Ruang tenang untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, tanpa akun.",
+    "Ruang tenang bersama Lira untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, Dual-Mode (Tamu & Terhubung).",
+  icons: {
+    icon: [
+      { url: "/lira/icons/favicon.svg", type: "image/svg+xml" },
+      { url: "/lira/icons/lira-icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/lira/icons/lira-icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [
+      { url: "/lira/icons/lira-icon-180.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {

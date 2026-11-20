@@ -30,6 +30,11 @@ import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
 import { buildWeeklyCheckInIcs } from "@/lib/calendar/ics";
 import { buildStoryWhatsAppUrl } from "@/lib/pdf/story-sheet";
 import {
+  inferLiraEmotionFromCheckIn,
+  inferLiraEmotionFromText,
+  LIRA_EMOTION_META,
+} from "@/components/mascot/lira-mascot";
+import {
   DEFAULT_STORY_SELECTION,
   DEFAULT_STORY_SHEET,
 } from "@/lib/schemas/story";
@@ -274,5 +279,23 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     const deletedSvc = await deleteManagedService(addedSvc.id);
     expect(deletedSvc).toBe(true);
     expect((await getManagedServices()).length).toBe(beforeSvcCount);
+
+    // Lira Mascot 23 Emotion States & Reactive Inference
+    expect(Object.keys(LIRA_EMOTION_META)).toHaveLength(23);
+    expect(inferLiraEmotionFromText("Aku cemas banget memikirkan skripsi")).toBe(
+      "anxious",
+    );
+    expect(inferLiraEmotionFromText("Rasanya kewalahan tugas numpuk")).toBe(
+      "overwhelmed",
+    );
+    expect(inferLiraEmotionFromText("Aku ingin bunuh diri malam ini")).toBe(
+      "serious",
+    );
+    expect(
+      inferLiraEmotionFromCheckIn(1, 2, ["Akademik", "Tidur"]).state,
+    ).toBe("overwhelmed");
+    expect(inferLiraEmotionFromCheckIn(5, 5, ["Akademik"]).state).toBe(
+      "hopeful",
+    );
   });
 });
