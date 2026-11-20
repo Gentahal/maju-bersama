@@ -8,16 +8,12 @@ interface BucketEntry {
 }
 
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_REQUESTS_PER_WINDOW = 30;
+const MAX_REQUESTS_PER_WINDOW = 200;
 
 const memoryBuckets = new Map<string, BucketEntry>();
 
 export function getMaxUserTurnsPerSession(): number {
-  const raw = Number(process.env.SESSION_MAX_USER_MESSAGES ?? 12);
-  if (!Number.isFinite(raw) || raw < 4 || raw > 30) {
-    return 12;
-  }
-  return Math.floor(raw);
+  return Number.POSITIVE_INFINITY;
 }
 
 export function checkEphemeralRateLimit(identifier: string): {

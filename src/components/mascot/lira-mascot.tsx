@@ -176,6 +176,7 @@ export const LIRA_EMOTION_META: Record<LiraEmotionState, LiraEmotionMeta> = {
  * - Menjaga rasio 240:270 (tidak pernah diregangkan).
  * - Otomatis memakai SVG statis (/lira/svg/) untuk ukuran < 48px sesuai panduan Lira §7,
  *   dan SVG beranimasi CSS (/lira/animated/) untuk ukuran >= 48px.
+ * - Mendukung visualisasi reaktif saat Lira berbicara (isSpeaking + speakingLevel).
  */
 export function LiraMascot({
   state = "neutral",
@@ -185,6 +186,9 @@ export function LiraMascot({
   alt,
   className = "",
   showBadge = false,
+  isSpeaking = false,
+  speakingLevel = 0,
+  onClick,
 }: {
   state?: LiraEmotionState;
   size?: number;
@@ -193,6 +197,9 @@ export function LiraMascot({
   alt?: string;
   className?: string;
   showBadge?: boolean;
+  isSpeaking?: boolean;
+  speakingLevel?: number;
+  onClick?: () => void;
 }) {
   const meta = LIRA_EMOTION_META[state] ?? LIRA_EMOTION_META.neutral;
   const useAnimated = animated ?? size >= 48;
@@ -201,10 +208,44 @@ export function LiraMascot({
   const height = Math.round((size * 270) / 240);
   const altText = decorative ? "" : (alt ?? `Lira — ${meta.labelId}`);
 
+  const clampedLevel = isSpeaking
+    ? Math.min(1, Math.max(0.12, speakingLevel))
+    : 0;
+  const dynamicLift = isSpeaking ? -Math.round(clampedLevel * 5) : 0;
+  const dynamicScale = isSpeaking ? 1 + clampedLevel * 0.045 : 1;
+
   return (
     <div
-      className={`inline-flex shrink-0 flex-col items-center justify-center ${className}`}
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      className={`relative inline-flex shrink-0 flex-col items-center justify-center ${
+        onClick ? "cursor-pointer" : ""
+      } ${className}`}
     >
+      {isSpeaking && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-1 rounded-full transition-transform duration-75"
+          style={{
+            backgroundColor: "var(--mustard)",
+            opacity: 0.25 + clampedLevel * 0.3,
+            transform: `scale(${1 + clampedLevel * 0.24})`,
+            border: "1.5px solid var(--border-dark)",
+          }}
+        />
+      )}
+
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -217,15 +258,47 @@ export function LiraMascot({
           height,
           aspectRatio: "240 / 270",
           objectFit: "contain",
+          transform: `translateY(${dynamicLift}px) scale(${dynamicScale})`,
+          transition: "transform 85ms ease-out",
         }}
-        className="select-none"
+        className="relative z-[1] select-none"
       />
       {showBadge && (
         <span
-          className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#2D2A26] bg-[#FAF8F3] px-2.5 py-0.5 text-[0.7rem] font-bold text-[#2D2A26]"
-          style={{ boxShadow: "2px 2px 0px #2D2A26" }}
+          className="relative z-[1] mt-1 inline-flex items-center gap-1.5 rounded-full border border-[#2D2A26] bg-[#FAF8F3] px-2.5 py-0.5 text-[0.7rem] font-bold text-[#2D2A26]"
+          style={{
+            boxShadow: "2px 2px 0px #2D2A26",
+            backgroundColor: isSpeaking ? "var(--mustard)" : "#FAF8F3",
+          }}
         >
-          <span>Lira • {meta.labelId}</span>
+          {isSpeaking && (
+            <span
+              className="inline-flex h-2.5 items-end gap-0.5"
+              aria-hidden="true"
+            >
+              <span
+                className="w-0.5 rounded-full bg-[#2D2A26]"
+                style={{
+                  height: `${Math.max(3, Math.round(clampedLevel * 10))}px`,
+                }}
+              />
+              <span
+                className="w-0.5 rounded-full bg-[#2D2A26]"
+                style={{
+                  height: `${Math.max(4, Math.round(clampedLevel * 12))}px`,
+                }}
+              />
+              <span
+                className="w-0.5 rounded-full bg-[#2D2A26]"
+                style={{
+                  height: `${Math.max(3, Math.round(clampedLevel * 9))}px`,
+                }}
+              />
+            </span>
+          )}
+          <span>
+            {isSpeaking ? "Lira bicara" : `Lira • ${meta.labelId}`}
+          </span>
         </span>
       )}
     </div>

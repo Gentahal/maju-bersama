@@ -12,6 +12,7 @@ import {
   LiraMascot,
   type LiraEmotionState,
 } from "@/components/mascot/lira-mascot";
+import { useLiraVoice } from "@/lib/audio/lira-voice";
 
 /**
  * Hero Onboarding Beranda — Tata letak dua kolom Warm Editorial & Soft Neo-Brutalism:
@@ -43,6 +44,7 @@ export function ConsentGate({
   const [customPassword, setCustomPassword] = useState("");
   const [customName, setCustomName] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
+  const liraVoice = useLiraVoice();
 
   const canStart = ageConfirmed && dataConfirmed;
 
@@ -316,15 +318,62 @@ export function ConsentGate({
                 boxShadow: "var(--shadow-xs)",
               }}
             >
-              <LiraMascot state={onboardingLiraState} size={64} />
+              <LiraMascot
+                state={onboardingLiraState}
+                size={64}
+                isSpeaking={liraVoice.isSpeaking}
+                speakingLevel={liraVoice.speakingLevel}
+                onClick={() => {
+                  if (liraVoice.isSpeaking) {
+                    liraVoice.stop();
+                  } else {
+                    liraVoice.speak(onboardingLiraCaption, onboardingLiraState);
+                  }
+                }}
+              />
             </div>
             <div className="min-w-0 flex-1">
-              <h2
-                id="persetujuan-heading"
-                className="t-h2 font-bold tracking-tight"
-              >
-                Mulai Cerita
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="persetujuan-heading"
+                  className="t-h2 font-bold tracking-tight"
+                >
+                  Mulai Cerita
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (liraVoice.isSpeaking) {
+                      liraVoice.stop();
+                    } else {
+                      liraVoice.speak(
+                        onboardingLiraCaption,
+                        onboardingLiraState,
+                      );
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#2D2A26] bg-[#FFFFFF] px-2.5 py-0.5 text-[0.72rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
+                  style={{ boxShadow: "1.5px 1.5px 0px #2D2A26" }}
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  </svg>
+                  <span>
+                    {liraVoice.isSpeaking ? "Berhenti" : "Suara Lira"}
+                  </span>
+                </button>
+              </div>
               <p className="t-meta mt-0.5">{onboardingLiraCaption}</p>
             </div>
           </div>

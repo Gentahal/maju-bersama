@@ -1229,6 +1229,68 @@ dialog.jc-sheet.modal-delete {
     animation-duration: 12s;
     animation-delay: 1.5s;
   }
+
+  @keyframes liraSplashCardIn {
+    0% {
+      opacity: 0;
+      transform: translateY(18px) scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes liraSplashHaloSpin {
+    0% {
+      transform: rotate(0deg) scale(1);
+    }
+    50% {
+      transform: rotate(180deg) scale(1.06);
+    }
+    100% {
+      transform: rotate(360deg) scale(1);
+    }
+  }
+
+  @keyframes liraSplashProgressFill {
+    0% {
+      width: 6%;
+    }
+    100% {
+      width: 100%;
+    }
+  }
+
+  @keyframes liraSplashFloat {
+    0%,
+    100% {
+      transform: translateY(0px) rotate(-2deg);
+    }
+    50% {
+      transform: translateY(-8px) rotate(2deg);
+    }
+  }
+
+  .lira-splash-card {
+    animation: liraSplashCardIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .lira-splash-halo {
+    animation: liraSplashHaloSpin 14s linear infinite;
+  }
+
+  .lira-splash-progress {
+    animation: liraSplashProgressFill 2.35s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  .lira-splash-float-slow {
+    animation: liraSplashFloat 3.6s ease-in-out infinite;
+  }
+
+  .lira-splash-float-delayed {
+    animation: liraSplashFloat 4.2s ease-in-out 0.9s infinite;
+  }
 }
 
 /* ── Forced Colors / Windows High Contrast Accessibility ── */

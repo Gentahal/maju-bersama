@@ -20,6 +20,7 @@ import {
   inferLiraEmotionFromCheckIn,
   LiraMascot,
 } from "@/components/mascot/lira-mascot";
+import { useLiraVoice } from "@/lib/audio/lira-voice";
 
 const TRIGGER_TAGS = [
   "Akademik",
@@ -84,6 +85,7 @@ export function StudentDashboard() {
   const [reminderDay, setReminderDay] = useState<WeekdayCode>("WE");
   const [reminderTime, setReminderTime] = useState("19:30");
   const [icsDownloaded, setIcsDownloaded] = useState(false);
+  const liraVoice = useLiraVoice();
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -339,12 +341,44 @@ export function StudentDashboard() {
                     }
                     size={64}
                     showBadge
+                    isSpeaking={liraVoice.isSpeaking}
+                    speakingLevel={liraVoice.speakingLevel}
+                    onClick={() => {
+                      if (liraVoice.isSpeaking) {
+                        liraVoice.stop();
+                      } else {
+                        liraVoice.speak(
+                          reactiveCheckInLira.caption,
+                          reactiveCheckInLira.state,
+                        );
+                      }
+                    }}
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 id="checkin-heading" className="t-h2 font-bold">
-                    Check-in 60 Detik
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="checkin-heading" className="t-h2 font-bold">
+                      Check-in 60 Detik
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (liraVoice.isSpeaking) {
+                          liraVoice.stop();
+                        } else {
+                          liraVoice.speak(
+                            reactiveCheckInLira.caption,
+                            reactiveCheckInLira.state,
+                          );
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#2D2A26] bg-[#FFFFFF] px-2.5 py-0.5 text-[0.72rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
+                    >
+                      <span>
+                        {liraVoice.isSpeaking ? "Berhenti" : "Dengar Lira"}
+                      </span>
+                    </button>
+                  </div>
                   <p className="t-meta mt-0.5">{reactiveCheckInLira.caption}</p>
                 </div>
               </div>

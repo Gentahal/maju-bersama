@@ -6,10 +6,7 @@ import {
   scanConversationForCrisis,
 } from "@/lib/safety/crisis-detector";
 import { getActivePolicyConfig } from "@/lib/db/connected-store";
-import {
-  checkEphemeralRateLimit,
-  getMaxUserTurnsPerSession,
-} from "@/lib/safety/rate-limit";
+import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
 import {
   AMBIGUOUS_CRISIS_ADDENDUM,
   GUIDED_CHAT_SYSTEM_PROMPT,
@@ -53,22 +50,9 @@ export async function POST(req: NextRequest) {
       {
         errorCode: "RATE_LIMITED",
         message:
-          "Kamu sudah mengirim cukup banyak pesan untuk sesi ini. Kamu bisa menyiapkan ceritamu sekarang, atau membuka daftar layanan.",
+          "Permintaan terlalu cepat. Tunggu sebentar lalu coba kirim lagi.",
       },
       { status: 429 },
-    );
-  }
-
-  const userTurnCount = messages.filter((m) => m.role === "user").length;
-  const maxTurns = getMaxUserTurnsPerSession();
-  if (userTurnCount > maxTurns) {
-    return Response.json(
-      {
-        errorCode: "TURN_LIMIT_REACHED",
-        message:
-          "Batas percakapan per sesi telah tercapai. Mari lanjutkan ke hasil dan langkah berikutnya.",
-      },
-      { status: 400 },
     );
   }
 

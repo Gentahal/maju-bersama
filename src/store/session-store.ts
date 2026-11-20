@@ -88,7 +88,7 @@ const INITIAL_ASSISTANT_GREETING: SessionChatMessage = {
   id: "greeting-1",
   role: "assistant",
   content:
-    "Halo. Ini AI pendengar, bukan konselor. Kamu bisa berhenti kapan saja. Apa yang sedang terjadi akhir-akhir ini?",
+    "Halo, aku Lira — teman AI pendengarmu. Kamu bisa bercerita dengan santai dan berhenti kapan saja. Apa yang sedang terjadi akhir-akhir ini?",
 };
 
 export const useSessionStore = create<SessionState>()((set) => ({

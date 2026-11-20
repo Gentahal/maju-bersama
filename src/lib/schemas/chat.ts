@@ -13,7 +13,7 @@ export const ChatMessageSchema = z.object({
 });
 
 export const ChatHistoryRequestSchema = z.object({
-  messages: z.array(ChatMessageSchema).min(1).max(40),
+  messages: z.array(ChatMessageSchema).min(1).max(200),
   sessionToken: z.string().max(64).optional(),
 });
 

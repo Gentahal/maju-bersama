@@ -2,29 +2,27 @@
 
 import { useSessionStore } from "@/store/session-store";
 
-/** Jumlah pertanyaan terpandu pada satu sesi (DESIGN 4.2). */
 export const TOTAL_QUESTIONS = 5;
 
 /**
- * DESIGN 4.2 — tali selam.
- * Garis tipis 2px dengan satu titik amber yang turun mengikuti kemajuan:
- * vertikal di sisi kiri layar (desktop), horizontal di bawah header (mobile).
- * Kemajuan tidak pernah mundur selama sesi; saat hasil muncul titik naik lagi.
+ * Indikator progres refleksi (tali selam) tanpa batas jumlah pesan.
  */
 export function DepthIndicator() {
   const stage = useSessionStore((s) => s.stage);
   const messages = useSessionStore((s) => s.messages);
 
-  const answered = Math.min(
-    TOTAL_QUESTIONS,
-    messages.filter((m) => m.role === "user").length,
-  );
+  const userCount = messages.filter((m) => m.role === "user").length;
+  const answered = Math.min(TOTAL_QUESTIONS, userCount);
   const surfaced = stage !== "chat";
   const progress = surfaced ? 0 : answered / TOTAL_QUESTIONS;
 
   const label = surfaced
-    ? "Kembali ke permukaan"
-    : `Pertanyaan ${Math.min(answered + 1, TOTAL_QUESTIONS)} dari ${TOTAL_QUESTIONS}`;
+    ? "Ringkasan siap"
+    : userCount === 0
+      ? "Mulai bercerita"
+      : userCount < TOTAL_QUESTIONS
+        ? "Mendalami ceritamu"
+        : "Siap dirangkum kapan saja";
 
   return (
     <>
@@ -40,7 +38,7 @@ export function DepthIndicator() {
         >
           <span className="tali-dot" aria-hidden="true" />
         </div>
-        <p className="t-meta mt-2 tnum">{label}</p>
+        <p className="t-meta mt-2">{label}</p>
       </div>
 
       <div

@@ -34,8 +34,10 @@ import {
   LiraMascot,
   type LiraEmotionState,
 } from "../mascot/lira-mascot";
+import { useLiraVoice } from "@/lib/audio/lira-voice";
 
-const MAX_USER_TURNS = 12;
+const _UNLIMITED_TURNS = true;
+void _UNLIMITED_TURNS;
 
 function buildClientFallbackSheet(messages: ReadonlyArray<ChatMessage>): StorySheet {
   const userText = messages
@@ -76,6 +78,7 @@ export function GuidedChat() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const liraVoice = useLiraVoice();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [transcriptRequiredError, setTranscriptRequiredError] = useState(false);
   const [lastFailedInput, setLastFailedInput] = useState<string | null>(null);
@@ -104,13 +107,11 @@ export function GuidedChat() {
   });
 
   const userTurnCount = messages.filter((m) => m.role === "user").length;
-  const reachedTurnLimit = userTurnCount >= MAX_USER_TURNS;
   const canSend =
     Boolean(input.trim()) &&
     !voice.isRecording &&
     !isStreaming &&
-    !isAnalyzing &&
-    !reachedTurnLimit;
+    !isAnalyzing;
 
   // textarea tumbuh otomatis sampai 5 baris (DESIGN 9.3)
   useEffect(() => {
@@ -186,7 +187,7 @@ export function GuidedChat() {
 
   const sendMessage = async (textToSend: string, reuseLastUser = false) => {
     const trimmed = textToSend.trim();
-    if (!trimmed || voice.isRecording || isStreaming || isAnalyzing || reachedTurnLimit) {
+    if (!trimmed || voice.isRecording || isStreaming || isAnalyzing) {
       return;
     }
 
@@ -252,7 +253,8 @@ export function GuidedChat() {
         return;
       }
 
-      addMessage({ id: `ai-${Date.now()}`, role: "assistant", content: "" });
+      const aiMessageId = `ai-${Date.now()}`;
+      addMessage({ id: aiMessageId, role: "assistant", content: "" });
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -288,8 +290,17 @@ export function GuidedChat() {
             accumulated = event.text;
             updateLastAssistantMessage(accumulated);
           }
-          if (event.type === "done" && event.signal === "ambiguous") {
-            setCrisisSignal("ambiguous");
+          if (event.type === "done") {
+            if (event.signal === "ambiguous") {
+              setCrisisSignal("ambiguous");
+            }
+            if (liraVoice.autoSpeakEnabled && accumulated.trim()) {
+              const replyEmotion = inferLiraEmotionFromText(
+                trimmed,
+                "listening",
+              );
+              liraVoice.speak(accumulated, replyEmotion, aiMessageId);
+            }
           }
           if (event.type === "error") {
             setErrorMessage(
@@ -718,15 +729,37 @@ export function GuidedChat() {
                   boxShadow: "var(--shadow-xs)",
                 }}
               >
-                <LiraMascot state={activeLiraState} size={60} />
+                <LiraMascot
+                  state={activeLiraState}
+                  size={60}
+                  isSpeaking={liraVoice.isSpeaking}
+                  speakingLevel={liraVoice.speakingLevel}
+                  onClick={() => {
+                    if (liraVoice.isSpeaking) {
+                      liraVoice.stop();
+                    } else {
+                      const lastAi = [...messages]
+                        .reverse()
+                        .find((m) => m.role === "assistant" && m.content);
+                      liraVoice.speak(
+                        lastAi?.content ||
+                          "Halo, aku Lira. Aku siap mendengarkan ceritamu.",
+                        activeLiraState,
+                        lastAi?.id ?? null,
+                      );
+                    }
+                  }}
+                />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 id="konten-utama" tabIndex={-1} className="t-h2">
-                    Ruang Cerita
+                    Lira
                   </h1>
                   <span className="chip px-2.5 py-0.5 text-[0.75rem] font-bold">
-                    Lira • {activeLiraMeta.labelId}
+                    {liraVoice.isSpeaking
+                      ? "Sedang bicara..."
+                      : activeLiraMeta.labelId}
                   </span>
                 </div>
                 <p
@@ -736,6 +769,57 @@ export function GuidedChat() {
                   Ini AI pendengar, bukan konselor atau dokter.
                 </p>
               </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {liraVoice.isSpeaking && (
+                <button
+                  type="button"
+                  onClick={liraVoice.stop}
+                  className="btn btn-secondary btn-sm bg-[#F4BCA9] px-3 py-1.5 text-xs"
+                >
+                  Hentikan Suara
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={liraVoice.autoSpeakEnabled}
+                onClick={liraVoice.toggleAutoSpeak}
+                className="btn btn-secondary btn-sm px-3 py-1.5 text-xs"
+                style={{
+                  backgroundColor: liraVoice.autoSpeakEnabled
+                    ? "var(--mustard)"
+                    : "var(--surface)",
+                }}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  {liraVoice.autoSpeakEnabled ? (
+                    <>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                    </>
+                  ) : (
+                    <>
+                      <line x1="23" y1="9" x2="17" y2="15" />
+                      <line x1="17" y1="9" x2="23" y2="15" />
+                    </>
+                  )}
+                </svg>
+                <span>
+                  {liraVoice.autoSpeakEnabled ? "Suara Lira: On" : "Suara: Off"}
+                </span>
+              </button>
             </div>
           </div>
 
@@ -756,10 +840,15 @@ export function GuidedChat() {
               const isLast = idx === messages.length - 1;
               const emptyStreaming =
                 !isUser && !msg.content && isStreaming && isLast;
+              const msgId = msg.id ?? `msg-${idx}`;
+              const isThisBubbleSpeaking =
+                !isUser &&
+                liraVoice.isSpeaking &&
+                liraVoice.speakingMessageId === msgId;
 
               return (
                 <div
-                  key={msg.id ?? `msg-${idx}`}
+                  key={msgId}
                   className={`flex items-end gap-2.5 ${
                     isUser ? "justify-end" : "justify-start"
                   }`}
@@ -774,6 +863,8 @@ export function GuidedChat() {
                         state={emptyStreaming ? "thinking" : "listening"}
                         size={34}
                         decorative
+                        isSpeaking={isThisBubbleSpeaking}
+                        speakingLevel={liraVoice.speakingLevel}
                       />
                     </div>
                   )}
@@ -797,7 +888,53 @@ export function GuidedChat() {
                           content={msg.content}
                         />
                       ) : (
-                        msg.content
+                        <div className="space-y-2">
+                          <div>{msg.content}</div>
+                          {!isUser && msg.content && (
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isThisBubbleSpeaking) {
+                                    liraVoice.stop();
+                                  } else {
+                                    liraVoice.speak(
+                                      msg.content,
+                                      activeLiraState,
+                                      msgId,
+                                    );
+                                  }
+                                }}
+                                aria-label={
+                                  isThisBubbleSpeaking
+                                    ? "Hentikan suara Lira"
+                                    : "Dengarkan suara Lira"
+                                }
+                                className="inline-flex items-center gap-1 rounded-full border border-[#2D2A26]/30 bg-[#FFFFFF] px-2.5 py-0.5 text-[0.7rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
+                              >
+                                <svg
+                                  width="12"
+                                  height="12"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth={2.2}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                </svg>
+                                <span>
+                                  {isThisBubbleSpeaking
+                                    ? "Berhenti"
+                                    : "Dengar Lira"}
+                                </span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}
@@ -853,8 +990,7 @@ export function GuidedChat() {
                 !input.trim() &&
                 !voice.isRecording &&
                 !isStreaming &&
-                !isAnalyzing &&
-                !reachedTurnLimit
+                !isAnalyzing
               ) {
                 setTranscriptRequiredError(true);
                 inputRef.current?.focus();
@@ -870,9 +1006,6 @@ export function GuidedChat() {
               <label htmlFor="chat-input" className="field-label mb-0">
                 Ceritamu
               </label>
-              <span className="t-meta tnum">
-                {userTurnCount}/{MAX_USER_TURNS} pesan
-              </span>
             </div>
 
             {voice.isRecording && (
@@ -925,7 +1058,7 @@ export function GuidedChat() {
                 rows={2}
                 value={input}
                 readOnly={voice.isRecording}
-                disabled={isStreaming || isAnalyzing || reachedTurnLimit}
+                disabled={isStreaming || isAnalyzing}
                 aria-invalid={transcriptRequiredError || undefined}
                 onCompositionEnd={(e) => {
                   lastCompositionEndRef.current = e.timeStamp;
@@ -956,21 +1089,16 @@ export function GuidedChat() {
                     : "chat-hint"
                 }
                 placeholder={
-                  reachedTurnLimit
-                    ? "Batas pesan sesi tercapai."
-                    : voice.isRecording
-                      ? "Sedang mendengarkan suaramu..."
-                      : "Tulis di sini atau rekam pesan suara."
+                  voice.isRecording
+                    ? "Sedang mendengarkan suaramu..."
+                    : "Tulis di sini atau rekam pesan suara."
                 }
                 className="input-chat min-w-0 flex-1"
               />
               <VoiceRecordButton
                 isRecording={voice.isRecording}
                 isStarting={voice.isStarting}
-                disabled={
-                  !voice.isRecording &&
-                  (isStreaming || isAnalyzing || reachedTurnLimit)
-                }
+                disabled={!voice.isRecording && (isStreaming || isAnalyzing)}
                 onToggle={() => {
                   if (voice.isRecording) {
                     voice.stopRecording();
