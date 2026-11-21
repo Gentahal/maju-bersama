@@ -508,14 +508,14 @@ export function inferLiraEmotionFromText(
     return "serious";
   }
   if (
-    /\b(kewalahan|numpuk|menumpuk|berat banget|pusing banget|tidak sanggup|gak sanggup|nggak sanggup|buntu|burnout|burn out|stres banget|stress banget|gak kuat|nggak kuat|meledak)\b/u.test(
+    /\b(kewalahan|numpuk|menumpuk|berat banget|pusing banget|tidak sanggup|gak sanggup|nggak sanggup|buntu|burnout|burn out|stres banget|stress banget|gak kuat|nggak kuat|meledak|kerjaan numpuk|lembur terus)\b/u.test(
       lower,
     )
   ) {
     return "overwhelmed";
   }
   if (
-    /\b(cemas|takut|panik|deg-degan|khawatir|gelisah|gemetar|skripsi|sidang|overthinking|was-was|gugup|tegang|takut gagal)\b/u.test(
+    /\b(cemas|takut|panik|deg-degan|khawatir|gelisah|gemetar|skripsi|sidang|deadline|presentasi|interview|overthinking|was-was|gugup|tegang|takut gagal)\b/u.test(
       lower,
     )
   ) {
@@ -648,11 +648,16 @@ export function inferLiraEmotionFromCheckIn(
         "Lira hadir menemani tanpa menuntut. Kamu tidak harus memikul rasa sepi ini sendirian.",
     };
   }
-  if (moodScore <= 2 && triggers.includes("Akademik")) {
+  if (
+    moodScore <= 2 &&
+    (triggers.includes("Pekerjaan / Studi") ||
+      triggers.includes("Pekerjaan") ||
+      triggers.includes("Akademik"))
+  ) {
     return {
       state: "anxious",
       caption:
-        "Tekanan akademik memang bisa membuat napas terasa pendek. Mari ambil satu langkah kecil saja.",
+        "Tekanan pekerjaan atau studi memang bisa membuat napas terasa pendek. Mari ambil satu langkah kecil saja.",
     };
   }
   if (moodScore <= 2) {

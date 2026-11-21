@@ -22,9 +22,11 @@ import { useLiraVoice } from "@/lib/audio/lira-voice";
 export function ConsentGate({
   providerLabel: _providerLabel,
   isLocalAi: _isLocalAi,
+  embedded = false,
 }: {
   providerLabel: string;
   isLocalAi: boolean;
+  embedded?: boolean;
 }) {
   void _providerLabel;
   void _isLocalAi;
@@ -121,6 +123,338 @@ export function ConsentGate({
         : canStart
           ? "Siap mulai kapan saja."
           : "Halo, aku Lira. Siap mendengarkan ceritamu.";
+
+  const consentCard = (
+    <div
+      className="space-y-5 rounded-3xl p-5 sm:p-7"
+      style={{
+        backgroundColor: "var(--bg-light)",
+        border: "1.5px solid var(--border-dark)",
+        boxShadow: "6px 6px 0px #2d2a26",
+      }}
+    >
+      <div
+        className="flex items-center gap-4 pb-4"
+        style={{ borderBottom: "1px solid var(--line-soft)" }}
+      >
+        <div
+          className="flex shrink-0 items-center justify-center rounded-2xl p-1.5"
+          style={{
+            backgroundColor: "var(--surface)",
+            border: "1.5px solid var(--border-dark)",
+            boxShadow: "var(--shadow-xs)",
+          }}
+        >
+          <LiraMascot
+            state={onboardingLiraState}
+            size={64}
+            isSpeaking={liraVoice.isSpeaking}
+            speakingLevel={liraVoice.speakingLevel}
+            onClick={() => {
+              if (liraVoice.isSpeaking) {
+                liraVoice.stop();
+              } else {
+                liraVoice.speak(onboardingLiraCaption, onboardingLiraState);
+              }
+            }}
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="persetujuan-heading"
+              className="t-h2 font-bold tracking-tight"
+            >
+              Mulai Cerita
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                if (liraVoice.isSpeaking) {
+                  liraVoice.stop();
+                } else {
+                  liraVoice.speak(onboardingLiraCaption, onboardingLiraState);
+                }
+              }}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#2D2A26] bg-[#FFFFFF] px-2.5 py-0.5 text-[0.72rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
+              style={{ boxShadow: "1.5px 1.5px 0px #2D2A26" }}
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+              <span>{liraVoice.isSpeaking ? "Berhenti" : "Suara Lira"}</span>
+            </button>
+          </div>
+          <p className="t-meta mt-0.5">{onboardingLiraCaption}</p>
+        </div>
+      </div>
+
+      {/* Persetujuan Interaktif */}
+      <div
+        className="space-y-2.5 rounded-xl p-4"
+        style={{
+          backgroundColor: "var(--surface)",
+          border: "1.5px solid var(--border-dark)",
+        }}
+      >
+        <label
+          className="flex min-h-[44px] cursor-pointer select-none items-start gap-3 py-1"
+          htmlFor="cek-usia"
+        >
+          <input
+            id="cek-usia"
+            type="checkbox"
+            className="check-box"
+            checked={ageConfirmed}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setAgeConfirmed(checked);
+              if (checked) {
+                setShowUnder18(false);
+              }
+            }}
+          />
+          <span className="text-[0.9375rem] font-medium leading-snug">
+            Saya berusia 18 tahun ke atas.
+          </span>
+        </label>
+
+        <label
+          className="flex min-h-[44px] cursor-pointer select-none items-start gap-3 pt-3"
+          style={{ borderTop: "1px solid var(--line-soft)" }}
+          htmlFor="cek-data"
+        >
+          <input
+            id="cek-data"
+            type="checkbox"
+            className="check-box"
+            checked={dataConfirmed}
+            onChange={(e) => setDataConfirmed(e.target.checked)}
+          />
+          <span className="text-[0.9375rem] font-medium leading-snug">
+            Saya paham ini AI pendengar, bukan konselor atau dokter.
+          </span>
+        </label>
+      </div>
+
+      {/* Aksi Utama Mustard (Mode Tamu) + Mode Akun Terhubung */}
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={handleStart}
+          aria-disabled={!canStart}
+          aria-describedby={!canStart ? "persetujuan-syarat" : undefined}
+          className="btn btn-primary min-h-[48px] w-full rounded-xl text-base font-bold"
+        >
+          <span>Mulai sebagai Tamu</span>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.25}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </button>
+
+        {!canStart && (
+          <p id="persetujuan-syarat" className="t-meta text-center">
+            Centang kedua kotak di atas untuk mulai.
+          </p>
+        )}
+
+        {/* Masuk Akun Terhubung */}
+        <div
+          className="space-y-2.5 rounded-2xl p-3.5"
+          style={{
+            backgroundColor: "var(--surface)",
+            border: "1.5px solid var(--border-dark)",
+          }}
+        >
+          <div>
+            <span className="block text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
+              Masuk Akun Terhubung
+            </span>
+            <p className="mt-0.5 text-[0.72rem] text-[#5C564E]">
+              Pengguna umum · Psikolog &amp; konselor profesional · Admin
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              aria-disabled={!canStart || loadingRole !== null}
+              onClick={() => void handleConnectedLogin("STUDENT", "/dasbor")}
+              className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
+              style={{ backgroundColor: "var(--mint)" }}
+            >
+              {loadingRole === "STUDENT" && <LoadingSpinner size={14} />}
+              <span>Pengguna</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={loadingRole !== null}
+              onClick={() =>
+                void handleConnectedLogin("COUNSELOR", "/counselor")
+              }
+              title="Masuk sebagai Psikolog atau Konselor Profesional"
+              className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
+              style={{ backgroundColor: "var(--soft-blue)" }}
+            >
+              {loadingRole === "COUNSELOR" && <LoadingSpinner size={14} />}
+              <span>Psikolog</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={loadingRole !== null}
+              onClick={() => void handleConnectedLogin("ADMIN", "/admin")}
+              className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
+              style={{ backgroundColor: "var(--bg-light)" }}
+            >
+              {loadingRole === "ADMIN" && <LoadingSpinner size={14} />}
+              <span>Admin</span>
+            </button>
+          </div>
+
+          <details className="pt-1">
+            <summary className="cursor-pointer text-xs font-semibold underline underline-offset-4 text-[#1D5564]">
+              Masuk dengan email
+            </summary>
+            <div className="mt-2.5 space-y-2">
+              <input
+                type="text"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                aria-label="Nama panggilan"
+                autoComplete="nickname"
+                placeholder="Nama panggilan"
+                className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
+              />
+              <input
+                type="email"
+                value={customEmail}
+                onChange={(e) => setCustomEmail(e.target.value)}
+                aria-label="Email"
+                autoComplete="username"
+                placeholder="Email"
+                className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
+              />
+              <input
+                type="password"
+                value={customPassword}
+                onChange={(e) => setCustomPassword(e.target.value)}
+                aria-label="Kata sandi"
+                autoComplete="current-password"
+                placeholder="Kata sandi"
+                className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
+              />
+              {authError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[#2D2A26] bg-[#F4BCA9] px-2.5 py-1.5 text-xs font-semibold text-[#2D2A26]"
+                >
+                  {authError}
+                </p>
+              )}
+              <button
+                type="button"
+                aria-disabled={!canStart || loadingRole !== null}
+                onClick={() =>
+                  void handleConnectedLogin(
+                    "STUDENT",
+                    "/dasbor",
+                    customEmail || undefined,
+                    customName || undefined,
+                    customPassword || undefined,
+                  )
+                }
+                className="btn btn-secondary btn-sm w-full text-xs"
+              >
+                Masuk
+              </button>
+            </div>
+          </details>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1">
+          <Link
+            href="/tentang"
+            className="btn-text whitespace-nowrap text-[0.8125rem]"
+          >
+            Tentang &amp; Privasi
+          </Link>
+          <Link
+            href="/layanan"
+            className="btn-text whitespace-nowrap text-[0.8125rem]"
+          >
+            Layanan Bantuan
+          </Link>
+        </div>
+      </div>
+
+      <div
+        className="pt-2"
+        style={{ borderTop: "1px solid var(--line-soft)" }}
+      >
+        <button
+          type="button"
+          onClick={handleToggleUnder18}
+          aria-expanded={showUnder18}
+          className="btn-text text-[0.875rem]"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Saya belum 18 tahun
+        </button>
+
+        {showUnder18 && (
+          <div role="status" className="status-note status-note--crisis mt-2">
+            <p className="t-body">
+              Chat AI ini untuk usia 18 tahun ke atas. Kamu tetap bisa langsung
+              menghubungi bantuan di bawah ini.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <button
+                type="button"
+                onClick={() => setHelpOpen(true)}
+                className="btn btn-help w-full sm:w-auto"
+              >
+                Bantuan Darurat
+              </button>
+              <Link
+                href="/layanan"
+                className="btn btn-secondary btn-sm w-full sm:w-auto"
+              >
+                Lihat Layanan
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  if (embedded) {
+    return consentCard;
+  }
 
   return (
     <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
@@ -298,331 +632,7 @@ export function ConsentGate({
         aria-labelledby="persetujuan-heading"
         className="min-w-0 lg:col-span-5"
       >
-        <div
-          className="space-y-5 rounded-3xl p-5 sm:p-7"
-          style={{
-            backgroundColor: "var(--bg-light)",
-            border: "1.5px solid var(--border-dark)",
-            boxShadow: "5px 5px 0px #2d2a26",
-          }}
-        >
-          <div
-            className="flex items-center gap-4 pb-4"
-            style={{ borderBottom: "1px solid var(--line-soft)" }}
-          >
-            <div
-              className="flex shrink-0 items-center justify-center rounded-2xl p-1.5"
-              style={{
-                backgroundColor: "var(--surface)",
-                border: "1.5px solid var(--border-dark)",
-                boxShadow: "var(--shadow-xs)",
-              }}
-            >
-              <LiraMascot
-                state={onboardingLiraState}
-                size={64}
-                isSpeaking={liraVoice.isSpeaking}
-                speakingLevel={liraVoice.speakingLevel}
-                onClick={() => {
-                  if (liraVoice.isSpeaking) {
-                    liraVoice.stop();
-                  } else {
-                    liraVoice.speak(onboardingLiraCaption, onboardingLiraState);
-                  }
-                }}
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="persetujuan-heading"
-                  className="t-h2 font-bold tracking-tight"
-                >
-                  Mulai Cerita
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (liraVoice.isSpeaking) {
-                      liraVoice.stop();
-                    } else {
-                      liraVoice.speak(
-                        onboardingLiraCaption,
-                        onboardingLiraState,
-                      );
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#2D2A26] bg-[#FFFFFF] px-2.5 py-0.5 text-[0.72rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
-                  style={{ boxShadow: "1.5px 1.5px 0px #2D2A26" }}
-                >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  </svg>
-                  <span>
-                    {liraVoice.isSpeaking ? "Berhenti" : "Suara Lira"}
-                  </span>
-                </button>
-              </div>
-              <p className="t-meta mt-0.5">{onboardingLiraCaption}</p>
-            </div>
-          </div>
-
-          {/* Persetujuan Interaktif */}
-          <div
-            className="space-y-2.5 rounded-xl p-4"
-            style={{
-              backgroundColor: "var(--surface)",
-              border: "1.5px solid var(--border-dark)",
-            }}
-          >
-            <label
-              className="flex min-h-[44px] cursor-pointer select-none items-start gap-3 py-1"
-              htmlFor="cek-usia"
-            >
-              <input
-                id="cek-usia"
-                type="checkbox"
-                className="check-box"
-                checked={ageConfirmed}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setAgeConfirmed(checked);
-                  if (checked) {
-                    setShowUnder18(false);
-                  }
-                }}
-              />
-              <span className="text-[0.9375rem] font-medium leading-snug">
-                Saya berusia 18 tahun ke atas.
-              </span>
-            </label>
-
-            <label
-              className="flex min-h-[44px] cursor-pointer select-none items-start gap-3 pt-3"
-              style={{ borderTop: "1px solid var(--line-soft)" }}
-              htmlFor="cek-data"
-            >
-              <input
-                id="cek-data"
-                type="checkbox"
-                className="check-box"
-                checked={dataConfirmed}
-                onChange={(e) => setDataConfirmed(e.target.checked)}
-              />
-              <span className="text-[0.9375rem] font-medium leading-snug">
-                Saya paham ini AI pendengar, bukan konselor atau dokter.
-              </span>
-            </label>
-          </div>
-
-          {/* Aksi Utama Mustard (Mode Tamu) + Mode Akun Kampus */}
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={handleStart}
-              aria-disabled={!canStart}
-              aria-describedby={!canStart ? "persetujuan-syarat" : undefined}
-              className="btn btn-primary min-h-[48px] w-full rounded-xl text-base font-bold"
-            >
-              <span>Mulai sebagai Tamu</span>
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.25}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </button>
-
-            {!canStart && (
-              <p id="persetujuan-syarat" className="t-meta text-center">
-                Centang kedua kotak di atas untuk mulai.
-              </p>
-            )}
-
-            {/* Masuk Akun Kampus */}
-            <div
-              className="space-y-2.5 rounded-2xl p-3.5"
-              style={{
-                backgroundColor: "var(--surface)",
-                border: "1.5px solid var(--border-dark)",
-              }}
-            >
-              <span className="block text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
-                Masuk Akun Kampus
-              </span>
-
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  aria-disabled={!canStart || loadingRole !== null}
-                  onClick={() =>
-                    void handleConnectedLogin("STUDENT", "/mahasiswa")
-                  }
-                  className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
-                  style={{ backgroundColor: "var(--mint)" }}
-                >
-                  {loadingRole === "STUDENT" && <LoadingSpinner size={14} />}
-                  <span>Mahasiswa</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={loadingRole !== null}
-                  onClick={() =>
-                    void handleConnectedLogin("COUNSELOR", "/counselor")
-                  }
-                  className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
-                  style={{ backgroundColor: "var(--soft-blue)" }}
-                >
-                  {loadingRole === "COUNSELOR" && <LoadingSpinner size={14} />}
-                  <span>Konselor</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={loadingRole !== null}
-                  onClick={() => void handleConnectedLogin("ADMIN", "/admin")}
-                  className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
-                  style={{ backgroundColor: "var(--bg-light)" }}
-                >
-                  {loadingRole === "ADMIN" && <LoadingSpinner size={14} />}
-                  <span>Admin</span>
-                </button>
-              </div>
-
-              <details className="pt-1">
-                <summary className="cursor-pointer text-xs font-semibold underline underline-offset-4 text-[#1D5564]">
-                  Masuk dengan email kampus
-                </summary>
-                <div className="mt-2.5 space-y-2">
-                  <input
-                    type="text"
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                    aria-label="Nama panggilan"
-                    placeholder="Nama panggilan"
-                    className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
-                  />
-                  <input
-                    type="email"
-                    value={customEmail}
-                    onChange={(e) => setCustomEmail(e.target.value)}
-                    aria-label="Email kampus"
-                    autoComplete="username"
-                    placeholder="Email kampus"
-                    className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
-                  />
-                  <input
-                    type="password"
-                    value={customPassword}
-                    onChange={(e) => setCustomPassword(e.target.value)}
-                    aria-label="Kata sandi"
-                    autoComplete="current-password"
-                    placeholder="Kata sandi"
-                    className="field min-h-[40px] bg-[#FAF8F3] px-3 py-2 text-base sm:text-xs"
-                  />
-                  {authError && (
-                    <p
-                      role="alert"
-                      className="rounded-lg border border-[#2D2A26] bg-[#F4BCA9] px-2.5 py-1.5 text-xs font-semibold text-[#2D2A26]"
-                    >
-                      {authError}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    aria-disabled={!canStart || loadingRole !== null}
-                    onClick={() =>
-                      void handleConnectedLogin(
-                        "STUDENT",
-                        "/mahasiswa",
-                        customEmail || undefined,
-                        customName || undefined,
-                        customPassword || undefined,
-                      )
-                    }
-                    className="btn btn-secondary btn-sm w-full text-xs"
-                  >
-                    Masuk
-                  </button>
-                </div>
-              </details>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1">
-              <Link
-                href="/tentang"
-                className="btn-text whitespace-nowrap text-[0.8125rem]"
-              >
-                Tentang &amp; Privasi
-              </Link>
-              <Link
-                href="/layanan"
-                className="btn-text whitespace-nowrap text-[0.8125rem]"
-              >
-                Layanan Bantuan
-              </Link>
-            </div>
-          </div>
-
-          <div
-            className="pt-2"
-            style={{ borderTop: "1px solid var(--line-soft)" }}
-          >
-            <button
-              type="button"
-              onClick={handleToggleUnder18}
-              aria-expanded={showUnder18}
-              className="btn-text text-[0.875rem]"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Saya belum 18 tahun
-            </button>
-
-            {showUnder18 && (
-              <div role="status" className="status-note status-note--crisis mt-2">
-                <p className="t-body">
-                  Chat AI ini untuk usia 18 tahun ke atas. Kamu tetap bisa
-                  langsung menghubungi bantuan di bawah ini.
-                </p>
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setHelpOpen(true)}
-                    className="btn btn-help w-full sm:w-auto"
-                  >
-                    Bantuan Darurat
-                  </button>
-                  <Link
-                    href="/layanan"
-                    className="btn btn-secondary btn-sm w-full sm:w-auto"
-                  >
-                    Lihat Layanan
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        {consentCard}
       </section>
     </div>
   );

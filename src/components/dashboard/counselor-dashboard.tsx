@@ -190,7 +190,7 @@ export function CounselorDashboard() {
     return (
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
-          title="Memuat Dasbor Konselor..."
+          title="Memuat Dasbor Psikolog & Konselor..."
           description="Menyiapkan antrean tiket berdasarkan prioritas."
         />
       </div>
@@ -202,14 +202,14 @@ export function CounselorDashboard() {
       <div className="mx-auto max-w-xl space-y-5 py-6">
         <section className="card-elevated space-y-4">
           <span className="chip chip-warning px-3 py-1 text-[0.75rem] font-bold">
-            Khusus Konselor
+            Khusus Psikolog &amp; Konselor
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Halaman Konselor Kampus
+            Halaman Psikolog &amp; Konselor Profesional
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            Halaman ini hanya dapat dibuka oleh akun Konselor atau Psikolog
-            Kampus.
+            Halaman ini hanya dapat dibuka oleh akun Psikolog Klinis atau
+            Konselor Profesional berlisensi.
           </p>
           <button
             type="button"
@@ -218,7 +218,7 @@ export function CounselorDashboard() {
             className="btn btn-primary w-full sm:w-auto"
           >
             {isLoggingIn && <LoadingSpinner size={18} />}
-            <span>Masuk Akun Demo Konselor</span>
+            <span>Masuk Akun Demo Psikolog / Konselor</span>
           </button>
         </section>
       </div>
@@ -248,14 +248,17 @@ export function CounselorDashboard() {
               className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
-              <span>Konselor Kampus • {counselor.faculty}</span>
+              <span>
+                Psikolog / Konselor •{" "}
+                {counselor.faculty || "Praktik Profesional"}
+              </span>
             </div>
             <h1
               id="konten-utama"
               tabIndex={-1}
               className="t-h1 font-bold tracking-tight"
             >
-              Dasbor Konselor
+              Dasbor Psikolog &amp; Konselor
             </h1>
             <p
               className="t-body prose-measure mt-1"
@@ -333,7 +336,7 @@ export function CounselorDashboard() {
                     {tck.studentAlias}
                   </p>
                   <p className="text-[0.8125rem] text-[#5C564E]">
-                    #{tck.id} • {tck.studentFaculty || "Mahasiswa"}
+                    #{tck.id} • {tck.studentFaculty || "Pengguna"}
                   </p>
 
                   <p className="mt-2 line-clamp-2 text-[0.875rem] text-[#2D2A26]">
@@ -385,7 +388,7 @@ export function CounselorDashboard() {
                     Lembar Cerita: {activeTicket.studentAlias}
                   </h2>
                   <p className="t-meta">
-                    {activeTicket.studentFaculty || "Mahasiswa"} • Dikirim{" "}
+                    {activeTicket.studentFaculty || "Pengguna"} • Dikirim{" "}
                     {new Intl.DateTimeFormat("id-ID", {
                       dateStyle: "medium",
                     }).format(new Date(activeTicket.createdAt))}
@@ -444,7 +447,7 @@ export function CounselorDashboard() {
 
                 <div>
                   <h3 className="font-bold text-[#2D2A26]">
-                    5. Yang Sudah Dicoba Mahasiswa
+                    5. Yang Sudah Dicoba Pengguna
                   </h3>
                   <p className="mt-0.5 text-[#5C564E]">
                     {activeTicket.storySheetJson.yang_sudah_dicoba || "-"}
@@ -453,7 +456,7 @@ export function CounselorDashboard() {
 
                 <div>
                   <h3 className="font-bold text-[#2D2A26]">
-                    6. Pertanyaan / Harapan untuk Konselor
+                    6. Pertanyaan / Harapan untuk Psikolog / Konselor
                   </h3>
                   <p className="mt-0.5 text-[#5C564E]">
                     {activeTicket.storySheetJson.pertanyaan || "-"}
@@ -472,13 +475,13 @@ export function CounselorDashboard() {
                   </div>
                 )}
 
-                {/* Lampiran Log Obrolan Mentah — Hanya tampil jika mahasiswa mengizinkan (PRD v1.4 Bagian 6 F8) */}
+                {/* Lampiran Log Obrolan Mentah — Hanya tampil jika pengguna mengizinkan (PRD v1.4 Bagian 6 F8) */}
                 {activeTicket.allowRawTranscript &&
                 activeTicket.rawTranscript &&
                 activeTicket.rawTranscript.length > 0 ? (
                   <details className="rounded-xl border border-[#2D2A26] bg-[#FAF8F3] p-3.5">
                     <summary className="cursor-pointer text-[0.8125rem] font-bold text-[#2D2A26]">
-                      8. Lampiran Log Obrolan Mentah ({activeTicket.rawTranscript.length} pesan — Diizinkan secara eksplisit oleh mahasiswa)
+                      8. Lampiran Log Obrolan Mentah ({activeTicket.rawTranscript.length} pesan — Diizinkan secara eksplisit oleh pengguna)
                     </summary>
                     <div className="mt-3 space-y-2 border-t border-[#2D2A26]/15 pt-3">
                       {activeTicket.rawTranscript.map((turn, idx) => (
@@ -488,8 +491,8 @@ export function CounselorDashboard() {
                         >
                           <span className="font-bold uppercase text-[#2D2A26]">
                             {turn.role === "user"
-                              ? "Mahasiswa:"
-                              : "Check-in Agent:"}
+                              ? "Pengguna:"
+                              : "Lira:"}
                           </span>{" "}
                           <span className="text-[#5C564E]">{turn.content}</span>
                         </div>
@@ -498,19 +501,21 @@ export function CounselorDashboard() {
                   </details>
                 ) : (
                   <div className="rounded-xl border border-[#2D2A26]/20 bg-[#FAF8F3] px-3 py-2 text-xs text-[#5C564E]">
-                    Log obrolan mentah tidak disertakan oleh mahasiswa.
+                    Log obrolan mentah tidak disertakan oleh pengguna.
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Form Tindak Lanjut Konselor */}
+            {/* Form Tindak Lanjut Psikolog / Konselor */}
             <form
               onSubmit={handleSaveOverride}
               className="card space-y-4 bg-[#FAF8F3]"
             >
               <div>
-                <h3 className="t-h3 font-bold">Tindak Lanjut Konselor</h3>
+                <h3 className="t-h3 font-bold">
+                  Tindak Lanjut Psikolog / Konselor
+                </h3>
                 <p className="t-meta mt-0.5">
                   Rekomendasi awal sistem:{" "}
                   <strong>{activeTicket.aiTriageLevel}</strong>.
@@ -577,7 +582,7 @@ export function CounselorDashboard() {
                   rows={3}
                   value={counselorNotes}
                   onChange={(e) => setCounselorNotes(e.target.value)}
-                  placeholder="Tuliskan jadwal sesi, ruangan konseling, atau catatan tindak lanjut..."
+                  placeholder="Tuliskan jadwal sesi (daring/tatap muka), tautan pertemuan, atau catatan tindak lanjut profesional..."
                   className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
                 />
               </div>

@@ -52,14 +52,14 @@ async function main() {
     new Date(now.getTime() - d * 24 * 60 * 60 * 1000);
   const demoHash = hashPassword(DEFAULT_DEMO_PASSWORD, DEMO_FIXED_SALT);
 
-  // 1. Seed Users (Mahasiswa, Konselor, Admin)
+  // 1. Seed Users (Pengguna Umum, Psikolog/Konselor Profesional, Admin Layanan)
   const users = [
     {
       id: "usr-demo-student",
       email: "raka.putra@student.telkomuniversity.ac.id",
       name: "Raka Putra",
       role: "STUDENT" as const,
-      faculty: "Fakultas Informatika",
+      faculty: "Pengguna Umum",
       passwordHash: demoHash,
       createdAt: daysAgo(14),
     },
@@ -68,7 +68,7 @@ async function main() {
       email: "alya.sari@student.telkomuniversity.ac.id",
       name: "Alya (Nama Panggilan)",
       role: "STUDENT" as const,
-      faculty: "Fakultas Industri Kreatif",
+      faculty: "Pengguna Umum",
       passwordHash: demoHash,
       createdAt: daysAgo(10),
     },
@@ -77,7 +77,7 @@ async function main() {
       email: "dimas.pradana@student.telkomuniversity.ac.id",
       name: "Dimas (Samaran)",
       role: "STUDENT" as const,
-      faculty: "Fakultas Teknik Elektro",
+      faculty: "Pengguna Umum",
       passwordHash: demoHash,
       createdAt: daysAgo(8),
     },
@@ -86,16 +86,16 @@ async function main() {
       email: "nadia.psikolog@telkomuniversity.ac.id",
       name: "Nadia Kusuma, M.Psi., Psikolog",
       role: "COUNSELOR" as const,
-      faculty: "Unit BK Kemahasiswaan",
+      faculty: "Praktik Psikolog & Konselor Profesional",
       passwordHash: demoHash,
       createdAt: daysAgo(30),
     },
     {
       id: "usr-demo-admin",
       email: "admin.kemahasiswaan@telkomuniversity.ac.id",
-      name: "Admin Direktorat Kemahasiswaan",
+      name: "Admin Layanan LIRA",
       role: "ADMIN" as const,
-      faculty: "Direktorat Kemahasiswaan",
+      faculty: "Tim Pengelola Layanan",
       passwordHash: demoHash,
       createdAt: daysAgo(30),
     },
@@ -114,7 +114,7 @@ async function main() {
       create: u,
     });
   }
-  console.log(`✔ ${users.length} akun pengguna (STUDENT, COUNSELOR, ADMIN) di-seed.`);
+  console.log(`✔ ${users.length} akun pengguna (Pengguna, Psikolog/Konselor, Admin) di-seed.`);
 
   // 2. Seed CheckIns
   const checkIns = [
@@ -123,8 +123,8 @@ async function main() {
       userId: "usr-demo-student",
       moodScore: 4,
       energyScore: 4,
-      triggers: ["Akademik"],
-      shortNote: "Mulai menyicil bab revisi tugas akhir.",
+      triggers: ["Pekerjaan / Studi"],
+      shortNote: "Mulai menyicil pekerjaan yang sempat tertunda.",
       createdAt: daysAgo(5),
     },
     {
@@ -132,8 +132,8 @@ async function main() {
       userId: "usr-demo-student",
       moodScore: 3,
       energyScore: 3,
-      triggers: ["Akademik", "Tidur"],
-      shortNote: "Tidur baru jam 2 pagi karena praktikum.",
+      triggers: ["Pekerjaan / Studi", "Tidur"],
+      shortNote: "Tidur baru jam 2 pagi karena lembur menyelesaikan target.",
       createdAt: daysAgo(4),
     },
     {
@@ -141,8 +141,8 @@ async function main() {
       userId: "usr-demo-student",
       moodScore: 2,
       energyScore: 2,
-      triggers: ["Akademik", "Tidur", "Keuangan"],
-      shortNote: "Rabu terasa berat, kepala penuh memikirkan jadwal bimbingan.",
+      triggers: ["Pekerjaan / Studi", "Tidur", "Keuangan"],
+      shortNote: "Rabu terasa berat, kepala penuh memikirkan tenggat dan tagihan.",
       createdAt: daysAgo(3),
     },
     {
@@ -159,8 +159,8 @@ async function main() {
       userId: "usr-demo-student",
       moodScore: 3,
       energyScore: 3,
-      triggers: ["Akademik"],
-      shortNote: "Sudah menyusun lembar cerita untuk dibawa ke BK kampus.",
+      triggers: ["Pekerjaan / Studi"],
+      shortNote: "Sudah menyusun lembar cerita untuk dibawa ke sesi konseling.",
       createdAt: daysAgo(1),
     },
     {
@@ -168,7 +168,7 @@ async function main() {
       userId: "usr-student-2",
       moodScore: 2,
       energyScore: 2,
-      triggers: ["Keluarga", "Akademik"],
+      triggers: ["Keluarga", "Pekerjaan / Studi"],
       shortNote: null,
       createdAt: daysAgo(2),
     },
@@ -177,7 +177,7 @@ async function main() {
       userId: "usr-student-3",
       moodScore: 2,
       energyScore: 1,
-      triggers: ["Tidur", "Akademik", "Keuangan"],
+      triggers: ["Tidur", "Pekerjaan / Studi", "Keuangan"],
       shortNote: null,
       createdAt: daysAgo(1),
     },
@@ -195,7 +195,7 @@ async function main() {
       create: c,
     });
   }
-  console.log(`✔ ${checkIns.length} data check-in harian mahasiswa di-seed.`);
+  console.log(`✔ ${checkIns.length} data check-in harian pengguna di-seed.`);
 
   // 3. Seed CaseTickets
   const tickets = [
@@ -203,20 +203,20 @@ async function main() {
       id: "TCK-2026-0101",
       studentId: "usr-student-3",
       studentAlias: "Dimas (Samaran)",
-      studentFaculty: "Fakultas Teknik Elektro",
+      studentFaculty: "Pengguna Umum",
       counselorId: "usr-demo-counselor",
       aiTriageLevel: "KRISIS" as const,
       finalTriageLevel: "KRISIS" as const,
       isOverridden: false,
       storySheetJson: {
         perasaan:
-          "Merasa sangat putus asa, tidak sanggup lagi melanjutkan semester ini, dan sempat terpikir ingin mengakhiri semuanya karena takut mengecewakan orang tua.",
+          "Merasa sangat putus asa, tidak sanggup lagi menghadapi tekanan bulan ini, dan sempat terpikir ingin mengakhiri semuanya karena takut mengecewakan keluarga.",
         durasi: "Hampir 1 bulan terakhir, memburuk 3 hari ini",
         pemicu:
-          "Nilai proyek semester turun drastis dan kiriman biaya bulanan terlambat",
+          "Evaluasi proyek kerja menurun drastis dan tekanan biaya bulanan menumpuk",
         tingkat_gangguan: 5,
         yang_sudah_dicoba:
-          "Mengurung diri di kamar kos dan mematikan notifikasi ponsel",
+          "Mengurung diri di kamar dan mematikan notifikasi ponsel",
         pertanyaan:
           "Bagaimana supaya pikiran ingin menyerah ini berhenti dan saya bisa bicara dengan aman?",
         kalimat_pembuka:
@@ -227,74 +227,74 @@ async function main() {
         {
           role: "user",
           content:
-            "Nilai proyek semesterku anjlok dan kiriman uang kos terlambat. Rasanya buntu sekali sebulan ini.",
+            "Target proyekku berantakan dan tekanan biaya bulanan menumpuk. Rasanya buntu sekali sebulan ini.",
         },
         {
           role: "assistant",
           content:
-            "Terima kasih sudah berbagi. Kedengarannya beban kuliah dan biaya bulanan datang bersamaan. Seberapa besar hal ini mengganggu aktivitas harianmu (skala 1-5)?",
+            "Terima kasih sudah berbagi. Kedengarannya beban pekerjaan dan biaya bulanan datang bersamaan. Seberapa besar hal ini mengganggu aktivitas harianmu (skala 1-5)?",
         },
         {
           role: "user",
           content:
-            "Skala 5. Tiga hari ini aku mengurung diri di kamar kos dan sempat terpikir tidak sanggup lagi melanjutkan semuanya.",
+            "Skala 5. Tiga hari ini aku mengurung diri di kamar dan sempat terpikir tidak sanggup lagi melanjutkan semuanya.",
         },
       ],
       status: "DITINJAU" as const,
       counselorNotes:
-        "Prioritas utama: sudah dihubungi via kontak darurat & dijadwalkan pendampingan tatap muka hari ini bersama Unit BK.",
+        "Prioritas utama: sudah dihubungi via kontak darurat & dijadwalkan pendampingan segera bersama psikolog klinis.",
       createdAt: daysAgo(1),
     },
     {
       id: "TCK-2026-0102",
       studentId: "usr-demo-student",
       studentAlias: "Raka Putra",
-      studentFaculty: "Fakultas Informatika",
+      studentFaculty: "Pengguna Umum",
       counselorId: "usr-demo-counselor",
       aiTriageLevel: "PROFESIONAL" as const,
       finalTriageLevel: "PROFESIONAL" as const,
       isOverridden: false,
       storySheetJson: {
         perasaan:
-          "Merasa sangat lelah secara fisik dan mental, cemas terus-menerus setiap membuka laptop untuk skripsi, dan dada terasa sesak saat malam.",
-        durasi: "Sekitar 3 minggu terakhir sejak revisi proposal",
+          "Merasa sangat lelah secara fisik dan mental, cemas terus-menerus setiap membuka laptop untuk bekerja, dan dada terasa sesak saat malam.",
+        durasi: "Sekitar 3 minggu terakhir sejak tenggat proyek besar",
         pemicu:
-          "Ekspektasi tinggi terhadap tugas akhir dan pola tidur berantakan di kos Bojongsoang",
+          "Ekspektasi tinggi terhadap target pekerjaan dan pola tidur yang berantakan",
         tingkat_gangguan: 4,
         yang_sudah_dicoba:
           "Mencoba teknik Pomodoro 25/5 dan latihan napas kotak, tetapi masih sulit tidur",
         pertanyaan:
-          "Bagaimana cara mengelola rasa takut gagal saat bimbingan dan mengatur ritme tidur?",
+          "Bagaimana cara mengelola rasa takut gagal saat evaluasi kerja dan mengatur ritme tidur?",
         kalimat_pembuka:
-          "Aku bingung mulai dari mana, tapi tiga minggu ini aku sulit tidur setiap memikirkan tugas akhir.",
+          "Aku bingung mulai dari mana, tapi tiga minggu ini aku sulit tidur setiap memikirkan beban pekerjaanku.",
       },
       allowRawTranscript: false,
       rawTranscriptJson: undefined,
       status: "DIJADWALKAN" as const,
       counselorNotes:
-        "Sesi konseling perdana dijadwalkan Kamis pukul 13.30 WIB di Ruang Konseling Gedung Bangkit Lt. 2.",
+        "Sesi konseling perdana bersama psikolog dijadwalkan Kamis pukul 13.30 WIB (daring / tatap muka sesuai pilihan pengguna).",
       createdAt: daysAgo(2),
     },
     {
       id: "TCK-2026-0103",
       studentId: "usr-student-2",
       studentAlias: "Alya (Nama Panggilan)",
-      studentFaculty: "Fakultas Industri Kreatif",
+      studentFaculty: "Pengguna Umum",
       counselorId: null,
       aiTriageLevel: "RINGAN" as const,
       finalTriageLevel: "PROFESIONAL" as const,
       isOverridden: true,
       storySheetJson: {
         perasaan:
-          "Kewalahan membagi waktu antara tugas studio desain dan tuntutan keluarga di rumah.",
+          "Kewalahan membagi waktu antara tuntutan pekerjaan kreatif dan ekspektasi keluarga di rumah.",
         durasi: "2 minggu terakhir",
-        pemicu: "Konflik komunikasi dengan orang tua dan deadline pameran studio",
+        pemicu: "Konflik komunikasi dengan keluarga dan tenggat proyek klien",
         tingkat_gangguan: 3,
         yang_sudah_dicoba: "Menulis 3 prioritas harian dan bercerita ke teman",
         pertanyaan:
           "Bagaimana menetapkan batas yang sehat dengan keluarga tanpa merasa bersalah?",
         kalimat_pembuka:
-          "Saya ingin belajar cara berkomunikasi dengan orang tua soal beban kuliah saya.",
+          "Saya ingin belajar cara berkomunikasi dengan keluarga soal beban aktivitas harian saya.",
       },
       allowRawTranscript: false,
       rawTranscriptJson: undefined,
@@ -330,9 +330,9 @@ async function main() {
   await prisma.policyConfig.upsert({
     where: { id: "pol-v1-4" },
     update: {
-      version: "v1.4-reviewed",
-      reviewerName: "Tim Psikolog & Konselor Mitra Unit BK Kampus",
-      reviewedAt: new Date("2026-11-18T00:00:00.000Z"),
+      version: "v1.5-reviewed",
+      reviewerName: "Tim Psikolog Klinis & Konselor Profesional LIRA",
+      reviewedAt: new Date("2026-11-21T00:00:00.000Z"),
       explicitCrisis: crisisKeywordsData.explicit,
       ambiguousCrisis: crisisKeywordsData.ambiguous,
       selfCareLibrary: selfCareStepsData as object,
@@ -340,18 +340,18 @@ async function main() {
     },
     create: {
       id: "pol-v1-4",
-      version: "v1.4-reviewed",
-      reviewerName: "Tim Psikolog & Konselor Mitra Unit BK Kampus",
-      reviewedAt: new Date("2026-11-18T00:00:00.000Z"),
+      version: "v1.5-reviewed",
+      reviewerName: "Tim Psikolog Klinis & Konselor Profesional LIRA",
+      reviewedAt: new Date("2026-11-21T00:00:00.000Z"),
       explicitCrisis: crisisKeywordsData.explicit,
       ambiguousCrisis: crisisKeywordsData.ambiguous,
       selfCareLibrary: selfCareStepsData as object,
       isActive: true,
     },
   });
-  console.log("✔ PolicyConfig aktif (pol-v1-4) di-seed.");
+  console.log("✔ PolicyConfig aktif (pol-v1-4 / v1.5-reviewed) di-seed.");
 
-  // 5. Seed ServiceDirectoryEntry (12 Layanan Bandung, Telkom University, & Nasional)
+  // 5. Seed ServiceDirectoryEntry (12 Layanan Bandung Raya & Nasional)
   for (const svc of servicesData.services) {
     await prisma.serviceDirectoryEntry.upsert({
       where: { id: svc.id },
@@ -393,7 +393,7 @@ async function main() {
     });
   }
   console.log(
-    `✔ ${servicesData.services.length} entri direktori layanan Bandung & Nasional di-seed.`,
+    `✔ ${servicesData.services.length} entri direktori layanan Bandung Raya & Nasional di-seed.`,
   );
 
   console.log("🎉 Seeding database Neon PostgreSQL selesai!");
@@ -407,4 +407,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

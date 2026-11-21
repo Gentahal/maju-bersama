@@ -25,7 +25,7 @@ const SECTIONS = [
   {
     title: "Yang dilakukan",
     color: "var(--mint)",
-    body: "Menemani bercerita, memberikan langkah relaksasi singkat, merapikan cerita menjadi Lembar Cerita (PDF / WhatsApp / Konselor Kampus), dan menampilkan direktori layanan bantuan.",
+    body: "Menemani bercerita, memberikan langkah relaksasi singkat, merapikan cerita menjadi Lembar Cerita (PDF / WhatsApp / Psikolog & Konselor Profesional), dan menampilkan direktori layanan bantuan.",
   },
   {
     title: "Yang tidak dilakukan",
@@ -56,8 +56,8 @@ export default function TentangPage() {
           className="t-body-lg prose-measure mt-2"
           style={{ color: "var(--text-secondary)" }}
         >
-          Ruang tenang bagi mahasiswa untuk merapikan perasaan sebelum berbicara
-          dengan konselor atau psikolog profesional.
+          Ruang tenang bagi siapa saja (18+) untuk merapikan perasaan sebelum
+          berbicara dengan konselor atau psikolog profesional.
         </p>
       </section>
 
@@ -150,9 +150,12 @@ export default function TentangPage() {
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
             style={{ color: "var(--text-secondary)" }}
           >
-            <strong className="mb-1 block text-[#2D2A26]">Akun Kampus</strong>
-            Bisa memakai nama samaran saat mengirim cerita ke konselor. Admin
-            kampus tidak dapat membaca isi cerita pribadimu.
+            <strong className="mb-1 block text-[#2D2A26]">
+              Akun Terhubung
+            </strong>
+            Bisa memakai nama samaran saat mengirim cerita ke psikolog atau
+            konselor profesional. Admin layanan tidak dapat membaca isi cerita
+            pribadimu.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"

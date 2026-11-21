@@ -17,7 +17,7 @@ import {
 } from "@/lib/services/directory";
 
 const JENIS_LABEL: Record<string, string> = {
-  konselor_kampus: "Konselor kampus",
+  konselor_kampus: "Konselor & Psikolog",
   puskesmas: "Puskesmas (FKTP)",
   psikolog: "Psikolog klinis",
   layanan_krisis: "Layanan krisis",
@@ -207,8 +207,8 @@ export function ServiceDirectory() {
               className="t-body prose-measure"
               style={{ color: "var(--text-secondary)" }}
             >
-              Direktori layanan konseling kampus, Puskesmas (BPJS), psikolog,
-              dan saluran krisis 24 jam di {meta.wilayah_awal}.
+              Direktori layanan konseling, Puskesmas (BPJS), psikolog, dan
+              saluran krisis 24 jam di {meta.wilayah_awal}.
             </p>
           </div>
         </div>

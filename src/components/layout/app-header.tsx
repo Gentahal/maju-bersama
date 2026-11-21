@@ -7,13 +7,13 @@ import {
   useSessionStore,
   type ClientConnectedUser,
 } from "@/store/session-store";
-import { Logo } from "./logo";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 
-const BASE_NAV_ITEMS = [
-  { href: "/", label: "Beranda" },
-  { href: "/cerita", label: "Cerita" },
-  { href: "/layanan", label: "Layanan" },
-  { href: "/tentang", label: "Tentang" },
+const SECTION_NAV_ITEMS = [
+  { href: "/#cara-kerja", id: "cara-kerja", label: "Cara kerja" },
+  { href: "/#mengenal", id: "mengenal", label: "Mengenal LIRA" },
+  { href: "/#ekspresi", id: "ekspresi", label: "Ekspresi" },
+  { href: "/#keamanan", id: "keamanan", label: "Keamanan" },
 ];
 
 const ROLE_DASHBOARD_LINK: Record<
@@ -21,14 +21,14 @@ const ROLE_DASHBOARD_LINK: Record<
   { href: string; label: string; badge: string }
 > = {
   STUDENT: {
-    href: "/mahasiswa",
+    href: "/dasbor",
     label: "Dasbor",
-    badge: "Mahasiswa",
+    badge: "Pengguna",
   },
   COUNSELOR: {
     href: "/counselor",
-    label: "Konselor",
-    badge: "Konselor",
+    label: "Psikolog / Konselor",
+    badge: "Psikolog / Konselor",
   },
   ADMIN: {
     href: "/admin",
@@ -38,14 +38,15 @@ const ROLE_DASHBOARD_LINK: Record<
 };
 
 /**
- * Header navigasi terpadu untuk semua halaman (Hybrid Dual-Mode PRD v1.4):
- * - Baris utama tunggal bebas bungkus (nowrap) di desktop >= 1024px (lg).
- * - Tombol menu Hamburger di bawah 1024px (< lg) yang membuka panel navigasi & pintasan peran.
- * - Tombol Bantuan Krisis F6 selalu terlihat di bar atas (1 ketukan dari halaman mana pun).
+ * Header navigasi editorial LIRA:
+ * - Kiri: Maskot Lira + wordmark serif "LIRA".
+ * - Tengah: Tautan langsung ke section landing page (Cara kerja, Mengenal LIRA, Ekspresi, Keamanan).
+ * - Kanan: Tombol peach "Butuh bantuan segera?" (F6) + tombol mustard "Mulai bercerita".
  */
 export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const hasConsented = useSessionStore((s) => s.hasConsented);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
   const connectedUser = useSessionStore((s) => s.connectedUser);
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
@@ -88,6 +89,37 @@ export function AppHeader() {
     router.push("/");
   };
 
+  const handleSectionNavigate = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: string,
+  ) => {
+    closeMobileMenu();
+    if (pathname === "/") {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        event.preventDefault();
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.history.replaceState(null, "", `/#${sectionId}`);
+      }
+    }
+  };
+
+  const handleStartStory = () => {
+    closeMobileMenu();
+    if (hasConsented) {
+      router.push("/cerita");
+      return;
+    }
+    if (pathname === "/") {
+      const target = document.getElementById("mulai-sesi");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+    }
+    router.push("/#mulai-sesi");
+  };
+
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
@@ -120,86 +152,83 @@ export function AppHeader() {
   const roleNav = connectedUser
     ? ROLE_DASHBOARD_LINK[connectedUser.role]
     : null;
-  const desktopNavItems = roleNav
-    ? [...BASE_NAV_ITEMS, { href: roleNav.href, label: roleNav.label }]
-    : BASE_NAV_ITEMS;
 
   return (
     <header ref={headerRef} className="site-header">
       <div className="header-row">
-        <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+        {/* Kiri: Maskot Lira + Wordmark LIRA */}
+        <div className="flex min-w-0 shrink-0 items-center gap-3">
           <Link
             href="/"
-            onClick={closeMobileMenu}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[8px] pr-1 font-bold tracking-tight whitespace-nowrap sm:gap-2.5"
+            onClick={(e) => {
+              closeMobileMenu();
+              if (pathname === "/") {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            }}
+            aria-label="LIRA — beranda"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-[8px] pr-1 whitespace-nowrap"
             style={{ color: "var(--text-primary)", textDecoration: "none" }}
           >
+            <LiraMascot state="welcome" size={44} animated={false} decorative />
             <span
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
-              style={{
-                backgroundColor: "var(--mustard)",
-                color: "var(--text-primary)",
-                border: "1.5px solid var(--border-dark)",
-                boxShadow: "var(--shadow-xs)",
-              }}
+              className="text-[1.625rem] leading-none font-semibold tracking-[2px] sm:text-[1.875rem]"
+              style={{ fontFamily: "var(--font-serif-editorial)" }}
             >
-              <Logo size={34} />
-            </span>
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span
-                className="text-[1rem] font-bold tracking-tight whitespace-nowrap sm:text-[1.125rem]"
-                style={{ fontFamily: "var(--font-serif-editorial)" }}
-              >
-                LIRA
-              </span>
-              <span
-                className="truncate text-[0.625rem] font-medium whitespace-nowrap sm:text-[0.6875rem]"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                (A Little Light Along the Way)
-              </span>
+              LIRA
             </span>
           </Link>
 
           {connectedUser && roleNav && (
-            <span
-              className="chip chip-success hidden shrink-0 px-2.5 py-0.5 text-[0.75rem] xl:inline-flex"
-              title={connectedUser.name}
+            <Link
+              href={roleNav.href}
+              className="chip chip-success hidden shrink-0 px-2.5 py-1 text-[0.75rem] xl:inline-flex"
+              title={`Buka dasbor ${roleNav.badge} (${connectedUser.name})`}
             >
               {roleNav.badge}
-            </span>
+            </Link>
           )}
         </div>
 
-        {/* Navigasi Desktop (>= 1024px) */}
+        {/* Tengah: Navigasi Section Desktop (>= 1024px) */}
         <nav
           aria-label="Navigasi utama"
-          className="ml-auto hidden shrink-0 items-center gap-1 lg:flex"
+          className="hidden shrink-0 items-center gap-5 lg:flex xl:gap-7"
         >
-          {desktopNavItems.map((item) => (
+          {SECTION_NAV_ITEMS.map((item) => (
             <Link
-              key={item.href}
+              key={item.id}
               href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
-              className="nav-link shrink-0 whitespace-nowrap"
+              onClick={(e) => handleSectionNavigate(e, item.id)}
+              className="nav-section-link shrink-0 whitespace-nowrap"
             >
               {item.label}
             </Link>
           ))}
-          {connectedUser && (
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="nav-link shrink-0 whitespace-nowrap text-[0.8125rem]"
-              title={`Keluar dari akun ${connectedUser.name}`}
-            >
-              Keluar Akun
-            </button>
+          {connectedUser && roleNav && (
+            <>
+              <Link
+                href={roleNav.href}
+                aria-current={pathname === roleNav.href ? "page" : undefined}
+                className="nav-section-link shrink-0 whitespace-nowrap xl:hidden"
+              >
+                {roleNav.label}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="nav-section-link shrink-0 whitespace-nowrap text-[0.875rem]"
+                title={`Keluar dari akun ${connectedUser.name}`}
+              >
+                Keluar
+              </button>
+            </>
           )}
         </nav>
 
-        {/* Aksi Kanan: Tombol Bantuan Krisis F6 (1-ketukan) + Tombol Hamburger Mobile */}
-        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-3">
+        {/* Kanan: Butuh bantuan segera? (Peach Pill) + Mulai bercerita (Mustard CTA) + Hamburger Mobile */}
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
           <button
             type="button"
             onClick={() => {
@@ -207,26 +236,20 @@ export function AppHeader() {
               setHelpOpen(true);
             }}
             aria-haspopup="dialog"
-            aria-label="Butuh bantuan sekarang?"
-            className="btn btn-help shrink-0 whitespace-nowrap px-3 text-[0.8125rem] sm:px-4 sm:text-[0.875rem]"
+            className="btn btn-help min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[0.8125rem] sm:px-[18px] sm:text-[0.875rem]"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M12 8v5" />
-              <path d="M12 16.5v.01" />
-              <circle cx="12" cy="12" r="9" />
-            </svg>
-            <span className="hidden min-[540px]:inline">Bantuan Darurat</span>
-            <span className="min-[540px]:hidden">Darurat</span>
+            <span className="hidden min-[440px]:inline">
+              Butuh bantuan segera?
+            </span>
+            <span className="min-[440px]:hidden">Bantuan segera</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleStartStory}
+            className="btn btn-primary hidden min-h-[48px] shrink-0 whitespace-nowrap rounded-2xl px-5 py-2.5 text-[0.9375rem] font-semibold sm:inline-flex sm:px-6 sm:text-base"
+          >
+            Mulai bercerita
           </button>
 
           <button
@@ -299,52 +322,67 @@ export function AppHeader() {
             boxShadow: "0 4px 0px #2d2a26",
           }}
         >
-          <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-1.5 px-4 py-3 sm:px-6">
-            {desktopNavItems.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={closeMobileMenu}
-                  aria-current={active ? "page" : undefined}
-                  className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
+          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-1.5 px-4 py-3 sm:px-6">
+            {SECTION_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                onClick={(e) => handleSectionNavigate(e, item.id)}
+                className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
+              >
+                <span>{item.label}</span>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  <span>{item.label}</span>
-                  {active ? (
-                    <span
-                      className="chip px-2 py-0.5 text-[0.75rem]"
-                      style={{ backgroundColor: "var(--surface)" }}
-                    >
-                      Aktif
-                    </span>
-                  ) : (
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  )}
-                </Link>
-              );
-            })}
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </Link>
+            ))}
 
-            {/* Pintasan Akun Kampus */}
+            <button
+              type="button"
+              onClick={handleStartStory}
+              className="btn btn-primary mt-1.5 min-h-[46px] w-full rounded-xl text-[0.9375rem] font-semibold sm:hidden"
+            >
+              Mulai bercerita
+            </button>
+
+            <div
+              className="mt-2 flex flex-wrap gap-2 pt-2.5"
+              style={{ borderTop: "1px solid var(--line-soft)" }}
+            >
+              <Link
+                href="/layanan"
+                onClick={closeMobileMenu}
+                className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
+              >
+                Peta Layanan
+              </Link>
+              <Link
+                href="/tentang"
+                onClick={closeMobileMenu}
+                className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
+              >
+                Tentang &amp; Privasi
+              </Link>
+            </div>
+
+            {/* Pintasan Akun Terhubung */}
             <div
               className="mt-2 space-y-2 pt-2.5"
               style={{ borderTop: "1px solid var(--line-soft)" }}
             >
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-bold tracking-wider uppercase text-[#5C564E]">
-                  Akun Kampus
+                  Akun Terhubung
                 </span>
                 {connectedUser && (
                   <button
@@ -358,18 +396,19 @@ export function AppHeader() {
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 <Link
-                  href="/mahasiswa"
+                  href="/dasbor"
                   onClick={closeMobileMenu}
                   className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
                 >
-                  Mahasiswa
+                  Pengguna
                 </Link>
                 <Link
                   href="/counselor"
                   onClick={closeMobileMenu}
+                  title="Dasbor Psikolog & Konselor Profesional"
                   className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
                 >
-                  Konselor
+                  Psikolog
                 </Link>
                 <Link
                   href="/admin"

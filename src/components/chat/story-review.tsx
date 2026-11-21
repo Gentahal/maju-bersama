@@ -129,13 +129,15 @@ export function StoryReview() {
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // Handover ke Konselor Kampus (PRD v1.4 F4 Opsi 3 & F8)
+  // Handover ke Konselor (PRD v1.4 F4 Opsi 3 & F8)
   const connectedUser = useSessionStore((s) => s.connectedUser);
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
   const triageResult = useSessionStore((s) => s.triageResult);
   const messages = useSessionStore((s) => s.messages);
   const [studentAlias, setStudentAlias] = useState(
-    connectedUser?.name ? `${connectedUser.name} (Samaran)` : "Mahasiswa (Nama Panggilan)",
+    connectedUser?.name
+      ? `${connectedUser.name} (Samaran)`
+      : "Pengguna (Nama Panggilan)",
   );
   const [allowRawTranscript, setAllowRawTranscript] = useState(false);
   const [isSendingTicket, setIsSendingTicket] = useState(false);
@@ -149,14 +151,14 @@ export function StoryReview() {
     setIsSendingTicket(true);
     setTicketError(null);
     try {
-      // Jika masih Mode Tamu, aktifkan sesi Mahasiswa Demo secara otomatis agar 1-klik berjalan mulus
+      // Jika masih Mode Tamu, aktifkan sesi Pengguna Demo secara otomatis agar 1-klik berjalan mulus
       if (!connectedUser) {
         const loginRes = await fetch("/api/auth/session", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             role: "STUDENT",
-            name: studentAlias.trim() || "Mahasiswa Terhubung",
+            name: studentAlias.trim() || "Pengguna Terhubung",
           }),
         });
         if (loginRes.ok) {
@@ -179,7 +181,7 @@ export function StoryReview() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           storySheet,
-          studentAlias: studentAlias.trim() || "Mahasiswa (Samaran)",
+          studentAlias: studentAlias.trim() || "Pengguna (Samaran)",
           aiTriageLevel: aiLevel,
           finalTriageLevel: "PROFESIONAL",
           isOverridden: aiLevel === "RINGAN",
@@ -194,10 +196,12 @@ export function StoryReview() {
         const data = (await res.json()) as { ticket: { id: string } };
         setSubmittedTicketId(data.ticket.id);
       } else {
-        setTicketError("Gagal mengirim Lembar Cerita ke antrean konselor.");
+        setTicketError(
+          "Gagal mengirim Lembar Cerita ke antrean psikolog / konselor.",
+        );
       }
     } catch {
-      setTicketError("Koneksi terputus saat mengirim ke Konselor Kampus.");
+      setTicketError("Koneksi terputus saat mengirim ke Psikolog / Konselor.");
     } finally {
       setIsSendingTicket(false);
     }
@@ -207,7 +211,7 @@ export function StoryReview() {
     storySheet,
     storySelection,
     "6281122334455",
-    "Unit Bimbingan & Konseling Telkom University",
+    "Layanan Psikolog & Konseling Profesional",
   );
 
   const handleDownloadPdf = async () => {
@@ -486,7 +490,7 @@ export function StoryReview() {
             </div>
           )}
 
-          {/* Tiga Opsi Handover PRD v1.4 F4: Unduh PDF, Kirim WhatsApp, & Kirim ke Konselor Kampus */}
+          {/* Tiga Opsi Handover PRD v1.5 F4: Unduh PDF, Kirim WhatsApp, & Kirim ke Psikolog / Konselor */}
           <div className="space-y-3 pt-2">
             <div className="flex flex-col gap-3 sm:flex-row">
               <button
@@ -545,7 +549,7 @@ export function StoryReview() {
               </a>
             </div>
 
-            {/* Opsi 3: Kirim ke Konselor Kampus */}
+            {/* Opsi 3: Kirim ke Psikolog / Konselor */}
             <div
               className="space-y-3 rounded-2xl p-4"
               style={{
@@ -555,7 +559,7 @@ export function StoryReview() {
               }}
             >
               <span className="block text-[0.875rem] font-bold text-[#2D2A26]">
-                Kirim ke Konselor Kampus
+                Kirim ke Psikolog / Konselor Profesional
               </span>
 
               <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -563,7 +567,7 @@ export function StoryReview() {
                   type="text"
                   value={studentAlias}
                   onChange={(e) => setStudentAlias(e.target.value)}
-                  aria-label="Nama panggilan atau samaran untuk konselor"
+                  aria-label="Nama panggilan atau samaran untuk psikolog atau konselor"
                   placeholder="Nama panggilan / samaran"
                   className="field min-h-[44px] flex-1 bg-[#FFFFFF] text-base sm:text-[0.875rem]"
                 />
@@ -577,7 +581,7 @@ export function StoryReview() {
                   <span>
                     {isSendingTicket
                       ? "Mengirim..."
-                      : "Kirim ke Konselor"}
+                      : "Kirim ke Psikolog / Konselor"}
                   </span>
                 </button>
               </div>
@@ -590,7 +594,8 @@ export function StoryReview() {
                   className="check-input shrink-0"
                 />
                 <span>
-                  Sertakan log obrolan mentah untuk konselor (opsional)
+                  Sertakan log obrolan mentah untuk psikolog / konselor
+                  (opsional)
                 </span>
               </label>
 
@@ -606,20 +611,20 @@ export function StoryReview() {
                   className="status-note status-note--success space-y-2 text-[0.875rem]"
                 >
                   <p className="font-bold">
-                    Terkirim ke Konselor Kampus (Tiket #{submittedTicketId}).
+                    Terkirim ke Psikolog / Konselor (Tiket #{submittedTicketId}).
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Link
-                      href="/mahasiswa"
+                      href="/dasbor"
                       className="btn btn-secondary btn-sm bg-[#FFFFFF] text-xs"
                     >
-                      Dasbor Mahasiswa
+                      Dasbor Pengguna
                     </Link>
                     <Link
                       href="/counselor"
                       className="btn btn-secondary btn-sm bg-[#FFFFFF] text-xs"
                     >
-                      Dasbor Konselor
+                      Dasbor Psikolog / Konselor
                     </Link>
                   </div>
                 </div>
@@ -1018,7 +1023,7 @@ export function StoryReview() {
             className="text-center text-[0.8125rem] italic"
             style={{ color: "var(--text-secondary)" }}
           >
-            Bawa file PDF ini saat kamu berkunjung ke klinik kampus atau
+            Bawa file PDF ini saat kamu berkunjung ke psikolog, klinik, atau
             Puskesmas BPJS agar tidak perlu memulai cerita dari nol.
           </p>
         </aside>

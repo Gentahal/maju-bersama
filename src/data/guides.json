@@ -13,7 +13,7 @@
       },
       {
         "tahap": "3. Pertanyaan konteks ringan",
-        "penjelasan": "Konselor menanyakan sejak kapan keluhan dirasakan, dampaknya pada tidur/kuliah/aktivitas, serta hal yang sudah pernah dicoba."
+        "penjelasan": "Konselor menanyakan sejak kapan keluhan dirasakan, dampaknya pada tidur, pekerjaan/studi, atau aktivitas harian, serta hal yang sudah pernah dicoba."
       },
       {
         "tahap": "4. Menyepakati langkah lanjut",
@@ -46,7 +46,7 @@
       },
       {
         "langkah": "3. Sampaikan keluhan ke dokter/psikolog FKTP",
-        "detail": "Ceritakan keluhan serta dampaknya pada aktivitas kuliah atau tidur. Jika FKTP memiliki psikolog klinis, penanganan bisa dimulai di FKTP."
+        "detail": "Ceritakan keluhan serta dampaknya pada aktivitas harian atau tidur. Jika FKTP memiliki psikolog klinis, penanganan bisa dimulai di FKTP."
       },
       {
         "langkah": "4. Rujukan ke FKRTL (jika diperlukan)",

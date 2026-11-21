@@ -78,7 +78,7 @@ export function AdminDashboard() {
   );
   const [newSvcNotes, setNewSvcNotes] = useState("");
   const [newSvcSource, setNewSvcSource] = useState(
-    "Verifikasi Direktori Admin Kampus",
+    "Verifikasi Direktori Admin",
   );
   const [isAddingService, setIsAddingService] = useState(false);
   const [serviceAddedMsg, setServiceAddedMsg] = useState<string | null>(null);
@@ -236,7 +236,7 @@ export function AdminDashboard() {
           catatan:
             newSvcNotes.trim() ||
             "Layanan kesehatan mental terverifikasi di wilayah Bandung.",
-          sumber: newSvcSource.trim() || "Verifikasi Admin Kampus",
+          sumber: newSvcSource.trim() || "Verifikasi Admin",
         }),
       });
       if (res.ok) {
@@ -315,7 +315,7 @@ export function AdminDashboard() {
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
           title="Memuat Dasbor Admin..."
-          description="Menyiapkan ringkasan statistik kampus secara anonim."
+          description="Menyiapkan ringkasan statistik layanan secara anonim."
         />
       </div>
     );
@@ -329,10 +329,10 @@ export function AdminDashboard() {
             Khusus Admin
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Halaman Admin Kampus
+            Halaman Admin Layanan
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            Halaman ini hanya dapat dibuka oleh akun Admin Kemahasiswaan.
+            Halaman ini hanya dapat dibuka oleh akun Admin Pengelola Layanan.
           </p>
           <button
             type="button"
@@ -368,7 +368,7 @@ export function AdminDashboard() {
               className="chip chip-warning mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
-              <span>Admin Kampus</span>
+              <span>Admin Layanan</span>
             </div>
             <h1
               id="konten-utama"
@@ -382,7 +382,7 @@ export function AdminDashboard() {
               style={{ color: "var(--text-secondary)" }}
             >
               Statistik agregat anonim tanpa akses ke isi cerita individu
-              mahasiswa.
+              pengguna.
             </p>
           </div>
         </div>
@@ -398,7 +398,7 @@ export function AdminDashboard() {
       {insights && (
         <section aria-labelledby="agregat-heading" className="space-y-5">
           <h2 id="agregat-heading" className="t-h2 font-bold">
-            1. Ringkasan Tren Kampus (Anonim)
+            1. Ringkasan Tren Pengguna (Anonim)
           </h2>
 
           <div
@@ -410,7 +410,7 @@ export function AdminDashboard() {
             }}
           >
             <p className="text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
-              Ringkasan Tren Kampus
+              Ringkasan Tren Pengguna
             </p>
             <p className="mt-1 text-base font-bold text-[#2D2A26]">
               {insights.macroInsightSummary}
@@ -423,7 +423,7 @@ export function AdminDashboard() {
           {/* 4 Kartu Metrik Makro */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="card bg-[#FFFFFF]">
-              <p className="t-meta">Mahasiswa Terhubung</p>
+              <p className="t-meta">Pengguna Terhubung</p>
               <p className="t-h1 tnum mt-1 font-bold">
                 {insights.totalStudentsConnected}
               </p>
@@ -493,14 +493,14 @@ export function AdminDashboard() {
                 })}
               </div>
               <p className="t-meta">
-                Koreksi Human-in-the-Loop Konselor: {insights.overriddenCount}{" "}
-                tiket disesuaikan dari level awal AI.
+                Koreksi Human-in-the-Loop Psikolog / Konselor:{" "}
+                {insights.overriddenCount} tiket disesuaikan dari level awal AI.
               </p>
             </div>
 
             <div className="card-elevated space-y-4">
               <h3 className="t-h3 font-bold">
-                Tren Pemicu Stres Mahasiswa Kampus
+                Tren Pemicu Stres Pengguna
               </h3>
               <div className="space-y-3">
                 {insights.triggerTrends.map((item) => (
@@ -766,7 +766,9 @@ export function AdminDashboard() {
                   aria-label="Jenis layanan"
                   className="field min-h-[40px] bg-[#FFFFFF] text-xs"
                 >
-                  <option value="konselor_kampus">Konselor Kampus</option>
+                  <option value="konselor_kampus">
+                    Konselor &amp; Psikolog Mitra
+                  </option>
                   <option value="puskesmas">Puskesmas (FKTP)</option>
                   <option value="psikolog">Psikolog / RS</option>
                   <option value="layanan_krisis">Layanan Krisis</option>

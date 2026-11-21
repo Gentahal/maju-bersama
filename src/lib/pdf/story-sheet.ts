@@ -163,11 +163,11 @@ export function buildStoryWhatsAppUrl(
   story: StorySheet,
   selection: StorySectionSelection,
   phone: string = "6281122334455",
-  serviceName: string = "Unit Bimbingan & Konseling",
+  serviceName: string = "Layanan Konseling",
 ): string {
   const sections = buildPrintableSections(story, selection);
   const lines: string[] = [
-    `Halo ${serviceName}, saya mahasiswa yang ingin menjadwalkan sesi konseling. Berikut ringkasan Lembar Pengantar Cerita saya:`,
+    `Halo ${serviceName}, saya ingin menjadwalkan sesi konseling. Berikut ringkasan Lembar Pengantar Cerita saya:`,
     "",
   ];
 

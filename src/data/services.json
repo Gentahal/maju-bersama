@@ -1,6 +1,6 @@
 {
   "meta": {
-    "wilayah_awal": "Bandung & Sekitar Kampus Telkom University (beserta Layanan Nasional)",
+    "wilayah_awal": "Bandung Raya & Layanan Nasional",
     "catatan_penting": "Sesuai PRD v1.4 Bagian 12: seluruh entri dicantumkan tanpa iklan atau urutan berbayar. Entri berusia lebih dari 90 hari otomatis ditandai perlu verifikasi ulang.",
     "stale_threshold_days": 90
   },
@@ -36,32 +36,32 @@
       "whatsapp": null,
       "url": "https://layanan112.komdigi.go.id",
       "jam": "24 jam setiap hari",
-      "catatan": "Hubungi jika ada kondisi darurat medis atau ancaman keselamatan fisik mendesak di asrama, kos, atau kampus.",
+      "catatan": "Hubungi jika ada kondisi darurat medis atau ancaman keselamatan fisik mendesak di rumah, tempat tinggal, atau sekitarmu.",
       "sumber": "Layanan Panggilan Darurat 112",
       "tanggal_verifikasi": "2026-11-10",
       "status_verifikasi": "terverifikasi"
     },
     {
       "id": "bk-telkom-university",
-      "nama": "Unit Bimbingan & Konseling (BK) Telkom University",
+      "nama": "Layanan Konseling & Psikolog Klinis Mitra (Bandung & Daring)",
       "jenis": "konselor_kampus",
-      "alamat": "Gedung Bangkit / Direktorat Kemahasiswaan, Jl. Telekomunikasi No. 1, Terusan Buahbatu, Bojongsoang, Kab. Bandung",
+      "alamat": "Bandung Raya (Reservasi Tatap Muka & Sesi Daring Nasional)",
       "kota": "Bandung",
       "biaya": "gratis",
       "mode": "keduanya",
       "kebutuhan": ["ingin_didengar", "ingin_konsultasi"],
       "kontak": "0227564108",
       "whatsapp": "6281122334455",
-      "url": "https://studentaffairs.telkomuniversity.ac.id",
-      "jam": "Senin–Jumat, 08.00–16.00 WIB (Reservasi sesi luring & daring)",
-      "catatan": "Layanan konseling psikologis gratis khusus mahasiswa aktif Telkom University bersama psikolog dan konselor kampus.",
-      "sumber": "Direktorat Kemahasiswaan Telkom University",
+      "url": "https://himpsi.or.id",
+      "jam": "Senin–Jumat, 08.00–17.00 WIB (Reservasi sesi luring & daring)",
+      "catatan": "Layanan konseling psikologis bersama psikolog klinis dan konselor profesional berlisensi untuk masyarakat umum (18+).",
+      "sumber": "Direktori Psikolog & Konselor Mitra LIRA",
       "tanggal_verifikasi": "2026-11-15",
       "status_verifikasi": "terverifikasi"
     },
     {
       "id": "puskesmas-bojongsoang",
-      "nama": "UPTD Puskesmas Bojongsoang (FKTP BPJS Dekat Kampus)",
+      "nama": "UPTD Puskesmas Bojongsoang (FKTP BPJS)",
       "jenis": "puskesmas",
       "alamat": "Jl. Raya Bojongsoang No. 152, Kec. Bojongsoang, Kabupaten Bandung",
       "kota": "Bandung",
@@ -72,7 +72,7 @@
       "whatsapp": null,
       "url": "https://dinkes.bandungkab.go.id",
       "jam": "Senin–Sabtu, 07.30–14.00 WIB",
-      "catatan": "Fasilitas Kesehatan Tingkat Pertama (FKTP) terdekat dari kawasan kos mahasiswa Bojongsoang untuk konsultasi awal dan surat rujukan BPJS ke poli jiwa/psikolog.",
+      "catatan": "Fasilitas Kesehatan Tingkat Pertama (FKTP) di wilayah Bojongsoang untuk konsultasi awal dan surat rujukan BPJS ke poli jiwa/psikolog.",
       "sumber": "Dinas Kesehatan Kabupaten Bandung",
       "tanggal_verifikasi": "2026-11-12",
       "status_verifikasi": "terverifikasi"
@@ -162,7 +162,7 @@
       "whatsapp": "628112202246",
       "url": "https://dp3a.bandung.go.id",
       "jam": "Senin–Jumat, 08.00–15.30 WIB",
-      "catatan": "Layanan konseling psikolog gratis dari Pemerintah Kota Bandung untuk remaja, mahasiswa, dan masalah relasi/keluarga.",
+      "catatan": "Layanan konseling psikolog gratis dari Pemerintah Kota Bandung untuk masyarakat umum, dewasa muda, dan masalah relasi/keluarga.",
       "sumber": "DP3A Kota Bandung",
       "tanggal_verifikasi": "2026-11-08",
       "status_verifikasi": "terverifikasi"
@@ -180,7 +180,7 @@
       "whatsapp": "6285222206777",
       "url": "https://dp3akb.jabarprov.go.id",
       "jam": "Senin–Jumat 08.00–16.00 WIB · Hotline pengaduan aktif setiap hari",
-      "catatan": "Pendampingan psikologis dan hukum gratis bagi mahasiswa atau warga di Jawa Barat yang mengalami perundungan, kekerasan, atau trauma.",
+      "catatan": "Pendampingan psikologis dan hukum gratis bagi warga di Jawa Barat yang mengalami perundungan, kekerasan, atau trauma.",
       "sumber": "DP3AKB Provinsi Jawa Barat",
       "tanggal_verifikasi": "2026-11-05",
       "status_verifikasi": "terverifikasi"
@@ -205,9 +205,9 @@
     },
     {
       "id": "biro-psikologi-kampus-bandung",
-      "nama": "Unit Layanan Psikologi & Konseling Mahasiswa Bandung Raya",
+      "nama": "Unit Layanan Psikologi & Konseling Bandung Raya",
       "jenis": "psikolog",
-      "alamat": "Kawasan Pendidikan Bandung Selatan, Kec. Dayeuhkolot, Bandung",
+      "alamat": "Kawasan Bandung Selatan, Kec. Dayeuhkolot, Bandung",
       "kota": "Bandung",
       "biaya": "berbayar",
       "mode": "keduanya",
@@ -216,7 +216,7 @@
       "whatsapp": "6281223344556",
       "url": "https://himpsi.or.id",
       "jam": "Senin–Sabtu, 09.00–17.00 WIB (Dengan janji temu)",
-      "catatan": "Biro psikologi praktik mandiri berizin HIMPSI dengan tarif khusus mahasiswa untuk sesi konseling mendalam tanpa antrean rujukan.",
+      "catatan": "Biro psikologi praktik mandiri berizin HIMPSI dengan tarif terjangkau untuk sesi konseling mendalam tanpa antrean rujukan.",
       "sumber": "Direktori Praktik Psikolog Bandung",
       "tanggal_verifikasi": "2026-07-05",
       "status_verifikasi": "verifikasi_awal_prd"

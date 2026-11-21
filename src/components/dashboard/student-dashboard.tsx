@@ -23,7 +23,7 @@ import {
 import { useLiraVoice } from "@/lib/audio/lira-voice";
 
 const TRIGGER_TAGS = [
-  "Akademik",
+  "Pekerjaan / Studi",
   "Tidur",
   "Keuangan",
   "Relasi",
@@ -73,7 +73,7 @@ export function StudentDashboard() {
   const [moodScore, setMoodScore] = useState<number>(3);
   const [energyScore, setEnergyScore] = useState<number>(3);
   const [selectedTriggers, setSelectedTriggers] = useState<string[]>([
-    "Akademik",
+    "Pekerjaan / Studi",
   ]);
   const [shortNote, setShortNote] = useState("");
   const [isSubmittingCheckIn, setIsSubmittingCheckIn] = useState(false);
@@ -188,7 +188,7 @@ export function StudentDashboard() {
       day: reminderDay,
       hour,
       minute,
-      studentName: user?.name ?? "Mahasiswa",
+      studentName: user?.name ?? "Pengguna",
     });
     setIcsDownloaded(true);
   };
@@ -223,7 +223,7 @@ export function StudentDashboard() {
     return (
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
-          title="Memuat Dasbor Mahasiswa..."
+          title="Memuat Dasbor Pengguna..."
           description="Menyiapkan riwayat check-in dan pola mingguanmu."
         />
       </div>
@@ -235,14 +235,14 @@ export function StudentDashboard() {
       <div className="mx-auto max-w-xl space-y-5 py-6">
         <section className="card-elevated space-y-4">
           <span className="chip chip-warning px-3 py-1 text-[0.75rem] font-bold">
-            Khusus Mahasiswa
+            Akun Terhubung
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Masuk sebagai Mahasiswa
+            Masuk sebagai Pengguna
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
             Pantau check-in harian, pola suasana hati mingguan, dan status
-            konseling kampusmu di satu tempat.
+            konselingmu di satu tempat.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button
@@ -252,7 +252,7 @@ export function StudentDashboard() {
               className="btn btn-primary w-full sm:w-auto"
             >
               {isLoggingIn && <LoadingSpinner size={18} />}
-              <span>Masuk Akun Demo Mahasiswa</span>
+              <span>Masuk Akun Demo Pengguna</span>
             </button>
             <Link
               href="/cerita"
@@ -270,14 +270,14 @@ export function StudentDashboard() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
-      {/* Header Dasbor Mahasiswa */}
+      {/* Header Dasbor Pengguna */}
       <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <div
             className="chip chip-success mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
             style={{ boxShadow: "var(--shadow-xs)" }}
           >
-            <span>Mahasiswa • {user.faculty}</span>
+            <span>Pengguna • {user.faculty || "Umum"}</span>
           </div>
           <h1
             id="konten-utama"
@@ -455,7 +455,7 @@ export function StudentDashboard() {
                 type="text"
                 value={shortNote}
                 onChange={(e) => setShortNote(e.target.value)}
-                placeholder="Misalnya: mulai mencicil revisi bab 3 atau tidur larut."
+                placeholder="Misalnya: mulai mencicil pekerjaan yang tertunda atau tidur larut."
                 className="field bg-[#FAF8F3] text-base sm:text-[0.9375rem]"
               />
             </div>
@@ -695,16 +695,16 @@ export function StudentDashboard() {
         </div>
       </div>
 
-      {/* Status Tiket Konseling Kampus Mahasiswa */}
-      <section aria-labelledby="tiket-mahasiswa-heading" className="space-y-4">
+      {/* Status Tiket Konseling Pengguna */}
+      <section aria-labelledby="tiket-pengguna-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="tiket-mahasiswa-heading" className="t-h2 font-bold">
-              Status Pengajuan ke Konselor Kampus
+            <h2 id="tiket-pengguna-heading" className="t-h2 font-bold">
+              Status Pengajuan ke Psikolog / Konselor
             </h2>
             <p className="t-meta">
-              Lembar Cerita yang kamu kirim ke Unit BK Kampus akan muncul di
-              sini beserta jadwal tindak lanjutnya.
+              Lembar Cerita yang kamu kirim ke psikolog atau konselor
+              profesional akan muncul di sini beserta jadwal tindak lanjutnya.
             </p>
           </div>
           <Link href="/cerita" className="btn btn-secondary btn-sm">
@@ -715,7 +715,8 @@ export function StudentDashboard() {
         {tickets.length === 0 ? (
           <div className="card">
             <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-              Belum ada Lembar Cerita yang dikirim ke antrean Konselor Kampus.
+              Belum ada Lembar Cerita yang dikirim ke antrean psikolog /
+              konselor.
             </p>
           </div>
         ) : (
@@ -766,7 +767,7 @@ export function StudentDashboard() {
                       }}
                     >
                       <strong className="block text-[#2D2A26]">
-                        Catatan Tindak Lanjut Konselor:
+                        Catatan Tindak Lanjut Psikolog / Konselor:
                       </strong>
                       <span style={{ color: "var(--text-secondary)" }}>
                         {tck.counselorNotes}

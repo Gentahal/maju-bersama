@@ -93,7 +93,7 @@ export async function PATCH(req: NextRequest) {
   const user = await getSessionUserFromRequest(req);
   if (!user) {
     return NextResponse.json(
-      { errorCode: "UNAUTHENTICATED", message: "Belum masuk ke akun kampus." },
+      { errorCode: "UNAUTHENTICATED", message: "Belum masuk ke akun." },
       { status: 401 },
     );
   }

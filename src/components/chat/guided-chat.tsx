@@ -629,8 +629,8 @@ export function GuidedChat() {
             Langkah awal menenangkan diri:
           </strong>{" "}
           Atur napas perlahan, basuh wajah dengan air dingin, dan jangan sungkan
-          menghubungi orang terdekat di asrama atau kampusmu untuk menemani saat
-          ini.
+          menghubungi orang terdekat, keluarga, atau teman di sekitarmu untuk
+          menemani saat ini.
         </div>
 
         {isAnalyzing && (

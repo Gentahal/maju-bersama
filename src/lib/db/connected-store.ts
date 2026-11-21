@@ -173,7 +173,7 @@ export const DEMO_ACCOUNTS: Record<
     email: "raka.putra@student.telkomuniversity.ac.id",
     name: "Raka Putra",
     role: "STUDENT",
-    faculty: "Fakultas Informatika",
+    faculty: "Pengguna Umum",
     demoPassword: DEFAULT_DEMO_PASSWORD,
   },
   COUNSELOR: {
@@ -181,15 +181,15 @@ export const DEMO_ACCOUNTS: Record<
     email: "nadia.psikolog@telkomuniversity.ac.id",
     name: "Nadia Kusuma, M.Psi., Psikolog",
     role: "COUNSELOR",
-    faculty: "Unit BK Kemahasiswaan",
+    faculty: "Praktik Psikolog & Konselor Profesional",
     demoPassword: DEFAULT_DEMO_PASSWORD,
   },
   ADMIN: {
     id: "usr-demo-admin",
     email: "admin.kemahasiswaan@telkomuniversity.ac.id",
-    name: "Admin Direktorat Kemahasiswaan",
+    name: "Admin Layanan LIRA",
     role: "ADMIN",
-    faculty: "Direktorat Kemahasiswaan",
+    faculty: "Tim Pengelola Layanan",
     demoPassword: DEFAULT_DEMO_PASSWORD,
   },
 };
@@ -216,7 +216,7 @@ function createInitialState(): ConnectedDatabaseState {
         email: "alya.sari@student.telkomuniversity.ac.id",
         name: "Alya (Nama Panggilan)",
         role: "STUDENT",
-        faculty: "Fakultas Industri Kreatif",
+        faculty: "Pengguna Umum",
         passwordHash: demoHash,
         createdAt: daysAgo(10),
       },
@@ -225,7 +225,7 @@ function createInitialState(): ConnectedDatabaseState {
         email: "dimas.pradana@student.telkomuniversity.ac.id",
         name: "Dimas (Samaran)",
         role: "STUDENT",
-        faculty: "Fakultas Teknik Elektro",
+        faculty: "Pengguna Umum",
         passwordHash: demoHash,
         createdAt: daysAgo(8),
       },
@@ -254,8 +254,8 @@ function createInitialState(): ConnectedDatabaseState {
         userId: DEMO_ACCOUNTS.STUDENT.id,
         moodScore: 4,
         energyScore: 4,
-        triggers: ["Akademik"],
-        shortNote: "Mulai menyicil bab revisi tugas akhir.",
+        triggers: ["Pekerjaan / Studi"],
+        shortNote: "Mulai menyicil pekerjaan yang sempat tertunda.",
         createdAt: daysAgo(5),
       },
       {
@@ -263,8 +263,8 @@ function createInitialState(): ConnectedDatabaseState {
         userId: DEMO_ACCOUNTS.STUDENT.id,
         moodScore: 3,
         energyScore: 3,
-        triggers: ["Akademik", "Tidur"],
-        shortNote: "Tidur baru jam 2 pagi karena praktikum.",
+        triggers: ["Pekerjaan / Studi", "Tidur"],
+        shortNote: "Tidur baru jam 2 pagi karena lembur menyelesaikan target.",
         createdAt: daysAgo(4),
       },
       {
@@ -272,8 +272,8 @@ function createInitialState(): ConnectedDatabaseState {
         userId: DEMO_ACCOUNTS.STUDENT.id,
         moodScore: 2,
         energyScore: 2,
-        triggers: ["Akademik", "Tidur", "Keuangan"],
-        shortNote: "Rabu terasa berat, kepala penuh memikirkan jadwal bimbingan.",
+        triggers: ["Pekerjaan / Studi", "Tidur", "Keuangan"],
+        shortNote: "Rabu terasa berat, kepala penuh memikirkan tenggat dan tagihan.",
         createdAt: daysAgo(3),
       },
       {
@@ -290,8 +290,8 @@ function createInitialState(): ConnectedDatabaseState {
         userId: DEMO_ACCOUNTS.STUDENT.id,
         moodScore: 3,
         energyScore: 3,
-        triggers: ["Akademik"],
-        shortNote: "Sudah menyusun lembar cerita untuk dibawa ke BK kampus.",
+        triggers: ["Pekerjaan / Studi"],
+        shortNote: "Sudah menyusun lembar cerita untuk dibawa ke sesi konseling.",
         createdAt: daysAgo(1),
       },
       {
@@ -299,7 +299,7 @@ function createInitialState(): ConnectedDatabaseState {
         userId: "usr-student-2",
         moodScore: 2,
         energyScore: 2,
-        triggers: ["Keluarga", "Akademik"],
+        triggers: ["Keluarga", "Pekerjaan / Studi"],
         shortNote: null,
         createdAt: daysAgo(2),
       },
@@ -308,7 +308,7 @@ function createInitialState(): ConnectedDatabaseState {
         userId: "usr-student-3",
         moodScore: 2,
         energyScore: 1,
-        triggers: ["Tidur", "Akademik", "Keuangan"],
+        triggers: ["Tidur", "Pekerjaan / Studi", "Keuangan"],
         shortNote: null,
         createdAt: daysAgo(1),
       },
@@ -318,20 +318,20 @@ function createInitialState(): ConnectedDatabaseState {
         id: "TCK-2026-0101",
         studentId: "usr-student-3",
         studentAlias: "Dimas (Samaran)",
-        studentFaculty: "Fakultas Teknik Elektro",
+        studentFaculty: "Pengguna Umum",
         counselorId: DEMO_ACCOUNTS.COUNSELOR.id,
         aiTriageLevel: "KRISIS",
         finalTriageLevel: "KRISIS",
         isOverridden: false,
         storySheetJson: {
           perasaan:
-            "Merasa sangat putus asa, tidak sanggup lagi melanjutkan semester ini, dan sempat terpikir ingin mengakhiri semuanya karena takut mengecewakan orang tua.",
+            "Merasa sangat putus asa, tidak sanggup lagi menghadapi tekanan bulan ini, dan sempat terpikir ingin mengakhiri semuanya karena takut mengecewakan keluarga.",
           durasi: "Hampir 1 bulan terakhir, memburuk 3 hari ini",
           pemicu:
-            "Nilai proyek semester turun drastis dan kiriman biaya bulanan terlambat",
+            "Evaluasi proyek kerja menurun drastis dan tekanan biaya bulanan menumpuk",
           tingkat_gangguan: 5,
           yang_sudah_dicoba:
-            "Mengurung diri di kamar kos dan mematikan notifikasi ponsel",
+            "Mengurung diri di kamar dan mematikan notifikasi ponsel",
           pertanyaan:
             "Bagaimana supaya pikiran ingin menyerah ini berhenti dan saya bisa bicara dengan aman?",
           kalimat_pembuka:
@@ -342,22 +342,22 @@ function createInitialState(): ConnectedDatabaseState {
           {
             role: "user",
             content:
-              "Nilai proyek semesterku anjlok dan kiriman uang kos terlambat. Rasanya buntu sekali sebulan ini.",
+              "Target proyekku berantakan dan tekanan biaya bulanan menumpuk. Rasanya buntu sekali sebulan ini.",
           },
           {
             role: "assistant",
             content:
-              "Terima kasih sudah berbagi. Kedengarannya beban kuliah dan biaya bulanan datang bersamaan. Seberapa besar hal ini mengganggu aktivitas harianmu (skala 1-5)?",
+              "Terima kasih sudah berbagi. Kedengarannya beban pekerjaan dan biaya bulanan datang bersamaan. Seberapa besar hal ini mengganggu aktivitas harianmu (skala 1-5)?",
           },
           {
             role: "user",
             content:
-              "Skala 5. Tiga hari ini aku mengurung diri di kamar kos dan sempat terpikir tidak sanggup lagi melanjutkan semuanya.",
+              "Skala 5. Tiga hari ini aku mengurung diri di kamar dan sempat terpikir tidak sanggup lagi melanjutkan semuanya.",
           },
         ],
         status: "DITINJAU",
         counselorNotes:
-          "Prioritas utama: sudah dihubungi via kontak darurat & dijadwalkan pendampingan tatap muka hari ini bersama Unit BK.",
+          "Prioritas utama: sudah dihubungi via kontak darurat & dijadwalkan pendampingan tatap muka hari ini bersama tim konselor.",
         createdAt: daysAgo(1),
         updatedAt: daysAgo(0),
       },
@@ -365,30 +365,30 @@ function createInitialState(): ConnectedDatabaseState {
         id: "TCK-2026-0102",
         studentId: DEMO_ACCOUNTS.STUDENT.id,
         studentAlias: "Raka Putra",
-        studentFaculty: "Fakultas Informatika",
+        studentFaculty: "Pengguna Umum",
         counselorId: DEMO_ACCOUNTS.COUNSELOR.id,
         aiTriageLevel: "PROFESIONAL",
         finalTriageLevel: "PROFESIONAL",
         isOverridden: false,
         storySheetJson: {
           perasaan:
-            "Merasa sangat lelah secara fisik dan mental, cemas terus-menerus setiap membuka laptop untuk skripsi, dan dada terasa sesak saat malam.",
-          durasi: "Sekitar 3 minggu terakhir sejak revisi proposal",
+            "Merasa sangat lelah secara fisik dan mental, cemas terus-menerus setiap membuka laptop untuk bekerja, dan dada terasa sesak saat malam.",
+          durasi: "Sekitar 3 minggu terakhir sejak tenggat proyek besar",
           pemicu:
-            "Ekspektasi tinggi terhadap tugas akhir dan pola tidur berantakan di kos Bojongsoang",
+            "Ekspektasi tinggi terhadap target pekerjaan dan pola tidur yang berantakan",
           tingkat_gangguan: 4,
           yang_sudah_dicoba:
             "Mencoba teknik Pomodoro 25/5 dan latihan napas kotak, tetapi masih sulit tidur",
           pertanyaan:
-            "Bagaimana cara mengelola rasa takut gagal saat bimbingan dan mengatur ritme tidur?",
+            "Bagaimana cara mengelola rasa takut gagal saat evaluasi kerja dan mengatur ritme tidur?",
           kalimat_pembuka:
-            "Aku bingung mulai dari mana, tapi tiga minggu ini aku sulit tidur setiap memikirkan tugas akhir.",
+            "Aku bingung mulai dari mana, tapi tiga minggu ini aku sulit tidur setiap memikirkan beban pekerjaanku.",
         },
         allowRawTranscript: false,
         rawTranscript: null,
         status: "DIJADWALKAN",
         counselorNotes:
-          "Sesi konseling perdana dijadwalkan Kamis pukul 13.30 WIB di Ruang Konseling Gedung Bangkit Lt. 2.",
+          "Sesi konseling perdana dijadwalkan Kamis pukul 13.30 WIB (daring / tatap muka sesuai pilihan pengguna).",
         createdAt: daysAgo(2),
         updatedAt: daysAgo(1),
       },
@@ -396,22 +396,22 @@ function createInitialState(): ConnectedDatabaseState {
         id: "TCK-2026-0103",
         studentId: "usr-student-2",
         studentAlias: "Alya (Nama Panggilan)",
-        studentFaculty: "Fakultas Industri Kreatif",
+        studentFaculty: "Pengguna Umum",
         counselorId: null,
         aiTriageLevel: "RINGAN",
         finalTriageLevel: "PROFESIONAL",
         isOverridden: true,
         storySheetJson: {
           perasaan:
-            "Kewalahan membagi waktu antara tugas studio desain dan tuntutan keluarga di rumah.",
+            "Kewalahan membagi waktu antara tuntutan pekerjaan kreatif dan ekspektasi keluarga di rumah.",
           durasi: "2 minggu terakhir",
-          pemicu: "Konflik komunikasi dengan orang tua dan deadline pameran studio",
+          pemicu: "Konflik komunikasi dengan keluarga dan tenggat proyek klien",
           tingkat_gangguan: 3,
           yang_sudah_dicoba: "Menulis 3 prioritas harian dan bercerita ke teman",
           pertanyaan:
             "Bagaimana menetapkan batas yang sehat dengan keluarga tanpa merasa bersalah?",
           kalimat_pembuka:
-            "Saya ingin belajar cara berkomunikasi dengan orang tua soal beban kuliah saya.",
+            "Saya ingin belajar cara berkomunikasi dengan keluarga soal beban aktivitas harian saya.",
         },
         allowRawTranscript: false,
         rawTranscript: null,
@@ -424,8 +424,8 @@ function createInitialState(): ConnectedDatabaseState {
     ],
     policyConfig: {
       id: "pol-v1-4",
-      version: "v1.4-reviewed",
-      reviewerName: "Tim Psikolog & Konselor Mitra Unit BK Kampus",
+      version: "v1.5-reviewed",
+      reviewerName: "Tim Psikolog Klinis & Konselor Profesional LIRA",
       reviewedAt: "2026-11-18",
       explicitCrisis: [...crisisKeywordsData.explicit],
       ambiguousCrisis: [...crisisKeywordsData.ambiguous],
@@ -604,10 +604,10 @@ export async function authenticateConnectedUser(params: {
         id: `usr-${Date.now().toString(36)}`,
         email:
           normalizedEmail ||
-          `mahasiswa.${Date.now().toString(36)}@telkomuniversity.ac.id`,
-        name: params.name?.trim() || "Mahasiswa Terhubung",
+          `pengguna.${Date.now().toString(36)}@lira.local`,
+        name: params.name?.trim() || "Pengguna Terhubung",
         role: params.role ?? "STUDENT",
-        faculty: params.faculty?.trim() || "Fakultas Informatika",
+        faculty: params.faculty?.trim() || "Pengguna Umum",
         passwordHash: hashPassword(rawPassword),
       },
     });
@@ -667,10 +667,10 @@ export async function authenticateConnectedUser(params: {
     id: `usr-${Date.now().toString(36)}`,
     email:
       normalizedEmail ||
-      `mahasiswa.${Date.now().toString(36)}@telkomuniversity.ac.id`,
-    name: params.name?.trim() || "Mahasiswa Terhubung",
+      `pengguna.${Date.now().toString(36)}@lira.local`,
+    name: params.name?.trim() || "Pengguna Terhubung",
     role: params.role ?? "STUDENT",
-    faculty: params.faculty?.trim() || "Fakultas Informatika",
+    faculty: params.faculty?.trim() || "Pengguna Umum",
     passwordHash: hashPassword(rawPassword),
     createdAt: new Date().toISOString(),
   };
@@ -1054,7 +1054,7 @@ function mapPrismaTicketToRecord(row: {
     id: row.id,
     studentId: row.studentId,
     studentAlias:
-      row.studentAlias || row.student?.name || "Mahasiswa (Samaran)",
+      row.studentAlias || row.student?.name || "Pengguna (Samaran)",
     studentFaculty: row.studentFaculty ?? row.student?.faculty ?? null,
     counselorId: row.counselorId,
     aiTriageLevel: row.aiTriageLevel,
@@ -1144,7 +1144,7 @@ export async function createCaseTicket(params: {
         id,
         studentId: params.studentId,
         studentAlias:
-          params.studentAlias?.trim() || user?.name || "Mahasiswa (Samaran)",
+          params.studentAlias?.trim() || user?.name || "Pengguna (Samaran)",
         studentFaculty: params.studentFaculty ?? user?.faculty ?? null,
         aiTriageLevel: params.aiTriageLevel,
         finalTriageLevel: params.finalTriageLevel ?? params.aiTriageLevel,
@@ -1172,7 +1172,7 @@ export async function createCaseTicket(params: {
     id: `TCK-2026-0${ticketNum}`,
     studentId: params.studentId,
     studentAlias:
-      params.studentAlias?.trim() || user?.name || "Mahasiswa (Samaran)",
+      params.studentAlias?.trim() || user?.name || "Pengguna (Samaran)",
     studentFaculty: params.studentFaculty ?? user?.faculty ?? null,
     counselorId: null,
     aiTriageLevel: params.aiTriageLevel,
@@ -1368,12 +1368,12 @@ export async function getAnonymousAdminInsights() {
   const followUpResolutionRate =
     totalTickets > 0 ? Math.round((handledCount / totalTickets) * 100) : 100;
 
-  const topTriggerName = triggerTrends[0]?.trigger ?? "Akademik";
+  const topTriggerName = triggerTrends[0]?.trigger ?? "Pekerjaan / Studi";
 
   return {
     generatedAt: new Date().toISOString(),
     privacyGuarantee:
-      "Data diagregasi secara anonim. Isi cerita dan identitas mahasiswa tidak disertakan.",
+      "Data diagregasi secara anonim. Isi cerita dan identitas pengguna tidak disertakan.",
     totalStudentsConnected,
     totalCheckIns,
     totalTickets,
@@ -1382,7 +1382,7 @@ export async function getAnonymousAdminInsights() {
     triageDistribution,
     statusDistribution,
     triggerTrends,
-    macroInsightSummary: `Pemicu stres tertinggi mahasiswa saat ini adalah ${topTriggerName} (${triggerTrends[0]?.percentage ?? 0}% dari total check-in). Tingkat tindak lanjut tiket konseling mencapai ${followUpResolutionRate}%, dengan ${triageDistribution.KRISIS} kasus prioritas krisis dan ${triageDistribution.PROFESIONAL} kasus konseling profesional.`,
+    macroInsightSummary: `Pemicu stres tertinggi pengguna saat ini adalah ${topTriggerName} (${triggerTrends[0]?.percentage ?? 0}% dari total check-in). Tingkat tindak lanjut tiket konseling mencapai ${followUpResolutionRate}%, dengan ${triageDistribution.KRISIS} kasus prioritas krisis dan ${triageDistribution.PROFESIONAL} kasus konseling profesional.`,
   };
 }
 
@@ -1460,7 +1460,7 @@ export async function updateActivePolicyConfig(params: {
         version: params.version.trim() || "v1.4-reviewed",
         reviewerName:
           params.reviewerName.trim() ||
-          "Tim Psikolog & Konselor Mitra Unit BK Kampus",
+          "Tim Psikolog Klinis & Konselor Profesional LIRA",
         reviewedAt: validDate,
         explicitCrisis,
         ambiguousCrisis,
@@ -1642,7 +1642,7 @@ export async function addManagedService(input: {
         url: input.url?.trim() || null,
         jam: input.jam.trim() || "Senin–Jumat 08.00–16.00 WIB",
         catatan: input.catatan.trim(),
-        sumber: input.sumber.trim() || "Verifikasi Admin Kampus",
+        sumber: input.sumber.trim() || "Verifikasi Admin",
         tanggalVerifikasi,
         statusVerifikasi: "terverifikasi",
       },
@@ -1665,7 +1665,7 @@ export async function addManagedService(input: {
     url: input.url?.trim() || null,
     jam: input.jam.trim() || "Senin–Jumat 08.00–16.00 WIB",
     catatan: input.catatan.trim(),
-    sumber: input.sumber.trim() || "Verifikasi Admin Kampus",
+    sumber: input.sumber.trim() || "Verifikasi Admin",
     tanggal_verifikasi: tanggalVerifikasi,
     status_verifikasi: "terverifikasi",
   };

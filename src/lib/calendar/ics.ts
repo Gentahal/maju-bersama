@@ -44,7 +44,7 @@ export function buildWeeklyCheckInIcs({
   day,
   hour = 19,
   minute = 0,
-  studentName = "Mahasiswa",
+  studentName = "Pengguna",
   referenceDate = new Date(),
 }: {
   day: WeekdayCode;

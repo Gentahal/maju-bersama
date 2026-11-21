@@ -225,8 +225,8 @@ export function HelpSheet() {
             Langkah awal menenangkan diri &amp; orang terdekat:
           </strong>{" "}
           Atur napas perlahan, basuh wajah dengan air dingin, dan jangan sungkan
-          menghubungi teman sekamar, keluarga, atau dosen wali di kampus untuk
-          menemanimu secara langsung.
+          menghubungi teman terdekat, keluarga, atau orang yang kamu percaya
+          untuk menemanimu secara langsung.
         </div>
 
         <Link

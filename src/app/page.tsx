@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { ConsentGate } from "@/components/onboarding/consent-gate";
-import { AmbientBubbles } from "@/components/layout/ambient-bubbles";
+import { LiraLanding } from "@/components/landing/lira-landing";
 import { isLocalEndpointUrl } from "@/lib/ai/hermes";
 
 export const metadata: Metadata = {
-  title: "Beranda",
+  title: "LIRA — A Little Light Along the Way",
   description:
-    "Ruang tenang untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, tanpa akun.",
+    "LIRA membantu kamu memahami perasaan, menyusun cerita, dan menemukan arah berikutnya. Pendamping awal, bukan konselor profesional.",
 };
 
 export default function HomePage() {
@@ -17,9 +16,8 @@ export default function HomePage() {
   const isLocalAi = isLocalEndpointUrl(baseUrl);
 
   return (
-    <div className="mx-auto flex w-full flex-col justify-center py-2 lg:py-6">
-      <AmbientBubbles />
-      <ConsentGate providerLabel={providerLabel} isLocalAi={isLocalAi} />
+    <div className="mx-auto w-full">
+      <LiraLanding providerLabel={providerLabel} isLocalAi={isLocalAi} />
     </div>
   );
 }

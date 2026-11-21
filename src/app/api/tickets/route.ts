@@ -49,8 +49,8 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * POST /api/tickets (PRD v1.4 F4 & 9.3)
- * Mengirimkan Lembar Cerita ke antrean Service Desk Konselor Kampus di Neon PostgreSQL.
+ * POST /api/tickets (PRD v1.5 F4 & 9.3)
+ * Mengirimkan Lembar Cerita ke antrean Service Desk Psikolog & Konselor di Neon PostgreSQL.
  */
 export async function POST(req: NextRequest) {
   const user = await getSessionUserFromRequest(req);
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       {
         errorCode: "UNAUTHENTICATED",
         message:
-          "Masuk ke Mode Terhubung (Akun Mahasiswa) terlebih dahulu untuk mengirim Lembar Cerita ke antrean Konselor Kampus.",
+          "Masuk ke Mode Terhubung terlebih dahulu untuk mengirim Lembar Cerita ke antrean Psikolog / Konselor.",
       },
       { status: 401 },
     );
