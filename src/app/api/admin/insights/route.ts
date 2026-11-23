@@ -20,6 +20,7 @@ const SelfCareStepSchema = z.object({
   ringkasan: z.string().min(1).max(400),
   langkah: z.array(z.string().min(1)).min(1),
   cocokUntuk: z.array(z.string().min(1)).default(["stres ringan"]),
+  strategi: z.string().max(40).optional(),
 });
 
 const AdminUpdateSchema = z.discriminatedUnion("action", [

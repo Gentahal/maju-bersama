@@ -16,6 +16,14 @@ import {
 } from "@/components/ui/loading-indicator";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
 import { DeleteDataDialog } from "@/components/privacy/delete-data-dialog";
+import { CounselorPicker } from "@/components/counselors/counselor-picker";
+import {
+  getCounselorProfile,
+  matchCounselors,
+  type ConsultMode,
+} from "@/lib/counselors/directory";
+import { detectLifeDomains } from "@/lib/ai/domain-knowledge";
+import { topicsToDomains } from "@/lib/ai/story-topics";
 
 const TEXT_SECTIONS: Array<{
   key: StorySectionKey;
@@ -146,6 +154,32 @@ export function StoryReview() {
     null,
   );
   const [ticketError, setTicketError] = useState<string | null>(null);
+  const [consultMode, setConsultMode] = useState<ConsultMode>("daring");
+  const selectedTopics = useSessionStore((s) => s.selectedTopics);
+  const storyDomains = Array.from(
+    new Set([
+      ...topicsToDomains(selectedTopics),
+      ...(triageResult?.domain ?? []),
+      ...detectLifeDomains(
+        messages.filter((m) => m.role === "user").map((m) => m.content),
+        3,
+      ),
+    ]),
+  ).slice(0, 3);
+  // Rekomendasi teratas dipilih otomatis; pengguna bisa mengganti atau memilih antrean umum.
+  const [selectedCounselorId, setSelectedCounselorId] = useState<string | null>(
+    () => matchCounselors({ domains: storyDomains, mode: "daring", limit: 1 })[0]?.profile.id ?? null,
+  );
+  const handleModeChange = (mode: ConsultMode) => {
+    setConsultMode(mode);
+    const current = getCounselorProfile(selectedCounselorId);
+    if (current && !current.mode.includes(mode)) {
+      setSelectedCounselorId(
+        matchCounselors({ domains: storyDomains, mode, limit: 1 })[0]?.profile.id ?? null,
+      );
+    }
+  };
+  const selectedCounselor = getCounselorProfile(selectedCounselorId);
 
   const handleSendToCounselor = async () => {
     if (isSendingTicket) return;
@@ -206,6 +240,8 @@ export function StoryReview() {
           aiTriageLevel: aiLevel,
           // Server menentukan level akhir (tidak pernah di bawah level AI/sinyal krisis).
           sessionCrisisSignal: crisisSignal,
+          counselorProfileId: selectedCounselorId,
+          consultMode,
           allowRawTranscript,
           rawTranscript: allowRawTranscript
             ? messages.map((m) => ({ role: m.role, content: m.content }))
@@ -583,6 +619,14 @@ export function StoryReview() {
                 Kirim ke Psikolog / Konselor Profesional
               </span>
 
+              <CounselorPicker
+                domains={storyDomains}
+                mode={consultMode}
+                onModeChange={handleModeChange}
+                selectedId={selectedCounselorId}
+                onSelect={setSelectedCounselorId}
+              />
+
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <input
                   type="text"
@@ -632,7 +676,16 @@ export function StoryReview() {
                   className="status-note status-note--success space-y-2 text-[0.875rem]"
                 >
                   <p className="font-bold">
-                    Terkirim ke Psikolog / Konselor (Tiket #{submittedTicketId}).
+                    Terkirim ke{" "}
+                    {selectedCounselor
+                      ? `${selectedCounselor.nama}, ${selectedCounselor.gelar}`
+                      : "antrean umum psikolog / konselor"}{" "}
+                    (Tiket #{submittedTicketId}).
+                  </p>
+                  <p className="text-xs">
+                    {consultMode === "daring"
+                      ? "Setelah psikolog/konselor menjadwalkan sesi, tombol WhatsApp ke nomor praktiknya muncul di Dasbor Pengguna."
+                      : "Setelah dijadwalkan, lokasi dan waktu tatap muka muncul di Dasbor Pengguna."}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Link

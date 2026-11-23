@@ -9,6 +9,8 @@ import {
 } from "@/lib/db/connected-store";
 import { requireRole } from "@/lib/auth/session";
 import { resolveTicketTriageLevels } from "@/lib/triage/ticket-level";
+import { getCounselorProfile } from "@/lib/counselors/directory";
+import { filterTicketsForCounselor } from "@/lib/counselors/visibility";
 
 const TriageLevelInput = z.enum(["RINGAN", "PROFESIONAL", "KRISIS"]);
 
@@ -19,6 +21,9 @@ const CreateTicketSchema = z.object({
   // Sinyal krisis sesi dari klien hanya boleh MENAIKKAN level, tidak pernah menurunkan.
   sessionCrisisSignal: z.enum(["none", "ambiguous", "explicit"]).optional(),
   allowRawTranscript: z.boolean().optional(),
+  // PRD v1.6: psikolog/konselor pilihan pengguna (kosong = antrean umum) & mode konsultasi
+  counselorProfileId: z.string().max(80).nullable().optional(),
+  consultMode: z.enum(["daring", "luring"]).nullable().optional(),
   // Selaras dengan batas chat (ChatHistoryRequestSchema: 200 pesan × 3000 karakter)
   rawTranscript: z
     .array(
@@ -43,7 +48,7 @@ export async function GET(req: NextRequest) {
 
   const tickets =
     auth.user.role === "COUNSELOR"
-      ? await listCaseTickets()
+      ? filterTicketsForCounselor(await listCaseTickets(), auth.user.id)
       : await listCaseTickets({ studentId: auth.user.id });
 
   return NextResponse.json(
@@ -83,6 +88,25 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const requestedProfileId = parsed.data.counselorProfileId ?? null;
+  const profile = getCounselorProfile(requestedProfileId);
+  if (requestedProfileId && !profile) {
+    return NextResponse.json(
+      { errorCode: "COUNSELOR_NOT_FOUND", message: "Psikolog/konselor yang dipilih tidak tersedia." },
+      { status: 400 },
+    );
+  }
+  const consultMode = parsed.data.consultMode ?? null;
+  if (profile && consultMode && !profile.mode.includes(consultMode)) {
+    return NextResponse.json(
+      {
+        errorCode: "MODE_NOT_SUPPORTED",
+        message: `${profile.nama} tidak melayani sesi ${consultMode === "daring" ? "daring" : "tatap muka"}.`,
+      },
+      { status: 400 },
+    );
+  }
+
   // Muat kata kunci krisis aktif (termasuk tambahan Admin) sebelum pemindaian Lapis 0.
   await getActivePolicyConfig();
   const { aiLevel, finalLevel } = resolveTicketTriageLevels({
@@ -102,6 +126,8 @@ export async function POST(req: NextRequest) {
     storySheetJson: parsed.data.storySheet,
     allowRawTranscript: parsed.data.allowRawTranscript,
     rawTranscript: parsed.data.rawTranscript,
+    counselorProfileId: profile?.id ?? null,
+    consultMode,
   });
 
   return NextResponse.json(
@@ -141,7 +167,7 @@ export async function DELETE(req: NextRequest) {
 
   const tickets =
     auth.user.role === "COUNSELOR"
-      ? await listCaseTickets()
+      ? filterTicketsForCounselor(await listCaseTickets(), auth.user.id)
       : await listCaseTickets({ studentId: auth.user.id });
 
   return NextResponse.json(

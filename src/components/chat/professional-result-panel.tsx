@@ -8,6 +8,9 @@ import {
 } from "@/components/ui/loading-indicator";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
 import type { TriageResult } from "@/lib/schemas/triage";
+import { LiraSummaryCard } from "./lira-summary-card";
+import { CopingStepList } from "./coping-step-list";
+import { ViolenceSafetyCard } from "@/components/safety/violence-safety-card";
 
 interface ProfessionalResultPanelProps {
   triageResult: TriageResult;
@@ -18,8 +21,9 @@ interface ProfessionalResultPanelProps {
 }
 
 /**
- * DESIGN 8, 9.4 & 15 — Layar "Hasil dan Langkah Berikutnya" untuk jalur
- * Perlu Dukungan Profesional. Satu aksi utama amber, tanpa skor klinis.
+ * PRD v1.6 — Hasil untuk jalur dukungan profesional (termasuk semua distress).
+ * Urutan sesuai feedback: ringkasan → validasi/coping sesuai kebutuhan → rujukan HALUS di akhir.
+ * Tidak ada kalimat "kamu butuh penanganan", label stres, skor, atau istilah klinis.
  */
 export function ProfessionalResultPanel({
   triageResult,
@@ -35,14 +39,13 @@ export function ProfessionalResultPanel({
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
-            Bicara dengan profesional bisa membantu.
+            Terima kasih sudah bercerita sejauh ini.
           </h1>
           <p
             className="t-body-lg prose-measure mt-3"
             style={{ color: "var(--text-secondary)" }}
           >
-            Siapkan ceritamu bersama Lira supaya lebih mudah memulai saat
-            bertemu konselor atau psikolog.
+            Ini rangkuman dari Lira tentang hal-hal yang kamu ceritakan.
           </p>
         </div>
 
@@ -58,16 +61,34 @@ export function ProfessionalResultPanel({
         </div>
       </section>
 
-      <section aria-label="Ringkasan ceritamu" className="card-elevated stack-4">
-        <p className="t-label">Dari yang kamu ceritakan</p>
-        <p className="t-body-lg prose-measure">
-          {triageResult.ringkasan_satu_kalimat}
-        </p>
-        <p
-          className="t-body prose-measure"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          {triageResult.alasan}
+      <LiraSummaryCard triageResult={triageResult} />
+
+      {triageResult.sinyal_kekerasan && <ViolenceSafetyCard />}
+
+      {triageResult.kebutuhan === "solusi" &&
+        triageResult.langkah_mandiri_ids.length > 0 && (
+          <section aria-labelledby="coping-heading" className="stack-3">
+            <h2 id="coping-heading" className="t-h3">
+              Beberapa langkah kecil yang bisa dicoba
+            </h2>
+            <CopingStepList stepIds={triageResult.langkah_mandiri_ids} />
+          </section>
+        )}
+
+      <section
+        aria-labelledby="rujukan-halus-heading"
+        className="card stack-3"
+        style={{ backgroundColor: "var(--bg-light)" }}
+      >
+        <h2 id="rujukan-halus-heading" className="t-h3">
+          Kamu tidak harus memikul ini sendirian
+        </h2>
+        <p className="t-body prose-measure" style={{ color: "var(--text-secondary)" }}>
+          Banyak orang merasa lebih ringan setelah ngobrol dengan psikolog atau
+          konselor tentang hal seperti ini. Kalau kamu mau, Lira bisa bantu
+          menyiapkan ceritamu supaya tidak perlu mengulang dari awal. Kamu yang
+          memutuskan kapan dan dengan siapa — di langkah berikutnya kamu bisa
+          memilih psikolog atau konselor yang cocok dengan ceritamu.
         </p>
       </section>
 

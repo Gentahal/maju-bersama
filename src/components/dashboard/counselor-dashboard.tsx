@@ -13,6 +13,17 @@ import {
   LoadingStatusCard,
 } from "@/components/ui/loading-indicator";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
+import { getCounselorProfile } from "@/lib/counselors/directory";
+import { CounselorBadge } from "@/components/counselors/counselor-picker";
+
+function toLocalInputValue(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+type QueueFilter = "semua" | "untukku" | "umum";
 
 const TRIAGE_BADGE: Record<
   DbTriageLevel,
@@ -58,6 +69,9 @@ export function CounselorDashboard() {
   const [overrideStatus, setOverrideStatus] =
     useState<DbTicketStatus>("DITINJAU");
   const [counselorNotes, setCounselorNotes] = useState("");
+  const [scheduledAtLocal, setScheduledAtLocal] = useState("");
+  const [meetingDetail, setMeetingDetail] = useState("");
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>("semua");
   const [isSaving, setIsSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
@@ -66,6 +80,8 @@ export function CounselorDashboard() {
     setOverrideLevel(ticket.finalTriageLevel);
     setOverrideStatus(ticket.status);
     setCounselorNotes(ticket.counselorNotes ?? "");
+    setScheduledAtLocal(toLocalInputValue(ticket.scheduledAt));
+    setMeetingDetail(ticket.meetingDetail ?? "");
     setSaveFeedback(null);
   };
 
@@ -100,6 +116,8 @@ export function CounselorDashboard() {
           setOverrideLevel(first.finalTriageLevel);
           setOverrideStatus(first.status);
           setCounselorNotes(first.counselorNotes ?? "");
+          setScheduledAtLocal(toLocalInputValue(first.scheduledAt));
+          setMeetingDetail(first.meetingDetail ?? "");
         }
       }
     } finally {
@@ -127,21 +145,59 @@ export function CounselorDashboard() {
     }
   };
 
+  const patchTicket = async (payload: Record<string, unknown>) =>
+    fetch(`/api/tickets/${selectedTicketId}/override`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+  const reloadTickets = async () => {
+    const ticketRes = await fetch("/api/tickets", { cache: "no-store" });
+    if (ticketRes.ok) {
+      const ticketData = (await ticketRes.json()) as {
+        tickets: CaseTicketRecord[];
+      };
+      setTickets(ticketData.tickets);
+    }
+  };
+
+  const handleReleaseToPool = async () => {
+    if (!selectedTicketId || isSaving) return;
+    setIsSaving(true);
+    setSaveFeedback(null);
+    try {
+      const res = await patchTicket({ releaseToPool: true, status: "BARU" });
+      if (res.ok) {
+        await reloadTickets();
+        setSaveFeedback("Tiket dilepas ke antrean umum agar bisa ditangani psikolog/konselor lain.");
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleSaveOverride = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTicketId || isSaving) return;
     setIsSaving(true);
     setSaveFeedback(null);
     try {
-      const res = await fetch(`/api/tickets/${selectedTicketId}/override`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          finalTriageLevel: overrideLevel,
-          status: overrideStatus,
-          counselorNotes,
-        }),
+      const scheduledIso = scheduledAtLocal
+        ? new Date(scheduledAtLocal).toISOString()
+        : null;
+      const nextStatus =
+        scheduledIso && (overrideStatus === "BARU" || overrideStatus === "DITINJAU")
+          ? "DIJADWALKAN"
+          : overrideStatus;
+      const res = await patchTicket({
+        finalTriageLevel: overrideLevel,
+        status: nextStatus,
+        counselorNotes,
+        scheduledAt: scheduledIso,
+        meetingDetail: meetingDetail.trim() || null,
       });
+      if (nextStatus !== overrideStatus) setOverrideStatus(nextStatus);
       if (res.ok) {
         const ticketRes = await fetch("/api/tickets", { cache: "no-store" });
         if (ticketRes.ok) {
@@ -225,8 +281,18 @@ export function CounselorDashboard() {
     );
   }
 
+  const isMine = (t: CaseTicketRecord) =>
+    Boolean(counselor && getCounselorProfile(t.counselorProfileId)?.userId === counselor.id);
+  const visibleTickets = tickets.filter((t) =>
+    queueFilter === "untukku"
+      ? isMine(t)
+      : queueFilter === "umum"
+        ? !t.counselorProfileId
+        : true,
+  );
   const activeTicket =
-    tickets.find((t) => t.id === selectedTicketId) ?? tickets[0] ?? null;
+    tickets.find((t) => t.id === selectedTicketId) ?? visibleTickets[0] ?? null;
+  const activeProfile = getCounselorProfile(activeTicket?.counselorProfileId);
 
   return (
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
@@ -298,9 +364,36 @@ export function CounselorDashboard() {
             Antrean Triase Terurut Prioritas
           </h2>
 
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Saring antrean">
+            {(
+              [
+                ["semua", "Semua"],
+                ["untukku", "Ditujukan untukku"],
+                ["umum", "Antrean umum"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={queueFilter === value}
+                onClick={() => setQueueFilter(value)}
+                className="chip-filter btn-sm rounded-full px-3 py-1 text-xs"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[0.75rem] text-[#5C564E]">
+            Tiket krisis selalu tampil untuk semua psikolog/konselor yang bertugas.
+          </p>
+
           <div className="space-y-3">
-            {tickets.map((tck) => {
+            {visibleTickets.length === 0 && (
+              <p className="text-[0.875rem] text-[#5C564E]">Belum ada tiket di saringan ini.</p>
+            )}
+            {visibleTickets.map((tck) => {
               const badge = TRIAGE_BADGE[tck.finalTriageLevel];
+              const assigned = getCounselorProfile(tck.counselorProfileId);
               const isSelected = activeTicket?.id === tck.id;
               return (
                 <button
@@ -336,7 +429,12 @@ export function CounselorDashboard() {
                     {tck.studentAlias}
                   </p>
                   <p className="text-[0.8125rem] text-[#5C564E]">
-                    #{tck.id} • {tck.studentFaculty || "Pengguna"}
+                    #{tck.id} •{" "}
+                    {assigned
+                      ? `Untuk: ${assigned.nama}${isMine(tck) ? " (kamu)" : ""}`
+                      : "Antrean umum"}
+                    {tck.consultMode &&
+                      ` • ${tck.consultMode === "daring" ? "Daring (WA)" : "Tatap muka"}`}
                   </p>
 
                   <p className="mt-2 line-clamp-2 text-[0.875rem] text-[#2D2A26]">
@@ -387,6 +485,18 @@ export function CounselorDashboard() {
                   >
                     Lembar Cerita: {activeTicket.studentAlias}
                   </h2>
+                  <p className="t-meta flex flex-wrap items-center gap-1.5">
+                    {activeProfile ? (
+                      <>
+                        Dipilih pengguna: {activeProfile.nama}
+                        <CounselorBadge profile={activeProfile} />
+                      </>
+                    ) : (
+                      "Antrean umum"
+                    )}
+                    {activeTicket.consultMode &&
+                      ` • ${activeTicket.consultMode === "daring" ? "Daring via WhatsApp" : "Tatap muka"}`}
+                  </p>
                   <p className="t-meta">
                     {activeTicket.studentFaculty || "Pengguna"} • Dikirim{" "}
                     {new Intl.DateTimeFormat("id-ID", {
@@ -570,6 +680,45 @@ export function CounselorDashboard() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="jadwal-sesi" className="field-label text-[0.875rem]">
+                    Jadwal sesi
+                  </label>
+                  <input
+                    id="jadwal-sesi"
+                    type="datetime-local"
+                    value={scheduledAtLocal}
+                    onChange={(e) => setScheduledAtLocal(e.target.value)}
+                    className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="detail-sesi" className="field-label text-[0.875rem]">
+                    {activeTicket.consultMode === "luring"
+                      ? "Lokasi tatap muka"
+                      : "Catatan sesi daring"}
+                  </label>
+                  <input
+                    id="detail-sesi"
+                    type="text"
+                    maxLength={300}
+                    value={meetingDetail}
+                    onChange={(e) => setMeetingDetail(e.target.value)}
+                    placeholder={
+                      activeTicket.consultMode === "luring"
+                        ? "Mis. Klinik X, Jl. Y No. Z, ruang 2"
+                        : "Mis. Pengguna menghubungi via WhatsApp praktik 10 menit sebelum sesi"
+                    }
+                    className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
+                  />
+                </div>
+              </div>
+              <p className="text-[0.75rem] text-[#5C564E]">
+                Mengisi jadwal otomatis mengubah status menjadi &ldquo;Sesi Dijadwalkan&rdquo;.
+                Untuk sesi daring, pengguna akan melihat tombol WhatsApp ke nomor praktikmu.
+              </p>
+
               <div>
                 <label
                   htmlFor="counselor-notes"
@@ -600,6 +749,17 @@ export function CounselorDashboard() {
                       : "Simpan Override & Catatan Tindak Lanjut"}
                   </span>
                 </button>
+
+                {activeTicket.counselorProfileId && (
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => void handleReleaseToPool()}
+                    className="btn btn-secondary btn-sm w-full text-xs sm:w-auto"
+                  >
+                    Lepaskan ke antrean umum
+                  </button>
+                )}
 
                 <button
                   type="button"

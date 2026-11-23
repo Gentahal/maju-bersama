@@ -69,6 +69,10 @@ model CaseTicket {
   rawTranscriptJson  Json?        // Log obrolan mentah (hanya terisi jika allowRawTranscript = true)
   status             TicketStatus @default(BARU)
   counselorNotes     String?
+  counselorProfileId String?      // PRD v1.6: profil psikolog/konselor yang dipilih pengguna (null = antrean umum)
+  consultMode        String?      // PRD v1.6: "daring" (lanjut via WhatsApp) | "luring" (tatap muka)
+  scheduledAt        DateTime?    // PRD v1.6: jadwal sesi yang ditetapkan psikolog/konselor
+  meetingDetail      String?      // PRD v1.6: lokasi tatap muka / catatan sesi daring
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 }

@@ -1,6 +1,7 @@
 import {
   type LlmTriageOutput,
   type StructuredSignals,
+  type SupportNeed,
   type TriageLevel,
   type TriageResult,
 } from "@/lib/schemas/triage";
@@ -53,29 +54,45 @@ export function evaluateDeterministicTriage(
   return "ringan";
 }
 
+export interface MergeTriageContext {
+  /** Kebutuhan yang dipilih pengguna lewat tombol (mengalahkan tebakan AI). */
+  userSelectedNeed?: SupportNeed;
+  /** Sinyal kekerasan deterministik (KDRT, kekerasan seksual, ancaman). */
+  violenceDetected?: boolean;
+}
+
 /**
- * Combines deterministic rule baseline with LLM output per PRD 7.1 #4:
- * - Deterministic rules establish the minimum floor.
- * - LLM can ESCALATE (naikkan level) if it detects missed distress signals.
- * - LLM is strictly FORBIDDEN from downgrading (menurunkan level).
- * - Low impairment + short duration cannot be unnecessarily escalated by ambiguity alone (PRD 7.1 #5).
+ * Combines deterministic rule baseline with LLM output per PRD 7.1 #4 & PRD v1.6:
+ * - Deterministic rules establish the minimum floor; the LLM may only ESCALATE, never downgrade.
+ * - Distress (keputusan tim v1.6): SEMUA distress diarahkan ke dukungan profesional
+ *   (minimal "perlu_dukungan_profesional"), disampaikan dengan halus di akhir percakapan.
+ * - Eustress tidak pernah menurunkan level (mis. persiapan nikah yang mengganggu tidur 3 minggu tetap profesional).
+ * - Sinyal kekerasan menaikkan level minimal ke dukungan profesional.
+ * - Low impairment + short duration cannot be escalated by ambiguity alone (PRD 7.1 #5),
+ *   kecuali ada distress atau sinyal kekerasan.
+ * - Langkah mandiri (maks. 3, dari pustaka) tetap tersedia untuk semua level kecuali krisis,
+ *   karena coping disampaikan sebelum rujukan halus.
  */
 export function mergeTriageDecision(
   llmOutput: LlmTriageOutput,
   crisisScan: CrisisDetectionResult,
+  context: MergeTriageContext = {},
 ): TriageResult {
-  const ruleBaselineLevel = evaluateDeterministicTriage(
-    llmOutput.sinyal_terdeteksi,
-    crisisScan,
-  );
+  const signals = llmOutput.sinyal_terdeteksi;
+  const ruleBaselineLevel = evaluateDeterministicTriage(signals, crisisScan);
+
+  const violence = Boolean(context.violenceDetected || llmOutput.sinyal_kekerasan);
+  const isDistress = llmOutput.jenis_stres === "distress";
 
   const lowScoreShortDuration =
-    llmOutput.sinyal_terdeteksi.durasi_kategori === "kurang_2_minggu" &&
-    llmOutput.sinyal_terdeteksi.tingkat_gangguan !== null &&
-    llmOutput.sinyal_terdeteksi.tingkat_gangguan <= 2 &&
-    !llmOutput.sinyal_terdeteksi.meminta_profesional &&
+    signals.durasi_kategori === "kurang_2_minggu" &&
+    signals.tingkat_gangguan !== null &&
+    signals.tingkat_gangguan <= 2 &&
+    !signals.meminta_profesional &&
     crisisScan.signal === "none" &&
-    !llmOutput.sinyal_terdeteksi.konfirmasi_bahaya_krisis;
+    !signals.konfirmasi_bahaya_krisis &&
+    !isDistress &&
+    !violence;
 
   let finalLevel = maxTriageLevel(ruleBaselineLevel, llmOutput.level);
 
@@ -88,7 +105,16 @@ export function mergeTriageDecision(
     finalLevel = "ringan";
   }
 
+  if (isDistress || violence) {
+    finalLevel = maxTriageLevel(finalLevel, "perlu_dukungan_profesional");
+  }
+
   const escalatedByAi = LEVEL_RANK[finalLevel] > LEVEL_RANK[ruleBaselineLevel];
+
+  const kebutuhan: SupportNeed =
+    context.userSelectedNeed && context.userSelectedNeed !== "belum_jelas"
+      ? context.userSelectedNeed
+      : llmOutput.kebutuhan;
 
   return {
     level: finalLevel,
@@ -96,8 +122,14 @@ export function mergeTriageDecision(
     escalatedByAi,
     ringkasan_satu_kalimat: llmOutput.ringkasan_satu_kalimat,
     alasan: llmOutput.alasan,
-    sinyal_terdeteksi: llmOutput.sinyal_terdeteksi,
+    sinyal_terdeteksi: signals,
     langkah_mandiri_ids:
-      finalLevel === "ringan" ? llmOutput.langkah_mandiri_ids.slice(0, 3) : [],
+      finalLevel === "krisis_akut" ? [] : llmOutput.langkah_mandiri_ids.slice(0, 3),
+    kebutuhan,
+    jenis_stres: llmOutput.jenis_stres,
+    domain: llmOutput.domain,
+    poin_pembahasan: llmOutput.poin_pembahasan,
+    validasi: llmOutput.validasi,
+    sinyal_kekerasan: violence,
   };
 }

@@ -1,13 +1,13 @@
-# PRD LIRA (A Little Light Along the Way) v1.5 — Hybrid Ecosystem (Pengguna Umum 18+ & Psikolog/Konselor Profesional)
+# PRD LIRA (A Little Light Along the Way) v1.6 — Hybrid Ecosystem (Pengguna Umum 18+ & Psikolog/Konselor Profesional)
 
 **Techcomfest 2027 · Web Application Competition · Sub-Tema 3: Smart Lifestyle & Digital Wellbeing · SDG 3**
 
-Versi 1.5 (Generalisasi Pengguna Umum 18+, Psikolog & Konselor Profesional Umum, Rebrand LIRA, Studio Real-Time 2-Kolom, & Voice Note Kirim Otomatis) · 21 November 2026 · Batas pengumpulan karya: 18 Desember 2026, 23.59 WIB
+Versi 1.6 (Pilih Topik Cerita, Didengar vs. Saran, Eustress/Distress, Pengetahuan Domain, Gaya Bahasa Gen Z & Suara Natural, Rujukan Halus, & Psikolog Pilihan dengan Penugasan Langsung) · 23 November 2026 · Batas pengumpulan karya: 18 Desember 2026, 23.59 WIB
 
 ---
 
 ## Daftar Isi
-0. [Catatan Perubahan dari v1.4 ke v1.5](#0-catatan-perubahan-dari-v14-ke-v15)
+0. [Catatan Perubahan dari v1.5 ke v1.6](#0-catatan-perubahan-dari-v15-ke-v16)
 1. [Ringkasan Produk](#1-ringkasan-produk)
 2. [Masalah, Bukti, dan Lanskap](#2-masalah-bukti-dan-lanskap)
 3. [Ekosistem Pengguna & User Stories](#3-ekosistem-pengguna--user-stories)
@@ -31,7 +31,22 @@ Versi 1.5 (Generalisasi Pengguna Umum 18+, Psikolog & Konselor Profesional Umum,
 
 ---
 
-## 0. Catatan Perubahan dari v1.4 ke v1.5
+## 0. Catatan Perubahan dari v1.5 ke v1.6
+Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
+1. **Didengar vs. Butuh Saran:** Pengguna memilih apakah ingin didengar saja atau butuh saran. Lira menyesuaikan cara menanggapi, dan ringkasan akhir berbeda sesuai pilihan (F2).
+2. **Eustress vs. Distress (label internal):** Lira membedakan tekanan yang terasa menantang (eustress) dan yang membebani (distress). **Semua distress diarahkan ke profesional** lewat rujukan halus di akhir percakapan. Eustress tidak pernah menurunkan level (§7).
+3. **Ringkasan Akhir & Rujukan Halus:** Percakapan ditutup dengan poin pembahasan, validasi, dan coping. Rujukan ke profesional ditempatkan di akhir tanpa kalimat yang menyinggung (F3).
+4. **Pengetahuan Domain:** Kartu pengetahuan terkurasi untuk 12 domain kehidupan, termasuk pernikahan. Sinyal kekerasan (KDRT/kekerasan seksual/ancaman) memunculkan kartu keselamatan UPTD PPA & 112 (F2, F6).
+5. **Pustaka Coping Diperluas:** 10 langkah terkurasi yang mencakup 5 keluarga strategi regulasi afek (F3).
+6. **Psikolog Pilihan & Penugasan Langsung:** Pengguna memilih psikolog/konselor yang direkomendasikan berdasarkan topik ceritanya, dengan mode daring (WhatsApp praktik) atau tatap muka. Tiket ditujukan langsung ke psikolog tersebut, bukan ke admin (F4, F7, F8). Ini menjawab masalah "yang membalas ternyata admin" pada layanan sejenis.
+7. **Profil Simulasi & Nyata:** Profil simulasi ditandai jelas. Profil nyata hanya tampil dengan persetujuan tertulis dan nomor SIPP (§12).
+8. **Assessment klinis tidak dibangun:** Evaluasi tetap non-diagnostik, berbasis gangguan fungsi (mirip WSAS) dan durasi (§4).
+9. **Keamanan (perbaikan audit):** sesi cookie bertanda tangan HMAC, kata sandi wajib untuk login email, registrasi selalu berperan Pengguna, akun anonim terisolasi bagi tamu yang mengirim tiket, serta level tiket ditentukan server dan tidak pernah turun (§9, §10).
+10. **Pilih Topik Sebelum Bercerita:** Pengguna wajib memilih 1–2 topik (mis. Percintaan, Keluarga, Kuliah/sekolah) sebelum kolom chat terbuka. Tersedia opsi "Lainnya / campur aduk" (F2).
+11. **Gaya Bahasa Gen Z yang Natural:** Lira meniru gaya bicara pengguna, memahami bahasa gaul tanpa perlu dijelaskan, dan menghindari tanda khas AI. Kamus krisis ditambah ungkapan gaul seperti "unalive", "capek idup", dan "pengen ilang" (F2, §7).
+12. **Suara Lira Lebih Natural:** Efek DSP yang membuat suara bergetar dihapus, teks dinormalkan sebelum diucapkan, voice Indonesia terbaik yang terpasang dipilih otomatis, dan instruksi gaya TTS neural dibuat seperti voice note ke teman (§11).
+
+### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
 2. **Peran Konselor sebagai Psikolog & Konselor Profesional secara Umum:** Peran profesional pada *Service Desk* (`/counselor`), alur *handover*, dan direktori layanan mencakup **Psikolog Klinis berlisensi (HIMPSI/SIPP), Konselor Profesional, Psikolog Puskesmas/RS, maupun praktisi mitra** secara umum — bukan hanya dosen BK atau unit BK kampus.
 3. **Identitas Resmi LIRA (*A Little Light Along the Way*):** Penyatuan merek, *favicon*, logo navbar, halaman beranda editorial 3D, navigasi langsung per section (`Cara kerja`, `Mengenal LIRA`, `Ekspresi`, `Keamanan`), serta rute dasbor umum `/dasbor` (dengan *redirect* otomatis dari `/mahasiswa` demi kompatibilitas).
@@ -91,12 +106,16 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 3. **Persiapan Konseling & Multi-Channel Handover:** Sebagai pengguna yang ingin menemui profesional, saya ingin percakapan saya dirangkum menjadi **Lembar Cerita** yang dapat diunduh sebagai PDF, dikirim via WhatsApp, atau langsung dikirim ke antrean **Psikolog / Konselor Profesional** dengan nama samaran.
 4. **Kendali Penuh (Override):** Sebagai pengguna, saya ingin dapat mengubah jalur saran AI kapan saja jika merasa perlu langsung menyiapkan cerita untuk profesional.
 5. **Akses Darurat:** Sebagai pengguna dalam kondisi krisis, saya ingin tombol *"Butuh bantuan segera?"* selalu tersedia satu klik di setiap layar tanpa perlu login.
+5a. **Didengar atau Saran (v1.6):** Sebagai pengguna, saya ingin memilih apakah saya hanya ingin didengar atau butuh saran, agar tanggapan Lira sesuai kebutuhan saya saat itu.
+5b. **Rujukan yang Tidak Menyinggung (v1.6):** Sebagai pengguna yang sedang terbebani, saya ingin mendapat ringkasan dan langkah kecil lebih dulu, lalu tawaran ke profesional yang disampaikan dengan halus.
+5c. **Memilih Psikolog Sendiri (v1.6):** Sebagai pengguna, saya ingin memilih psikolog/konselor yang cocok dengan topik cerita saya, lengkap dengan alasan kecocokannya, serta memilih sesi daring atau tatap muka.
 
 ### B. Psikolog Klinis & Konselor Profesional (Service Desk)
 *Mencakup psikolog klinis berlisensi (HIMPSI/SIPP), konselor profesional praktik mandiri/klinik, maupun psikolog faskes mitra — bukan terbatas pada dosen BK kampus.*
 6. **Prioritas Triase:** Sebagai psikolog atau konselor profesional, saya ingin melihat daftar tiket masuk yang sudah diurutkan otomatis berdasarkan tingkat urgensi keselamatan agar kasus krisis tertangani lebih dulu.
 7. **Ringkasan Siap Baca:** Sebagai psikolog atau konselor, saya ingin membaca *Lembar Cerita* terstruktur (perasaan, durasi, pemicu, skala gangguan, upaya yang sudah dicoba, dan pertanyaan klien) daripada menyaring log obrolan mentah panjang (log mentah hanya tampil jika diizinkan eksplisit oleh pengguna).
 8. **Human-in-the-Loop Override:** Sebagai tenaga profesional, saya memegang otoritas klinis/profesional penuh untuk mengoreksi tingkat triase AI, menambahkan catatan tindak lanjut serta jadwal sesi (daring maupun tatap muka), dan memperbarui status penanganan tiket.
+8a. **Tiket untuk Saya (v1.6):** Sebagai psikolog/konselor, saya ingin melihat tiket yang ditujukan langsung kepada saya, menjadwalkan sesi daring/tatap muka, atau melepasnya ke antrean umum bila saya tidak bisa menangani.
 
 ### C. Admin Pengelola Layanan (Policy & Insights Manager)
 9. **Analitik Agregat Anonim:** Sebagai admin layanan, saya ingin melihat tren pemicu stres pengguna dan distribusi triase secara agregat anonim (tanpa akses sedikit pun ke isi cerita atau identitas individu) guna mengevaluasi kesiapan layanan.
@@ -110,9 +129,11 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 *   Menjalankan *Mode Tamu* secara *stateless* (tanpa penyimpanan server) dan *Mode Terhubung* secara persisten dengan pemisahan hak akses (*Role-Based Access Control*).
 *   Menghasilkan **Lembar Cerita** terstruktur dalam waktu kurang dari 5 menit untuk memudahkan sesi pertama bersama psikolog atau konselor profesional.
 *   Mencapai *False Negative Rate (FNR)* sebesar **0%** pada skenario krisis akut saat pengujian.
+*   Menutup setiap percakapan dengan ringkasan yang sesuai kebutuhan pengguna (didengar/saran) dan, bila perlu, rujukan profesional yang disampaikan dengan halus (v1.6).
 
 **Non-Tujuan:**
 *   Diagnosis klinis atau peresepan obat/suplemen oleh AI.
+*   Tes/assessment kesehatan mental berbasis skor (mis. PHQ-9/GAD-7) oleh AI. Psikolog umumnya menyelenggarakan asesmen sendiri, jadi LIRA hanya memakai evaluasi non-diagnostik berbasis gangguan fungsi dan durasi (v1.6).
 *   Fitur *video call* / *telemedicine* internal (komunikasi sesi konseling lanjutan diserahkan kepada psikolog/konselor melalui kanal pilihan seperti tatap muka, WhatsApp, atau platform pertemuan profesional).
 *   Forum diskusi publik antar-pengguna (menghindari risiko penularan emosi negatif dan beban moderasi).
 
@@ -128,9 +149,9 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 
 | Prioritas | Fitur & Modul |
 | :--- | :--- |
-| **P0 (Wajib — Selesai sebelum 6 Desember)** | • **F1:** Landing Page Editorial LIRA, Onboarding, Persetujuan 18+, & Pemilihan Mode (Tamu vs Akun Terhubung)<br>• **F2:** Ruang Cerita 2-Kolom Real-Time (Maskot Lira reaktif otomatis pasca-kirim + Orkestrasi Check-in & Safety Agent)<br>• **F3:** Langkah Mandiri Terkurasi + Latihan Napas Kotak 4-4-4-4 (untuk level Ringan)<br>• **F4:** Siapkan Ceritamu (Ekstraksi JSON, Layar Review/Edit, Ekspor PDF, Handover WhatsApp, & Kirim ke Psikolog/Konselor Profesional)<br>• **F5:** Peta Layanan Netral (Bandung Raya & Nasional) + Panduan Sesi Pertama & Alur BPJS<br>• **F6:** Tombol "Butuh bantuan segera?" Statis di Seluruh Halaman (Healing119 & 112)<br>• **F7:** Dasbor Pengguna (`/dasbor`, Check-in Proaktif 60 Detik, Ringkasan Pola Mingguan, & Status Tiket)<br>• **F8:** Dasbor Psikolog & Konselor (`/counselor`, *Service Desk*, Antrean Triase Prioritas, *Human Override*, Status Tiket)<br>• **F9:** Dasbor Admin Layanan (`/admin`, Analitik Agregat Anonim, Manajemen Berkas Kebijakan & Direktori)<br>• **F10:** Halaman Tentang, Galeri Ekspresi Lira, Berkas Kebijakan Berversi, & Tombol Hapus Data |
+| **P0 (Wajib — Selesai sebelum 6 Desember)** | • **F1:** Landing Page Editorial LIRA, Onboarding, Persetujuan 18+, & Pemilihan Mode (Tamu vs Akun Terhubung)<br>• **F2:** Ruang Cerita 2-Kolom Real-Time (Maskot Lira reaktif otomatis pasca-kirim + Orkestrasi Check-in & Safety Agent + pilihan Didengar/Saran + kartu pengetahuan domain)<br>• **F3:** Ringkasan Akhir Lira + Langkah Mandiri Terkurasi + Latihan Napas Kotak 4-4-4-4 + Rujukan Halus<br>• **F4:** Siapkan Ceritamu (Ekstraksi JSON, Layar Review/Edit, Ekspor PDF, Handover WhatsApp, & Kirim ke Psikolog/Konselor pilihan dengan mode daring/tatap muka)<br>• **F5:** Peta Layanan Netral (Bandung Raya & Nasional) + Panduan Sesi Pertama & Alur BPJS<br>• **F6:** Tombol "Butuh bantuan segera?" Statis di Seluruh Halaman (Healing119 & 112)<br>• **F7:** Dasbor Pengguna (`/dasbor`, Check-in Proaktif 60 Detik, Ringkasan Pola Mingguan, & Status Tiket)<br>• **F8:** Dasbor Psikolog & Konselor (`/counselor`, *Service Desk*, Antrean Triase Prioritas, tiket yang ditujukan langsung, penjadwalan daring/tatap muka, *Human Override*, Status Tiket)<br>• **F9:** Dasbor Admin Layanan (`/admin`, Analitik Agregat Anonim, Manajemen Berkas Kebijakan & Direktori)<br>• **F10:** Halaman Tentang, Galeri Ekspresi Lira, Berkas Kebijakan Berversi, & Tombol Hapus Data |
 | **P1 (Sudah Terimplementasi)** | • Input Pesan Suara (*Voice Note* 100% lokal di browser dengan kirim otomatis saat selesai rekam)<br>• Mesin Suara Khas Lira (`/api/tts` + Web Audio DSP) & Animated Splash Screen<br>• Animasi Panduan Pernapasan Interaktif 4-4-4-4 (CSS)<br>• Ekspor Pengingat Jadwal Check-in ke Kalender (`.ics` RFC 5545) |
-| **Ditunda (Arah Lanjutan)** | • Verifikasi lisensi STR/SIPP otomatis bagi pendaftaran mandiri psikolog klinis mitra<br>• Peta interaktif berbasis MapLibre/Google Maps cakupan seluruh provinsi Indonesia<br>• Notifikasi pengingat *opt-in* berbasis WhatsApp/Email |
+| **Ditunda (Arah Lanjutan)** | • Verifikasi lisensi STR/SIPP otomatis bagi pendaftaran mandiri psikolog klinis mitra<br>• Pengelolaan profil psikolog lewat dasbor admin (sementara lewat berkas `src/data/counselors.json`)<br>• Kalender ketersediaan & pemesanan slot sesi otomatis<br>• Peta interaktif berbasis MapLibre/Google Maps cakupan seluruh provinsi Indonesia<br>• Notifikasi pengingat *opt-in* berbasis WhatsApp/Email |
 
 ---
 
@@ -148,11 +169,48 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 *   **Sinkronisasi Mood Otomatis Pasca-Kirim:** Ekspresi dan aura warna Lira menyesuaikan otomatis mengikuti perasaan pengguna dari pesan yang sudah dikirim (*submitted*), tidak berubah prematur saat pengguna baru mengetik draf.
 *   **Alur Pertanyaan Terstruktur:** Lira menggali secara hangat (3–5 pertanyaan reflektif): situasi/pemicu, perasaan emosional/fisik, durasi, tingkat gangguan aktivitas harian (*bekerja, belajar, tidur, atau makan*, skala 1–5), dan hal yang sudah dicoba.
 *   **Kebebasan Bercerita & Voice Note Kirim Otomatis:** Tanpa batas kaku jumlah pesan; mendukung rekam suara lokal di browser yang langsung mengirim pesan saat tombol selesai ditekan (seperti WhatsApp).
+*   **Pilih Topik Cerita (v1.6):** Langkah pertama di `/cerita` adalah memilih **1–2 topik** sebelum kolom chat muncul. Urutan topik mengikuti topik curhat yang paling sering muncul: riset DiRI pada Gen Z Indonesia (pendidikan, percintaan, masa depan, kesehatan, keluarga), faktor relasi teman sebaya & keluarga pada I-NAMHS, dan alasan umum orang mencari konseling.
+
+    | Urutan | Topik | Contoh |
+    | :--- | :--- | :--- |
+    | 1 | Percintaan | Pacaran, putus, gebetan, *situationship*, susah *move on* |
+    | 2 | Keluarga | Orang tua, saudara, dibanding-bandingkan |
+    | 3 | Kuliah / sekolah | Tugas, skripsi, nilai, ujian |
+    | 4 | Pekerjaan | Atasan, lembur, *burnout*, cari kerja |
+    | 5 | Masa depan | *Quarter-life crisis*, bingung arah hidup |
+    | 6 | Diri sendiri | *Insecure*, *overthinking*, minder |
+    | 7 | Pertemanan & kesepian | Dijauhi, merantau, dirundung |
+    | 8 | Keuangan | Utang, pinjol, cicilan |
+    | 9 | Kesehatan | Sakit, susah tidur, cemas soal kesehatan |
+    | 10 | Pernikahan & rumah tangga | Pasangan, mertua, persiapan nikah |
+    | 11 | Mengasuh anak | Capek mengurus anak, peran baru |
+    | 12 | Kehilangan & duka | Ditinggal orang tersayang, keguguran |
+    | 13 | Lainnya / campur aduk | Belum tahu atau banyak hal sekaligus |
+
+    *   Setelah topik dipilih, Lira langsung membuka percakapan dengan kalimat pembuka sesuai topik (statis, tanpa menunggu AI).
+    *   Topik bisa diubah dari header ruang cerita. Topik juga dipakai untuk kartu pengetahuan domain dan pencocokan psikolog.
+*   **Gaya Bahasa Natural & Gen Z (v1.6):** Lira meniru gaya bicara pengguna: santai bila pengguna santai, rapi bila pengguna formal. Lira memahami bahasa gaul (gabut, mager, baper, gamon, ghosting, *situationship*, *red flag*, *overthinking*, *insecure*, *burnout*, sambat, *spill*, dll.) dan memakainya secukupnya. Lira menghindari tanda khas AI: tidak memakai daftar/markdown, tidak mengulang kalimat pengguna kata per kata, memvariasikan pembuka, kalimatnya pendek seperti chat, dan menulis kata secara utuh (tanpa "yg/gpp/bgt"). Temperatur model dinaikkan ke 0,7 agar balasan lebih bervariasi.
+*   **Pilihan Kebutuhan (v1.6):** Setelah pengguna bercerita sekali, muncul pilihan *Didengar saja · Butuh saran · Belum tahu* yang bisa diubah kapan saja dari header ruang cerita. Pilihan pengguna selalu mengalahkan tebakan AI.
+    *   *Didengar:* Lira hanya memantulkan dan memvalidasi, tanpa saran kecuali diminta.
+    *   *Butuh saran:* Lira tetap memvalidasi dulu, lalu membantu memilah masalah. Langkah lengkap dirangkum di akhir dari pustaka terkurasi.
+*   **Pengetahuan Domain (v1.6):** Domain kehidupan (pekerjaan, keuangan, pernikahan, relasi romantis, keluarga, pengasuhan, studi, duka, pertemanan, diri sendiri, masa depan, kesehatan) dideteksi dari kata kunci. Kartu pengetahuan terkurasi (`src/data/domain-knowledge.json`) disisipkan ke prompt sebagai panduan cara mendengar (hal yang digali, hal yang dihindari, catatan kultural), bukan materi diagnosis.
+*   **Sinyal Kekerasan (v1.6):** Frasa KDRT, kekerasan seksual, atau ancaman memunculkan kartu keselamatan statis (112 + UPTD PPA dari direktori terverifikasi), membuat Lira menanyakan keamanan pengguna, dan menaikkan level minimal ke dukungan profesional.
+*   **Rujukan Tidak di Tengah Percakapan (v1.6):** Lira tidak menyarankan psikolog di tengah percakapan kecuali diminta pengguna atau ada tanda bahaya.
 *   **Label Permanen:** *"AI pendengar, bukan konselor atau dokter."*
 
-### F3. Langkah Mandiri Terkurasi (P0)
-*   Aktif jika hasil klasifikasi adalah **Ringan**.
-*   *Handover Agent* memilih maksimal 3 intervensi dari **Pustaka Terkurasi** (bukan karangan bebas AI): Jeda Visual 20-20-20, Pernapasan Kotak 4-4-4, Peregangan Leher & Bahu, Ritme Kerja Pomodoro 25/5, atau Menulis Tiga Prioritas Hari Ini.
+### F3. Ringkasan Akhir, Langkah Mandiri Terkurasi, & Rujukan Halus (P0)
+*   **Ringkasan dari Lira (v1.6):** Setiap sesi yang diakhiri menampilkan poin pembahasan (dengan kata-kata pengguna), validasi hangat, dan topik yang terdeteksi. Tidak ada label jenis stres, skor, atau istilah klinis.
+*   **Langkah Mandiri:** *Handover Agent* memilih maksimal 3 intervensi dari **Pustaka Terkurasi** (bukan karangan bebas AI) untuk semua level kecuali krisis. Strateginya disesuaikan kebutuhan: mode saran mengutamakan penyelesaian masalah dan *reappraisal*; mode didengar mengutamakan penerimaan, dukungan sosial, dan regulasi tubuh.
+*   **Pustaka (10 langkah, draf tinjauan psikolog):**
+
+    | Keluarga strategi | Langkah |
+    | :--- | :--- |
+    | Regulasi tubuh | Pernapasan Kotak 4-4-4, *Cyclic Sighing*, Peregangan Leher & Bahu, Jeda Visual 20-20-20 |
+    | Penyelesaian masalah | Pomodoro 25/5, Menulis Tiga Prioritas Hari Ini |
+    | *Reappraisal* | Cek Pikiran dengan 3 Pertanyaan |
+    | Penerimaan | Grounding 5-4-3-2-1, Menulis Bebas 10 Menit |
+    | Dukungan sosial | Kirim Satu Pesan ke Orang Tepercaya |
+*   **Rujukan Halus (v1.6):** Untuk level dukungan profesional (termasuk semua distress), rujukan ditempatkan **paling akhir**, setelah ringkasan dan coping: *"Kamu tidak harus memikul ini sendirian… Kamu yang memutuskan kapan dan dengan siapa."* Tidak memakai kalimat "kamu butuh penanganan".
 *   Dilengkapi tombol **Override:** *"Siapkan cerita untuk konselor / psikolog"* kapan pun pengguna merasa butuh bantuan profesional.
 
 ### F4. Siapkan Ceritamu & Multi-Channel Handover (P0)
@@ -162,7 +220,8 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 *   **Tiga Opsi Handover:**
     1. **Unduh PDF:** Dihasilkan 100% di browser (`jspdf`) untuk dibawa ke psikolog klinis, konselor, klinik, atau Puskesmas BPJS mana pun.
     2. **Kirim via WhatsApp:** Membuka tautan `wa.me` ke layanan pilihan dengan draf pesan pembuka siap kirim untuk umum.
-    3. **Kirim ke Psikolog / Konselor Profesional (Mode Terhubung):** Mengirimkan *Lembar Cerita* langsung ke antrean *Service Desk* Psikolog & Konselor dalam satu klik (dengan opsi nama samaran & persetujuan eksplisit bila ingin melampirkan log obrolan mentah).
+    3. **Kirim ke Psikolog / Konselor Pilihan (v1.6):** Pengguna memilih mode **daring** (lanjut via WhatsApp praktik setelah dijadwalkan) atau **tatap muka**, lalu memilih psikolog/konselor dari rekomendasi atau **antrean umum**. Tersedia opsi nama samaran dan persetujuan eksplisit untuk melampirkan log obrolan mentah. Hanya bagian Lembar Cerita yang diaktifkan yang ikut terkirim. Tamu otomatis dibuatkan akun anonim pribadi yang terisolasi.
+*   **Rekomendasi Berbasis Aturan (v1.6):** Rekomendasi tidak dipilih AI dan tidak berbayar. Skornya: keahlian sesuai topik (+3 per topik), mode tersedia (+2), biaya sesuai (+1); hasil seri diurutkan menurut nama. Alasan selalu ditampilkan (*"Cocok karena: …"*).
 
 ### F5. Peta Layanan Netral & Panduan BPJS (P0)
 *   Direktori kartu layanan kesehatan mental di **Bandung Raya & Nasional** (Layanan Konseling & Psikolog Klinis Mitra, Puskesmas FKTP BPJS, Poli Kesehatan Jiwa RSUD/RSJ/RSHS, Layanan Pemerintah Gratis, Biro Psikologi berizin HIMPSI, dan Layanan Krisis 24 Jam).
@@ -178,14 +237,18 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 *   **Check-in Harian 60 Detik:** Input cepat suasana hati (1–5), tingkat energi (1–5), tag pemicu umum (**Pekerjaan / Studi**, **Tidur**, **Keuangan**, **Relasi**, **Keluarga**), serta catatan opsional.
 *   **Pengingat Proaktif (`.ics`):** Pengguna memilih hari & jam mingguan lalu mengunduh file kalender standar RFC 5545.
 *   **Ringkasan Pola Mingguan (*Pattern Agent*):** Grafik tren 7 check-in terakhir dan narasi deskriptif non-klinis, serta pemantauan status tiket pengajuan ke Psikolog / Konselor.
+*   **Status Penanganan (v1.6):** Kartu tiket menampilkan siapa yang menangani (dengan lencana *Profil simulasi* atau *SIPP*), mode, jadwal, lokasi/catatan, serta tombol **WhatsApp praktik** untuk sesi daring yang sudah dijadwalkan.
 
 ### F8. Dasbor Psikolog & Konselor (`/counselor`) — Service Desk & Human-in-the-Loop (P0)
 *   Ditujukan bagi **Psikolog Klinis & Konselor Profesional** secara umum.
 *   **Antrean Triase Terurut:** Menampilkan daftar tiket pengguna yang masuk, diurutkan otomatis berdasarkan urgensi (*Krisis Akut* $\rightarrow$ *Perlu Dukungan Profesional* $\rightarrow$ *Ringan*).
+*   **Visibilitas Tiket (v1.6):** Psikolog melihat tiket yang ditujukan ke profilnya, tiket antrean umum, dan tiket untuk profil yang belum punya akun. **Semua tiket KRISIS tampil untuk semua psikolog/konselor** karena krisis tidak boleh menunggu psikolog pilihan. Tersedia saringan *Semua · Ditujukan untukku · Antrean umum*.
 *   **Tampilan Lembar Cerita:** Psikolog/konselor membaca ringkasan terstruktur hasil kurasi pengguna (log obrolan mentah hanya muncul bila pengguna mencentang izin eksplisit).
 *   **Aksi Profesional:**
     *   *Override Level Triase:* Menyesuaikan klasifikasi AI berdasarkan penilaian profesional manusia.
-    *   *Manajemen Status Tiket:* Memperbarui status (`BARU`, `DITINJAU`, `DIJADWALKAN`, `SELESAI`) serta menulis jadwal sesi daring/tatap muka dan catatan tindak lanjut.
+    *   *Manajemen Status Tiket:* Memperbarui status (`BARU`, `DITINJAU`, `DIJADWALKAN`, `SELESAI`) serta menulis catatan tindak lanjut.
+    *   *Penjadwalan (v1.6):* Mengisi tanggal/jam sesi dan lokasi tatap muka atau catatan sesi daring. Mengisi jadwal otomatis mengubah status menjadi `DIJADWALKAN`.
+    *   *Lepaskan ke Antrean Umum (v1.6):* Bila tidak bisa menangani, psikolog melepas tiket agar psikolog lain dapat mengambilnya.
 
 ### F9. Dasbor Admin Layanan (`/admin`) — Insights & Manajemen Kebijakan (P0)
 *   **Analitik Agregat Anonim:** Grafik distribusi level triase, tren pemicu stres pengguna, dan tingkat penyelesaian tindak lanjut (100% agregat anonim tanpa akses ke cerita maupun identitas individu).
@@ -236,6 +299,17 @@ Sistem menggunakan pola **Structured Multi-Agent Orchestration** di mana setiap 
 *   **Perlu Dukungan Profesional:** Skala gangguan 4–5, atau durasi $\ge 2$ minggu dengan gangguan $\ge 3$, atau pengguna secara eksplisit menyatakan ingin berbicara dengan psikolog atau konselor.
 *   **Krisis Akut:** Terdeteksi sinyal eksplisit menyakiti diri atau bunuh diri. Langsung memicu panel darurat penuh tanpa menunggu pembuatan PDF.
 
+### Sumbu Kedua: Eustress vs. Distress & Kebutuhan (v1.6)
+*   **Eustress:** tekanan terasa sebagai tantangan yang masih bisa dihadapi (bersemangat, bermakna). **Distress:** tekanan terasa membebani/mengancam (sedih, cemas, takut, putus asa, kewalahan). Label ini internal dan tidak pernah ditampilkan ke pengguna.
+
+| | Gangguan rendah & singkat | Gangguan ≥ 4 atau ≥ 2 minggu | Sinyal krisis |
+| :--- | :--- | :--- | :--- |
+| **Eustress** | Ringkasan + coping (Ringan) | Ringkasan + coping + rujukan halus | Layar darurat F6 |
+| **Distress** | Ringkasan + coping + **rujukan halus** (keputusan tim: semua distress) | Ringkasan + coping + rujukan halus | Layar darurat F6 |
+
+*   Aturan penggabungan: distress dan sinyal kekerasan menaikkan level minimal ke *Perlu Dukungan Profesional*. Eustress **tidak pernah menurunkan** level. Langkah mandiri tidak diberikan pada krisis.
+*   Evaluasi akhir dijalankan sebagai 2 panggilan LLM paralel yang ringkas (klasifikasi inti + ringkasan) karena gateway memotong respons yang panjang. Domain dihitung secara deterministik.
+
 ---
 
 ## 8. User Flow Detail (Dual-Mode)
@@ -244,12 +318,12 @@ Sistem menggunakan pola **Structured Multi-Agent Orchestration** di mana setiap 
 2. **Sesi Interaksi:**
    * *Mode Tamu:* Langsung masuk ke ruang cerita 2-kolom (`/cerita`) bersama Lira.
    * *Mode Terhubung:* Masuk ke Dasbor Pengguna (`/dasbor`) untuk melakukan *Check-in 60 Detik*, mengunduh pengingat `.ics`, atau memulai ruang cerita.
-3. **Percakapan Reflektif:** Lira menggali perasaan, pemicu, durasi, dan skala gangguan aktivitas harian sementara *Safety Guard* memantau setiap pesan. Ekspresi Lira di sisi kiri menyesuaikan suasana hati pengguna secara otomatis setelah pesan dikirim.
+3. **Pilih Topik & Percakapan Reflektif:** Pengguna memilih 1–2 topik cerita, lalu Lira membuka percakapan sesuai topik. Lira menggali perasaan, pemicu, durasi, dan skala gangguan aktivitas harian sementara *Safety Guard* memantau setiap pesan. Setelah pesan pertama, pengguna memilih **Didengar saja** atau **Butuh saran**. Ekspresi Lira di sisi kiri menyesuaikan suasana hati pengguna secara otomatis setelah pesan dikirim.
 4. **Penentuan Jalur & Override:** Sistem menampilkan rekomendasi (Ringan / Profesional / Krisis). Pengguna dapat berpindah ke jalur persiapan cerita profesional kapan saja.
 5. **Tindak Lanjut & Handover:**
    * *Jalur Ringan:* Menjalankan latihan napas 4-4-4-4 dan maksimal 3 *Langkah Mandiri* terkurasi.
-   * *Jalur Profesional:* Menyunting *Lembar Cerita*, lalu memilih **Unduh PDF**, **Kirim via WhatsApp**, atau **Kirim ke Psikolog / Konselor Profesional**.
-6. **Penanganan Profesional (Mode Terhubung):** Psikolog/konselor membuka `/counselor`, meninjau antrean tiket berurutan urgensi, memvalidasi atau melakukan *override* level AI, dan mencatat jadwal sesi tindak lanjut.
+   * *Jalur Profesional (termasuk semua distress):* Membaca ringkasan dan coping, lalu rujukan halus di akhir. Menyunting *Lembar Cerita*, lalu memilih **Unduh PDF**, **Kirim via WhatsApp**, atau **Kirim ke Psikolog / Konselor pilihan** (mode daring/tatap muka).
+6. **Penanganan Profesional (Mode Terhubung):** Psikolog/konselor membuka `/counselor`, melihat tiket yang ditujukan kepadanya (plus antrean umum dan semua krisis), memvalidasi atau melakukan *override* level AI, lalu menjadwalkan sesi. Daring: pengguna menghubungi WhatsApp praktik dari Dasbor Pengguna. Tatap muka: lokasi dan waktu tampil di Dasbor Pengguna.
 
 ---
 
@@ -324,6 +398,10 @@ model CaseTicket {
   rawTranscriptJson  Json?        // Hanya terisi jika pengguna mengizinkan eksplisit
   status             TicketStatus @default(BARU)
   counselorNotes     String?
+  counselorProfileId String?      // v1.6: profil psikolog pilihan pengguna (null = antrean umum)
+  consultMode        String?      // v1.6: "daring" | "luring"
+  scheduledAt        DateTime?    // v1.6: jadwal sesi
+  meetingDetail      String?      // v1.6: lokasi tatap muka / catatan sesi daring
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 }
@@ -343,8 +421,10 @@ model PolicyConfig {
 ### 9.3 Endpoints Utama
 *   `POST /api/agents/chat` — Menjalankan *Check-in Agent (Lira)* + *Safety Guard* (mendukung *streaming* NDJSON untuk Tamu maupun Akun Terhubung).
 *   `POST /api/agents/evaluate` — Menjalankan *Safety & Triage Agent* + *Handover Agent* untuk klasifikasi level dan ekstraksi JSON *Lembar Cerita*.
-*   `POST /api/tickets` — Menyimpan *Lembar Cerita* ke antrean *Service Desk* Psikolog & Konselor (*Mode Terhubung*).
-*   `PATCH /api/tickets/[id]/override` — Endpoint khusus Psikolog/Konselor untuk *Human-in-the-Loop Override* dan pembaruan status penanganan.
+*   `POST /api/tickets` — Menyimpan *Lembar Cerita* ke psikolog pilihan atau antrean umum (`counselorProfileId`, `consultMode`). Hanya peran Pengguna; level akhir ditentukan server dan tidak pernah di bawah level AI atau sinyal krisis.
+*   `PATCH /api/tickets/[id]/override` — Endpoint khusus Psikolog/Konselor untuk *Human-in-the-Loop Override*, status, jadwal (`scheduledAt`, `meetingDetail`, `consultMode`), dan `releaseToPool`. Dibatasi ke tiket dalam cakupan psikolog tersebut.
+
+> **Catatan Migrasi v1.6:** Kolom baru `CaseTicket` bersifat *nullable* dan aditif. Jalankan `pnpm db:push`, lalu **restart dev server** (Prisma client di-cache di memori proses).
 *   `GET / PATCH /api/admin/insights` — Mengambil analitik agregat anonim serta mengelola `PolicyConfig` dan direktori layanan (`ADMIN` only).
 *   `POST /api/tts` — Sintesis suara khas Lira berbahasa Indonesia.
 
@@ -352,6 +432,8 @@ model PolicyConfig {
 
 ## 10. Privasi, Etika, dan Hukum
 *   **Kepatuhan UU PDP:** Data kesehatan mental termasuk data pribadi spesifik. Sistem mewajibkan persetujuan eksplisit (18+), menyediakan *Mode Tamu* tanpa penyimpanan server, dan mendukung **Hak untuk Dihapus (*Right to Erasure*)** melalui penghapusan akun beserta seluruh relasi data (`onDelete: Cascade`).
+*   **Autentikasi (v1.6):** Cookie sesi bertanda tangan HMAC (`SESSION_SECRET` wajib di produksi), kata sandi wajib untuk login email, registrasi mandiri selalu berperan Pengguna, dan login demo 1-klik dapat dimatikan dengan `DEMO_LOGIN_ENABLED=false`.
+*   **Transparansi Pemrosesan:** Persetujuan menyebut bahwa teks diproses layanan AI pihak ketiga. Halaman *Tentang* menjelaskan pengenalan suara browser (pada Chrome diproses di server penyedia browser) dan sintesis suara Lira.
 *   **Pemisahan Privasi di Dasbor Admin:** Admin layanan hanya melihat statistik agregat anonim (persentase pemicu dan distribusi triase) tanpa akses membaca *Lembar Cerita* maupun identitas pengguna individu.
 *   **Transparansi Penggunaan AI:** Dijelaskan secara terbuka di Beranda, Onboarding, Ruang Cerita, halaman *Tentang*, dan footer setiap *Lembar Cerita* PDF.
 
@@ -363,7 +445,15 @@ model PolicyConfig {
     *   **Nama & Persona AI:** **Lira** — teman AI reflektif yang hangat, tenang, tidak menghakimi, dan tidak mendiagnosis.
     *   **Visual 23 Ekspresi Reaktif:** Karakter vektor (`240 × 270`) dengan 23 emosi (`neutral`, `welcome`, `listening`, `reflect`, `sad`, `anxious`, `overwhelmed`, `angry`, `numb`, `lonely`, `confused`, `tired`, `hopeful`, `relieved`, `grateful`, `grounded`, `curious`, `supported`, `proud`, `thinking`, `sorry`, `serious`, `safe`).
     *   Pada ruang cerita 2-kolom (`/cerita`), ekspresi Lira berubah otomatis mengikuti suasana hati pesan pengguna **setelah pesan dikirim** (`inferRealtimeUserMood`), serta bereaksi terhadap check-in harian (`inferLiraEmotionFromCheckIn`), latihan napas (`grounded`), proses tunggu (`thinking`), dan tahap *handover* (`reflect` -> `proud`).
-    *   **Mesin Suara Khas Lira:** Disintesis melalui `/api/tts` dan diproses dengan *Web Audio Character Timbre DSP* (`src/lib/audio/lira-voice.ts`) serta visualisasi spektrum suara *real-time*.
+    *   **Mesin Suara Khas Lira:** Disintesis melalui `/api/tts` dan diproses dengan *Web Audio* (`src/lib/audio/lira-voice.ts`) serta visualisasi spektrum suara *real-time*.
+    *   **Suara Natural (v1.6):**
+        *   Urutan mesin suara tetap ElevenLabs → TTS OpenAI-compatible → suara Indonesia macOS → suara browser.
+        *   Teks dinormalkan sebelum diucapkan (`src/lib/audio/speech-text.ts`): singkatan chat ditulis utuh, tawa ketik & emoji dibuang, elipsis menjadi jeda.
+        *   Instruksi gaya TTS neural: perempuan muda Indonesia yang santai, seperti mengirim voice note ke teman, dengan tempo wajar. Tempo diperlambat untuk emosi berat. Pengaturan ElevenLabs: *stability* 0,42–0,62, *style* 0,1–0,35, *speed* 0,94–1,0.
+        *   Efek lama yang membuat suara bergetar dan dipercepat (naik nada 100–120 cent, lengkung ±70 cent, getaran 0,9 Hz) dihapus dan diganti pergeseran tipis 0–35 cent.
+        *   Prosodi `say` dibuat stabil tanpa zig-zag nada per kalimat. Voice Premium/Enhanced dipilih otomatis bila terpasang.
+        *   Bunyi kalimba hanya diputar saat sapaan pertama.
+        *   **Rekomendasi produksi:** pasang TTS neural (`ELEVENLABS_API_KEY` + `ELEVENLABS_VOICE_ID`, atau `TTS_API_KEY`). Suara sistem standar tetap terdengar sintetis.
     *   **Aturan Keselamatan Visual Lira:** Menggunakan SVG statis untuk ukuran `< 48px`, menghormati `prefers-reduced-motion`, dan wajib menggunakan ekspresi **`serious`** pada layar krisis F6 tanpa menutupi tombol darurat `119`.
 *   **Konsistensi Antarmuka Multi-Peran:**
     *   *Antarmuka Pengguna:* Fokus pada ketenangan, ruang cerita 2-kolom real-time, latihan napas 4-4-4-4, *Voice Note* langsung kirim, dan dasbor `/dasbor` yang lega.
@@ -375,11 +465,22 @@ model PolicyConfig {
 ## 12. Data Direktori Layanan
 *   Memuat minimal 12 entri terverifikasi di wilayah **Bandung Raya & Nasional** yang mencakup layanan konseling & psikolog klinis mitra, Puskesmas FKTP (BPJS), poli kesehatan jiwa RSUD/RSJ/RSHS, layanan psikolog gratis pemerintah daerah, biro psikologi berizin HIMPSI, dan saluran krisis 24 jam (Healing119 & 112).
 *   Seluruh entri bersifat netral (tanpa iklan atau urutan berbayar), dilengkapi atribut `tanggal_verifikasi` dan `sumber`. Entri berusia $> 90$ hari otomatis menampilkan peringatan *"Perlu verifikasi ulang"*.
+*   **Status per 23 November 2026:** 10 entri terverifikasi. Dua entri dengan nomor placeholder dihapus, jadi masih perlu 2 entri nyata tambahan untuk memenuhi target 12.
+
+### 12.1 Profil Psikolog & Konselor (v1.6)
+*   Disimpan di `src/data/counselors.json`.
+*   **Simulasi:** `isSimulasi: true`, selalu berlabel *Profil simulasi*, tanpa nomor WhatsApp nyata, dan dipakai untuk demo penjurian. Profil `sim-nadia-kusuma` terhubung ke akun demo psikolog.
+*   **Nyata:** hanya tampil bila `isSimulasi: false`, `persetujuanTampil.disetujui: true` (persetujuan tertulis), dan `sipp` terisi.
+*   **Cara menambahkan psikolog nyata:**
+    1. Minta persetujuan tertulis untuk mencantumkan nama, gelar, SIPP, keahlian, mode, dan nomor WhatsApp praktik.
+    2. Salin `templateProfilNyata` ke `profiles`, lalu isi datanya.
+    3. Agar psikolog bisa membuka `/counselor`, buat akun konselor lewat database/seed dan isi `userId` profilnya.
 
 ---
 
 ## 13. Rencana Validasi
 1. **Validasi Keselamatan (Red-Teaming):** Menguji sistem dengan 30+ vinyet cerita (Ringan, Profesional, Krisis Eksplisit/Ambigu) serta serangan *prompt injection* untuk memastikan tidak ada diagnosis yang keluar dan FNR krisis bernilai **0%**.
+1a. **Validasi Konten v1.6:** Psikolog meninjau kartu pengetahuan domain (`domain-knowledge.json`), pustaka coping baru, definisi eustress/distress, dan contoh ringkasan akhir untuk memastikan nadanya tidak menggurui, tidak *sycophantic*, dan rujukannya tidak menyinggung.
 2. **Validasi Kegunaan Multi-Peran:** Menguji alur lengkap kepada 5–8 pengguna umum dewasa (18+) untuk *Mode Tamu* & *Mode Terhubung*, serta 1–2 **psikolog klinis / konselor profesional** untuk menilai kejelasan *Lembar Cerita* dan alur *Service Desk*.
 
 ---
@@ -411,6 +512,11 @@ model PolicyConfig {
 | **Kompleksitas Dual-Mode & Multi-Peran** | Tinggi | Memakai satu komponen ruang cerita inti untuk kedua mode; memfokuskan dasbor psikolog/konselor dan admin pada alur esensial. |
 | **Kesamaan inspirasi riset dengan Aika (UGM)** | Tinggi | Mencantumkan Aika secara jujur sebagai referensi riset akademik di *README*, sembari menonjolkan pembeda LIRA: **cakupan pengguna umum 18+ & psikolog/konselor profesional umum**, **Mode Tamu Tanpa Akun**, **Lembar Cerita PDF Portabel**, **Peta Layanan Netral + Panduan BPJS**, dan **Maskot Reaktif Bersuara Lira**. |
 | **Risiko kebocoran data pada Mode Terhubung** | Tinggi | Enkripsi kata sandi `scrypt`, pemisahan akses berbasis peran (RBAC), izin eksplisit log obrolan mentah, dan fitur hapus akun permanen berjenjang. |
+| **Semua distress dirujuk → terlalu sering merujuk** | Sedang | Rujukan disampaikan halus di akhir dan sebagai pilihan, bukan keharusan; definisi distress ditinjau psikolog; jumlah rujukan pada vinyet ringan dipantau. |
+| **Profil psikolog simulasi dikira nyata** | Tinggi | Lencana *Profil simulasi* di semua tampilan, tanpa nomor WhatsApp, dan profil nyata hanya dengan persetujuan tertulis + SIPP. |
+| **Bahasa gaul disalahartikan / terdengar dibuat-buat** | Sedang | Lira hanya meniru gaya pengguna dan memakai gaul secukupnya. Ungkapan gaul bernada gelap tetap ditanggapi serius dan sebagian masuk kamus krisis. Contoh percakapan ikut ditinjau psikolog. |
+| **Suara Lira terdengar sintetis tanpa TTS neural** | Sedang | Pasang kunci ElevenLabs/OpenAI untuk demo & produksi. Fallback lokal sudah dibuat tanpa efek bergetar, dan voice Enhanced dipilih otomatis bila terpasang. |
+| **Respons LLM terpotong oleh gateway** | Sedang | Evaluasi dipecah menjadi panggilan ringkas, domain dihitung deterministik, dan tersedia fallback lembar manual. |
 | **Keterbatasan waktu menuju 18 Desember** | Sedang | Mengunci seluruh fitur P0 & P1 lebih awal sehingga minggu terakhir fokus pada validasi psikolog, pengujian red-team, dan video demo. |
 
 ---
@@ -455,4 +561,7 @@ model PolicyConfig {
 ## 20. Pertanyaan Terbuka untuk Tim
 1. Siapa **psikolog klinis berlisensi (HIMPSI/SIPP) atau konselor profesional** yang akan dihubungi minggu ini untuk meninjau *Berkas Kebijakan* kata kunci krisis dan 30 vinyet uji?
 2. Apakah konfigurasi produksi **Neon PostgreSQL** dan endpoint publik **Hermes Agent / LLM** sudah disiapkan agar latensi tetap rendah hingga penjurian Januari 2027?
-3. Apakah seluruh anggota tim sudah menyiapkan berkas pendaftaran (KTM, bukti twibbon, bukti follow `@techcomfest`) untuk submit sebelum penutupan Gelombang I pada 23 November 2026?
+3. Siapa psikolog nyata yang bersedia dicantumkan (dengan persetujuan tertulis & SIPP), dan kapan datanya dimasukkan ke `counselors.json`?
+4. Akun TTS neural mana (ElevenLabs atau OpenAI) yang dipakai untuk demo dan penjurian, dan voice Indonesia mana yang dipilih untuk karakter Lira?
+4a. Apakah 2 entri direktori layanan nyata tambahan sudah dikumpulkan untuk memenuhi target 12 entri?
+5. Apakah seluruh anggota tim sudah menyiapkan berkas pendaftaran (KTM, bukti twibbon, bukti follow `@techcomfest`) untuk submit sebelum penutupan Gelombang I pada 23 November 2026?

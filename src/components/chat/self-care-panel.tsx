@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/loading-indicator";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
 import { BreathingCircle } from "./breathing-circle";
+import { LiraSummaryCard } from "./lira-summary-card";
+import { ViolenceSafetyCard } from "@/components/safety/violence-safety-card";
 
 interface SelfCarePanelProps {
   triageResult: TriageResult;
@@ -180,13 +182,17 @@ export function SelfCarePanel({
             tabIndex={-1}
             className="t-h1 prose-measure mb-2 font-bold tracking-tight"
           >
-            Langkah Kecil untuk Dicoba Sekarang
+            {triageResult.kebutuhan === "didengar"
+              ? "Terima kasih sudah bercerita"
+              : "Langkah Kecil untuk Dicoba Sekarang"}
           </h1>
           <p
             className="t-body prose-measure leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            {triageResult.ringkasan_satu_kalimat}
+            {triageResult.kebutuhan === "didengar"
+              ? "Lira merangkum yang kamu ceritakan. Di bawahnya ada beberapa hal yang bisa kamu coba kapan pun kamu mau, tanpa paksaan."
+              : "Lira merangkum ceritamu, lalu memilihkan langkah kecil yang cocok dari pustaka yang sudah dikurasi."}
           </p>
         </div>
 
@@ -201,6 +207,10 @@ export function SelfCarePanel({
           <LiraMascot state="relieved" size={72} showBadge />
         </div>
       </section>
+
+      <LiraSummaryCard triageResult={triageResult} />
+
+      {triageResult.sinyal_kekerasan && <ViolenceSafetyCard />}
 
       {/* Kartu Latihan Pernapasan Kotak 4-4-4-4 */}
       <section

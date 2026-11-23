@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
+import { TicketHandlerInfo } from "@/components/counselors/ticket-handler-info";
 import {
   downloadCheckInIcsFile,
   type WeekdayCode,
@@ -757,6 +758,8 @@ export function StudentDashboard() {
                       Tarik / Hapus Tiket
                     </button>
                   </div>
+
+                  <TicketHandlerInfo ticket={tck} />
 
                   {tck.counselorNotes && (
                     <div

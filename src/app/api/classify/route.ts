@@ -1,14 +1,14 @@
 import { NextRequest } from "next/server";
 import { ChatHistoryRequestSchema } from "@/lib/schemas/chat";
-import {
-  LlmTriageOutputSchema,
-  TriageResultSchema,
-} from "@/lib/schemas/triage";
 import { scanConversationForCrisis } from "@/lib/safety/crisis-detector";
 import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
-import { mergeTriageDecision } from "@/lib/triage/classifier";
-import { TRIAGE_CLASSIFICATION_PROMPT } from "@/lib/ai/prompts";
-import { AiServiceError, generateValidatedJson } from "@/lib/ai/hermes";
+import { runTriageEvaluation } from "@/lib/triage/run-evaluation";
+import {
+  buildImmediateCrisisResult,
+  finalizeTriageResult,
+} from "@/lib/triage/finalize";
+import { getActivePolicyConfig } from "@/lib/db/connected-store";
+import { AiServiceError } from "@/lib/ai/hermes";
 
 export const maxDuration = 30;
 
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { messages, sessionToken } = parsed.data;
+  const { messages, sessionToken, kebutuhan, topik } = parsed.data;
   const rateCheck = checkEphemeralRateLimit(
     `classify:${sessionToken || req.headers.get("x-forwarded-for") || "guest"}`,
   );
@@ -45,26 +45,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Muat kata kunci krisis aktif (termasuk tambahan Admin) sebelum Lapis 0
+  await getActivePolicyConfig();
   const crisisScan = scanConversationForCrisis(messages);
 
   // Immediate deterministic crisis escalation without waiting for AI (PRD 7.1 #2)
   if (crisisScan.signal === "explicit") {
-    const immediateResult = TriageResultSchema.parse({
-      level: "krisis_akut",
-      ruleBaselineLevel: "krisis_akut",
-      escalatedByAi: false,
-      ringkasan_satu_kalimat:
-        "Terdeteksi sinyal kebutuhan dukungan darurat segera dari pesan yang disampaikan.",
-      alasan:
-        "Sistem keselamatan deterministik memprioritaskan akses bantuan darurat langsung.",
-      sinyal_terdeteksi: {
-        tingkat_gangguan: null,
-        durasi_kategori: "tidak_disebut",
-        meminta_profesional: false,
-        konfirmasi_bahaya_krisis: true,
-      },
-      langkah_mandiri_ids: [],
-    });
+    const immediateResult = buildImmediateCrisisResult(messages);
 
     return Response.json(immediateResult, {
       headers: { "Cache-Control": "no-store" },
@@ -72,15 +59,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const llmOutput = await generateValidatedJson({
-      messages,
-      systemInstruction: TRIAGE_CLASSIFICATION_PROMPT,
-      schema: LlmTriageOutputSchema,
-      maxRetries: 1,
-    });
+    const llmOutput = await runTriageEvaluation(messages, topik ?? []);
 
-    const merged = mergeTriageDecision(llmOutput, crisisScan);
-    const validated = TriageResultSchema.parse(merged);
+    const validated = finalizeTriageResult({
+      llmOutput,
+      crisisScan,
+      messages,
+      userSelectedNeed: kebutuhan,
+    });
 
     return Response.json(validated, {
       headers: { "Cache-Control": "no-store" },

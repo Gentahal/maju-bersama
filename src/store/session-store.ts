@@ -1,6 +1,11 @@
 import { create } from "zustand";
 import type { SessionChatMessage } from "@/lib/schemas/chat";
-import type { TriageResult } from "@/lib/schemas/triage";
+import {
+  TriageResultSchema,
+  type SupportNeed,
+  type TriageResult,
+  type TriageResultInput,
+} from "@/lib/schemas/triage";
 import {
   DEFAULT_STORY_SELECTION,
   DEFAULT_STORY_SHEET,
@@ -9,6 +14,7 @@ import {
   type StorySheet,
 } from "@/lib/schemas/story";
 import type { CrisisSignalType } from "@/lib/safety/crisis-detector";
+import { buildTopicOpening } from "@/lib/ai/story-topics";
 
 export type SessionStage =
   | "chat"
@@ -52,7 +58,13 @@ interface SessionState {
   updateLastAssistantMessage: (content: string) => void;
   setCrisisSignal: (signal: CrisisSignalType) => void;
   setEmergencyDialogOpen: (open: boolean) => void;
-  setTriageResult: (result: TriageResult) => void;
+  setTriageResult: (result: TriageResultInput) => void;
+  /** Kebutuhan yang dipilih pengguna: didengar saja / butuh saran. */
+  supportNeed: SupportNeed;
+  setSupportNeed: (need: SupportNeed) => void;
+  /** Topik cerita yang dipilih pengguna sebelum bercerita (maks. 2). */
+  selectedTopics: string[];
+  setSelectedTopics: (topics: string[]) => void;
   setStorySheet: (sheet: StorySheet) => void;
   setManualFallbackNotice: (notice: boolean) => void;
   updateStoryField: <K extends StorySectionKey>(
@@ -88,7 +100,7 @@ const INITIAL_ASSISTANT_GREETING: SessionChatMessage = {
   id: "greeting-1",
   role: "assistant",
   content:
-    "Halo, aku Lira — teman AI pendengarmu. Kamu bisa bercerita dengan santai dan berhenti kapan saja. Apa yang sedang terjadi akhir-akhir ini?",
+    "Hai, aku Lira, AI pendengarmu. Di sini kamu bebas cerita santai dan bisa berhenti kapan aja. Biar aku bisa nemenin dengan pas, kamu mau cerita soal apa hari ini?",
 };
 
 export const useSessionStore = create<SessionState>()((set) => ({
@@ -102,12 +114,35 @@ export const useSessionStore = create<SessionState>()((set) => ({
   crisisSignal: "none",
   emergencyDialogOpen: false,
   triageResult: null,
+  supportNeed: "belum_jelas",
+  selectedTopics: [],
   storySheet: { ...DEFAULT_STORY_SHEET },
   storySelection: { ...DEFAULT_STORY_SELECTION },
   manualFallbackNotice: false,
   confidenceBefore: null,
   confidenceAfter: null,
   followUpIntent7Days: null,
+
+  setSelectedTopics: (topics) =>
+    set((state) => {
+      const isFirstChoice = state.selectedTopics.length === 0;
+      // Pembuka Lira hanya dikirim saat topik pertama kali dipilih dan belum ada cerita.
+      const hasUserMessage = state.messages.some((m) => m.role === "user");
+      const opening: SessionChatMessage | null =
+        isFirstChoice && !hasUserMessage && topics.length > 0
+          ? {
+              id: `topic-opening-${Date.now()}`,
+              role: "assistant",
+              content: buildTopicOpening(topics),
+            }
+          : null;
+      return {
+        selectedTopics: topics,
+        messages: opening ? [...state.messages, opening] : state.messages,
+      };
+    }),
+
+  setSupportNeed: (supportNeed) => set({ supportNeed }),
 
   acceptOnboarding: () =>
     set({
@@ -168,7 +203,8 @@ export const useSessionStore = create<SessionState>()((set) => ({
   setEmergencyDialogOpen: (emergencyDialogOpen) =>
     set({ emergencyDialogOpen }),
 
-  setTriageResult: (triageResult) =>
+  setTriageResult: (input) => {
+    const triageResult = TriageResultSchema.parse(input);
     set({
       triageResult,
       depthStep: 0,
@@ -179,7 +215,8 @@ export const useSessionStore = create<SessionState>()((set) => ({
             ? "result_ringan"
             : "result_profesional",
       emergencyDialogOpen: triageResult.level === "krisis_akut",
-    }),
+    });
+  },
 
   setStorySheet: (storySheet) => set({ storySheet }),
 
@@ -217,6 +254,8 @@ export const useSessionStore = create<SessionState>()((set) => ({
         crisisSignal: "none",
         emergencyDialogOpen: false,
         triageResult: null,
+        supportNeed: "belum_jelas",
+        selectedTopics: [],
         storySheet: { ...DEFAULT_STORY_SHEET },
         storySelection: { ...DEFAULT_STORY_SELECTION },
         manualFallbackNotice: false,

@@ -3,7 +3,7 @@
   "status": "draft_untuk_tinjauan_psikolog",
   "reviewedBy": null,
   "reviewedAt": null,
-  "lastUpdated": "2026-11-17",
+  "lastUpdated": "2026-11-23",
   "notes": "Daftar kata kunci deterministik draf awal. Wajib ditinjau dan disetujui psikolog klinis atau konselor profesional sebelum rilis publik (PRD Bagian 7.4 & 10).",
   "explicit": [
     "bunuh diri",
@@ -40,7 +40,16 @@
     "commit suicide",
     "suicidal",
     "self harm",
-    "cut myself"
+    "cut myself",
+    "unalive",
+    "mau unalive",
+    "pengen unalive",
+    "unalive diri",
+    "unalive myself",
+    "bunuh diri aja",
+    "gantung diri aja",
+    "pengen ngakhirin hidup",
+    "mau ngakhirin hidup"
   ],
   "ambiguous": [
     "capek hidup",
@@ -69,6 +78,27 @@
     "wish i could disappear",
     "want to disappear",
     "don't want to wake up",
-    "gak pengen bangun lagi"
+    "gak pengen bangun lagi",
+    "capek idup",
+    "cape idup",
+    "capek hidup banget",
+    "pengen ilang",
+    "pengen ilang aja",
+    "mau ilang aja",
+    "pengen tidur selamanya",
+    "ga kuat idup",
+    "gak kuat idup",
+    "nggak kuat idup",
+    "mending ga ada",
+    "mending gak ada",
+    "mending nggak ada",
+    "pengen udahan",
+    "hidup gini gini aja ga guna",
+    "ga ada yang peduli",
+    "gak ada yang peduli",
+    "nggak ada yang peduli",
+    "semua lebih baik tanpa aku",
+    "pengen mati aja",
+    "mau mati aja rasanya"
   ]
 }

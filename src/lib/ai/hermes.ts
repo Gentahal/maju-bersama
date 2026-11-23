@@ -125,7 +125,7 @@ export async function streamGuidedChatReply(params: {
       body: JSON.stringify({
         model: config.model,
         messages: toOpenAiMessages(params.systemInstruction, params.messages),
-        temperature: 0.45,
+        temperature: 0.7,
         max_tokens: 360,
         stream: true,
       }),

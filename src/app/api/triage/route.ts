@@ -10,7 +10,15 @@ import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
 import {
   AMBIGUOUS_CRISIS_ADDENDUM,
   GUIDED_CHAT_SYSTEM_PROMPT,
+  SUPPORT_NEED_ADDENDUM,
+  VIOLENCE_SAFETY_ADDENDUM,
 } from "@/lib/ai/prompts";
+import {
+  buildDomainKnowledgeAddendum,
+  detectLifeDomains,
+  scanConversationForViolence,
+} from "@/lib/ai/domain-knowledge";
+import { buildTopicAddendum, topicsToDomains } from "@/lib/ai/story-topics";
 import { AiServiceError, streamGuidedChatReply } from "@/lib/ai/hermes";
 
 export const maxDuration = 30;
@@ -41,7 +49,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { messages, sessionToken } = parsed.data;
+  const { messages, sessionToken, kebutuhan, topik } = parsed.data;
   const rateLimitId =
     sessionToken || req.headers.get("x-forwarded-for") || "guest";
   const rateCheck = checkEphemeralRateLimit(rateLimitId);
@@ -113,10 +121,25 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const systemInstruction =
-    preScan.signal === "ambiguous"
-      ? `${GUIDED_CHAT_SYSTEM_PROMPT}${AMBIGUOUS_CRISIS_ADDENDUM}`
-      : GUIDED_CHAT_SYSTEM_PROMPT;
+  // Konteks tambahan: kebutuhan pengguna, kartu pengetahuan domain, dan sinyal keselamatan
+  const violenceDetected = scanConversationForViolence(messages);
+  const chosenDomains = topicsToDomains(topik ?? []);
+  const detectedDomains = Array.from(
+    new Set([
+      ...chosenDomains,
+      ...detectLifeDomains(
+        messages.filter((m) => m.role === "user").map((m) => m.content),
+      ),
+    ]),
+  ).slice(0, 3);
+  const systemInstruction = [
+    GUIDED_CHAT_SYSTEM_PROMPT,
+    SUPPORT_NEED_ADDENDUM[kebutuhan ?? "belum_jelas"],
+    buildTopicAddendum(topik ?? []),
+    buildDomainKnowledgeAddendum(detectedDomains),
+    preScan.signal === "ambiguous" ? AMBIGUOUS_CRISIS_ADDENDUM : "",
+    violenceDetected ? VIOLENCE_SAFETY_ADDENDUM : "",
+  ].join("");
 
   try {
     const textStream = await streamGuidedChatReply({
@@ -152,6 +175,8 @@ export async function POST(req: NextRequest) {
             encodeNdjsonLine({
               type: "done",
               signal: preScan.signal,
+              violence: violenceDetected,
+              domains: detectedDomains,
             }),
           );
         } catch {

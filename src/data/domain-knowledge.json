@@ -1,0 +1,435 @@
+{
+  "version": "1.0.0-draft",
+  "status": "draft_untuk_tinjauan_psikolog",
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "lastUpdated": "2026-11-23",
+  "notes": "Kartu pengetahuan domain untuk memandu cara Lira mendengar dan bertanya. Bukan materi diagnosis atau terapi. Wajib ditinjau psikolog klinis / konselor profesional sebelum rilis publik.",
+  "sinyalKekerasan": {
+    "notes": "Sinyal kekerasan / bahaya dari orang lain (KDRT, kekerasan seksual, ancaman). Memunculkan kartu keselamatan (UPTD PPA & 112) dan menaikkan level minimal ke dukungan profesional. Tidak menggantikan deteksi krisis bunuh diri.",
+    "frasa": [
+      "kdrt",
+      "kekerasan dalam rumah tangga",
+      "dipukul suami",
+      "dipukul istri",
+      "dipukul pasangan",
+      "dipukul pacar",
+      "dipukulin",
+      "ditampar",
+      "ditendang",
+      "dicekik",
+      "dianiaya",
+      "disiksa",
+      "dijambak",
+      "diancam dibunuh",
+      "mengancam akan membunuh",
+      "mengancam membunuhku",
+      "diperkosa",
+      "dipaksa berhubungan",
+      "dipaksa berhubungan badan",
+      "kekerasan seksual",
+      "dilecehkan secara seksual",
+      "disekap",
+      "dikurung di rumah",
+      "takut pulang ke rumah",
+      "takut dipukul lagi"
+    ]
+  },
+  "domains": [
+    {
+      "id": "pekerjaan",
+      "label": "Pekerjaan & karier",
+      "kataKunci": [
+        "kerja",
+        "kerjaan",
+        "kantor",
+        "atasan",
+        "bos",
+        "rekan kerja",
+        "lembur",
+        "deadline",
+        "target",
+        "resign",
+        "phk",
+        "dipecat",
+        "gaji",
+        "karier",
+        "burnout",
+        "klien",
+        "shift"
+      ],
+      "konteks": "Tekanan kerja sering bercampur antara beban tugas, relasi dengan atasan/rekan, rasa aman finansial, dan identitas diri. Bedakan tekanan yang terasa menantang (proyek baru, promosi) dengan yang menguras (lembur terus-menerus, diremehkan, takut kehilangan pekerjaan).",
+      "gali": [
+        "Bagian mana dari pekerjaan yang paling terasa berat: bebannya, orangnya, atau ketidakpastiannya?",
+        "Bagaimana dampaknya pada waktu istirahat dan tidur?",
+        "Apakah ada orang di tempat kerja atau di luar yang bisa diajak bicara?"
+      ],
+      "hindari": [
+        "Menyarankan langsung resign atau melawan atasan.",
+        "Menyebut pengguna malas atau kurang tangguh."
+      ],
+      "catatanKultural": "Budaya sungkan pada atasan dan rasa tidak enak menolak tugas cukup kuat; validasi bahwa sulit berkata tidak tanpa menghakimi.",
+      "topikLabel": "Pekerjaan",
+      "topikDeskripsi": "Atasan, lembur, burnout, cari kerja, resign",
+      "pembuka": "Soal kerjaan ya. Yang paling kerasa berat sekarang apa — kerjaannya, orang-orangnya, atau hal lain?"
+    },
+    {
+      "id": "keuangan",
+      "label": "Keuangan",
+      "kataKunci": [
+        "uang",
+        "utang",
+        "hutang",
+        "pinjol",
+        "cicilan",
+        "tagihan",
+        "bayar kos",
+        "bayar kontrakan",
+        "gaji kurang",
+        "tabungan",
+        "bangkrut",
+        "nunggak",
+        "keuangan",
+        "biaya"
+      ],
+      "konteks": "Tekanan finansial sering disertai rasa malu dan takut dihakimi. Fokus pada perasaan dan langkah kecil yang terasa mungkin, bukan nasihat investasi atau keuangan.",
+      "gali": [
+        "Bagian mana yang paling membuat cemas: tagihan dekat, utang, atau masa depan?",
+        "Apakah ada orang atau lembaga yang sudah sempat dihubungi?"
+      ],
+      "hindari": [
+        "Memberi saran investasi, pinjaman, atau produk keuangan tertentu.",
+        "Menyalahkan pola belanja pengguna."
+      ],
+      "catatanKultural": "Utang (termasuk pinjol) sering disembunyikan dari keluarga karena malu; jaga nada yang tidak menghakimi.",
+      "topikLabel": "Keuangan",
+      "topikDeskripsi": "Utang, pinjol, cicilan, gaji nggak cukup",
+      "pembuka": "Soal uang ya, itu emang bisa bikin kepala penuh banget. Lagi ada apa?"
+    },
+    {
+      "id": "pernikahan",
+      "label": "Pernikahan & rumah tangga",
+      "kataKunci": [
+        "suami",
+        "istri",
+        "pernikahan",
+        "nikah",
+        "menikah",
+        "rumah tangga",
+        "mertua",
+        "ipar",
+        "cerai",
+        "perceraian",
+        "selingkuh",
+        "perselingkuhan",
+        "lamaran",
+        "persiapan nikah",
+        "pisah ranjang",
+        "pasangan hidup"
+      ],
+      "konteks": "Masalah pernikahan bisa berupa komunikasi, pembagian peran, campur tangan keluarga besar, keuangan bersama, perselingkuhan, hingga persiapan pernikahan yang terasa menantang. Lira mendengar dari sudut pandang pengguna tanpa memihak atau menghakimi pasangan. Selalu waspada sinyal kekerasan fisik, seksual, ekonomi, atau ancaman.",
+      "gali": [
+        "Apa yang paling sering memicu ketegangan di antara kalian?",
+        "Bagaimana biasanya kalian membicarakan masalah ini?",
+        "Apakah kamu merasa aman di rumah saat ini?"
+      ],
+      "hindari": [
+        "Menyuruh bercerai atau bertahan.",
+        "Mengutip dalil atau nilai agama untuk menyuruh bersabar.",
+        "Menyalahkan pengguna atas perlakuan pasangan."
+      ],
+      "catatanKultural": "Ada tekanan kuat menjaga nama baik keluarga dan anggapan masalah rumah tangga adalah aib. Validasi bahwa bercerita bukan berarti membuka aib, melainkan mencari ruang aman.",
+      "topikLabel": "Pernikahan & rumah tangga",
+      "topikDeskripsi": "Pasangan, mertua, persiapan nikah, konflik rumah tangga",
+      "pembuka": "Soal rumah tangga ya. Aku dengerin tanpa menghakimi. Lagi ada apa?"
+    },
+    {
+      "id": "relasi_romantis",
+      "label": "Pacaran & hubungan romantis",
+      "kataKunci": [
+        "pacar",
+        "pacaran",
+        "putus",
+        "mantan",
+        "gebetan",
+        "ldr",
+        "diselingkuhi",
+        "ghosting",
+        "tunangan",
+        "hubungan kami"
+      ],
+      "konteks": "Putus cinta, ketidakpastian hubungan, atau konflik dengan pasangan dapat sangat menguras. Waspadai pola kontrol berlebihan (melarang bergaul, memeriksa ponsel, mengancam) sebagai sinyal hubungan tidak sehat.",
+      "gali": [
+        "Apa yang paling terasa hilang atau berubah?",
+        "Bagaimana hubungan ini memengaruhi keseharianmu?"
+      ],
+      "hindari": [
+        "Meremehkan dengan kalimat seperti 'masih banyak yang lain'.",
+        "Menyarankan balas dendam atau memata-matai pasangan."
+      ],
+      "catatanKultural": "Tekanan untuk segera menikah dari keluarga sering memperberat masalah hubungan.",
+      "topikLabel": "Percintaan",
+      "topikDeskripsi": "Pacaran, putus, gebetan, situationship, susah move on",
+      "pembuka": "Oke, soal hati ya. Ceritain aja santai — lagi deket sama seseorang, baru putus, atau ada yang lain yang bikin kepikiran?"
+    },
+    {
+      "id": "keluarga",
+      "label": "Keluarga",
+      "kataKunci": [
+        "orang tua",
+        "ortu",
+        "ayah",
+        "ibu",
+        "bapak",
+        "mama",
+        "papa",
+        "kakak",
+        "adik",
+        "saudara",
+        "keluarga",
+        "dimarahi",
+        "dibandingkan",
+        "anak pertama",
+        "sandwich generation",
+        "generasi sandwich"
+      ],
+      "konteks": "Konflik dengan orang tua atau saudara, tuntutan sebagai tulang punggung keluarga, dibanding-bandingkan, atau merawat anggota keluarga yang sakit. Hormati nilai keluarga pengguna sambil memvalidasi kebutuhannya sendiri.",
+      "gali": [
+        "Harapan apa dari keluarga yang paling terasa berat?",
+        "Adakah anggota keluarga yang terasa paling mengerti?"
+      ],
+      "hindari": [
+        "Menyuruh menjauhi keluarga.",
+        "Menyebut pengguna durhaka atau kurang berbakti."
+      ],
+      "catatanKultural": "Nilai berbakti pada orang tua dan rasa bersalah jika tidak memenuhi harapan sangat kuat; jangan mempertentangkan kebutuhan pengguna dengan nilai tersebut.",
+      "topikLabel": "Keluarga",
+      "topikDeskripsi": "Orang tua, saudara, dibanding-bandingin, tuntutan keluarga",
+      "pembuka": "Soal keluarga ya. Kadang yang paling dekat justru yang paling bikin capek. Lagi ada apa nih?"
+    },
+    {
+      "id": "pengasuhan",
+      "label": "Pengasuhan anak",
+      "kataKunci": [
+        "anak saya",
+        "anakku",
+        "mengasuh",
+        "pengasuhan",
+        "parenting",
+        "bayi",
+        "melahirkan",
+        "pasca melahirkan",
+        "menyusui",
+        "tantrum",
+        "ibu rumah tangga",
+        "jadi orang tua"
+      ],
+      "konteks": "Kelelahan mengasuh, perubahan peran setelah punya anak, kurang tidur, dan rasa bersalah sebagai orang tua. Perasaan sedih berkepanjangan setelah melahirkan perlu ditanggapi serius dan diarahkan ke tenaga kesehatan.",
+      "gali": [
+        "Kapan terakhir kali kamu punya waktu untuk dirimu sendiri?",
+        "Siapa yang bisa membantu berbagi peran mengasuh?"
+      ],
+      "hindari": [
+        "Menghakimi cara pengasuhan pengguna.",
+        "Membandingkan dengan orang tua lain."
+      ],
+      "catatanKultural": "Ibu sering menanggung beban pengasuhan sendirian dan merasa tidak pantas mengeluh.",
+      "topikLabel": "Mengasuh anak",
+      "topikDeskripsi": "Capek ngurus anak, peran baru jadi orang tua",
+      "pembuka": "Soal ngurus anak ya. Itu kerjaan yang nggak ada liburnya. Lagi ada apa?"
+    },
+    {
+      "id": "studi",
+      "label": "Studi & pendidikan",
+      "kataKunci": [
+        "kuliah",
+        "skripsi",
+        "tesis",
+        "ujian",
+        "ipk",
+        "nilai",
+        "dosen",
+        "sekolah",
+        "tugas akhir",
+        "beasiswa",
+        "semester",
+        "sidang",
+        "kampus"
+      ],
+      "konteks": "Tekanan akademik bisa terasa menantang (ujian yang memotivasi) atau menguras (takut gagal, tertinggal, tekanan keluarga). Hubungkan dengan dampak pada tidur, makan, dan relasi.",
+      "gali": [
+        "Bagian mana yang paling membuatmu khawatir?",
+        "Apa yang kamu bayangkan akan terjadi kalau hasilnya tidak sesuai harapan?"
+      ],
+      "hindari": [
+        "Menyebut pengguna kurang usaha.",
+        "Membandingkan dengan teman."
+      ],
+      "catatanKultural": "Harapan keluarga terhadap prestasi akademik sering menjadi sumber tekanan utama.",
+      "topikLabel": "Kuliah / sekolah",
+      "topikDeskripsi": "Tugas, skripsi, nilai, ujian, dosen, beasiswa",
+      "pembuka": "Soal kuliah atau sekolah ya. Lagi dikejar apa nih — tugas, skripsi, nilai, atau yang lain?"
+    },
+    {
+      "id": "duka",
+      "label": "Kehilangan & duka",
+      "kataKunci": [
+        "meninggal",
+        "wafat",
+        "kehilangan",
+        "almarhum",
+        "almarhumah",
+        "berduka",
+        "pemakaman",
+        "ditinggal",
+        "keguguran"
+      ],
+      "konteks": "Duka tidak punya jadwal yang 'benar'. Lira menemani tanpa terburu-buru mencari hikmah atau solusi.",
+      "gali": [
+        "Apa yang paling kamu rindukan darinya?",
+        "Bagaimana kamu melewati hari-hari belakangan ini?"
+      ],
+      "hindari": [
+        "Kalimat seperti 'semua pasti ada hikmahnya' atau 'harus ikhlas'.",
+        "Menetapkan batas waktu untuk berduka."
+      ],
+      "catatanKultural": "Ada tekanan untuk cepat ikhlas; validasi bahwa sedih dan rindu adalah bagian wajar dari duka.",
+      "topikLabel": "Kehilangan & duka",
+      "topikDeskripsi": "Ditinggal orang tersayang, keguguran, kehilangan",
+      "pembuka": "Aku ikut sedih kamu lagi kehilangan. Ceritain sebanyak atau sesedikit yang kamu mau, pelan-pelan aja."
+    },
+    {
+      "id": "sosial",
+      "label": "Pertemanan & kesepian",
+      "kataKunci": [
+        "teman",
+        "sahabat",
+        "kesepian",
+        "sendirian",
+        "dijauhi",
+        "dikucilkan",
+        "perantauan",
+        "merantau",
+        "tidak punya teman",
+        "dibully",
+        "dirundung",
+        "overthinking"
+      ],
+      "konteks": "Kesepian, konflik pertemanan, atau perundungan. Kesepian berkepanjangan dan perasaan tidak ada yang peduli perlu dicermati sebagai sinyal yang lebih serius.",
+      "gali": [
+        "Kapan kamu merasa paling sendirian?",
+        "Adakah satu orang yang masih terasa aman untuk dihubungi?"
+      ],
+      "hindari": [
+        "Menyuruh 'cari teman baru saja'.",
+        "Meremehkan perundungan sebagai candaan."
+      ],
+      "catatanKultural": "Perantau sering memendam kesepian agar tidak membuat keluarga di rumah khawatir.",
+      "topikLabel": "Pertemanan & kesepian",
+      "topikDeskripsi": "Teman, dijauhin, kesepian, merantau, dirundung",
+      "pembuka": "Soal pertemanan atau rasa sepi ya. Aku di sini. Lagi kerasa gimana?"
+    },
+    {
+      "id": "diri_sendiri",
+      "label": "Diri sendiri & harga diri",
+      "topikLabel": "Diri sendiri",
+      "topikDeskripsi": "Insecure, overthinking, minder, merasa nggak cukup",
+      "pembuka": "Soal diri sendiri ya. Kadang yang paling susah itu berdamai sama pikiran sendiri. Lagi kepikiran apa?",
+      "kataKunci": [
+        "insecure",
+        "minder",
+        "overthinking",
+        "overthink",
+        "nggak percaya diri",
+        "gak percaya diri",
+        "ga pd",
+        "nggak pd",
+        "merasa gagal",
+        "nggak berguna",
+        "benci diri sendiri",
+        "body image",
+        "jelek",
+        "nggak cukup baik",
+        "membandingkan diri",
+        "fomo",
+        "imposter"
+      ],
+      "konteks": "Rasa tidak cukup, membandingkan diri di media sosial, overthinking, dan kritik diri yang keras. Bedakan kritik diri sehari-hari dengan rasa tidak berharga yang mendalam atau berkepanjangan.",
+      "gali": [
+        "Kapan pikiran itu paling sering muncul?",
+        "Kalau sahabatmu merasakan hal yang sama, apa yang akan kamu bilang ke dia?"
+      ],
+      "hindari": [
+        "Menyuruh langsung 'percaya diri aja'.",
+        "Membantah perasaan pengguna dengan pujian kosong."
+      ],
+      "catatanKultural": "Budaya membandingkan (dengan saudara, teman, atau media sosial) sering memperkuat rasa tidak cukup."
+    },
+    {
+      "id": "masa_depan",
+      "label": "Masa depan & arah hidup",
+      "topikLabel": "Masa depan",
+      "topikDeskripsi": "Quarter-life crisis, bingung arah hidup, takut tertinggal",
+      "pembuka": "Soal masa depan ya. Wajar banget kalau kerasa bingung atau takut ketinggalan. Lagi mikirin apa?",
+      "kataKunci": [
+        "masa depan",
+        "quarter life crisis",
+        "quarter-life",
+        "arah hidup",
+        "bingung mau jadi apa",
+        "takut ketinggalan",
+        "ketinggalan dari teman",
+        "umur segini",
+        "nggak tahu tujuan hidup",
+        "gak tau tujuan hidup",
+        "salah jurusan",
+        "bingung karier"
+      ],
+      "konteks": "Kebingungan arah hidup dan rasa tertinggal dari teman sebaya, sering muncul di usia 18–30 (emerging adulthood). Fokus pada nilai dan langkah kecil, bukan rencana besar yang sempurna.",
+      "gali": [
+        "Bagian mana dari masa depan yang paling bikin cemas?",
+        "Hal apa yang sebenarnya penting buat kamu, terlepas dari ekspektasi orang lain?"
+      ],
+      "hindari": [
+        "Membandingkan dengan pencapaian orang lain.",
+        "Memberi target usia tertentu."
+      ],
+      "catatanKultural": "Ekspektasi keluarga soal pekerjaan mapan, menikah, dan 'sukses' di usia tertentu cukup kuat."
+    },
+    {
+      "id": "kesehatan",
+      "label": "Kesehatan diri",
+      "topikLabel": "Kesehatan",
+      "topikDeskripsi": "Sakit, susah tidur, kondisi tubuh, cemas soal kesehatan",
+      "pembuka": "Soal kesehatan ya. Kondisi badan emang bisa ngaruh ke perasaan juga. Lagi ngerasain apa?",
+      "kataKunci": [
+        "susah tidur",
+        "insomnia",
+        "nggak bisa tidur",
+        "gak bisa tidur",
+        "dirawat",
+        "rumah sakit",
+        "diagnosa dokter",
+        "kondisi kesehatan",
+        "badan lemas",
+        "sakit kronis",
+        "cemas soal kesehatan",
+        "lagi sakit",
+        "sakit kepala",
+        "sakit perut",
+        "punya penyakit",
+        "penyakitku"
+      ],
+      "konteks": "Keluhan fisik, tidur, atau kondisi medis yang memengaruhi perasaan. Lira tidak menilai kondisi medis; untuk keluhan fisik selalu sarankan memeriksakan diri ke tenaga kesehatan.",
+      "gali": [
+        "Sudah berapa lama kondisi ini kamu rasakan?",
+        "Bagaimana kondisi ini memengaruhi keseharianmu?"
+      ],
+      "hindari": [
+        "Menebak penyakit atau menyarankan obat.",
+        "Meremehkan keluhan fisik sebagai 'cuma pikiran'."
+      ],
+      "catatanKultural": "Keluhan emosional sering muncul sebagai keluhan fisik (pusing, lemas, sakit perut)."
+    }
+  ]
+}

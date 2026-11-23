@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { prepareTextForSpeech } from "@/lib/audio/speech-text";
 import type { LiraEmotionState } from "@/components/mascot/lira-mascot";
 
 interface LiraVoiceState {
@@ -60,9 +61,10 @@ function getAudioContext(): AudioContext | null {
 let activeExtraNodes: AudioScheduledSourceNode[] = [];
 
 /**
- * Tuning nada dasar Lira (detune dalam cents) untuk suara sistem lokal.
- * Sengaja tidak terlalu tinggi agar tidak terdengar seperti "chipmunk";
- * keceriaan datang dari lengkung intonasi, bukan sekadar nada tinggi.
+ * Penyesuaian nada sangat tipis untuk suara sistem lokal (cents).
+ * Versi sebelumnya menaikkan nada 100–120 cents plus lengkung ±70 cents dan getaran 0,9 Hz;
+ * itu membuat suara bergetar & sedikit dipercepat sehingga terdengar "AI banget".
+ * Sekarang hanya pergeseran kecil yang konstan agar timbre sedikit lebih muda tanpa artefak.
  */
 function getLiraCharacterDetuneCents(emotion: LiraEmotionState): number {
   switch (emotion) {
@@ -71,78 +73,24 @@ function getLiraCharacterDetuneCents(emotion: LiraEmotionState): number {
     case "proud":
     case "curious":
     case "grateful":
-      return 120;
+      return 35;
     case "sad":
     case "lonely":
     case "tired":
     case "sorry":
-      return 80;
     case "serious":
-      return 50;
+      return 0;
     default:
-      return 100;
+      return 20;
   }
 }
 
-/**
- * Seberapa lebar nada Lira bergelombang (cents). Makin ceria, makin hidup.
- */
-function getLiraIntonationDepth(emotion: LiraEmotionState): number {
-  switch (emotion) {
-    case "welcome":
-    case "hopeful":
-    case "proud":
-    case "curious":
-    case "grateful":
-      return 70;
-    case "sad":
-    case "lonely":
-    case "tired":
-    case "sorry":
-      return 38;
-    case "serious":
-      return 18;
-    default:
-      return 55;
-  }
-}
-
-/**
- * Menambahkan intonasi hidup pada suara sistem yang datar:
- * - Lengkung frasa: nada naik di awal frasa lalu turun lembut di akhir (seperti orang bicara).
- * - Lilt halus: gelombang lambat agar nada tidak "lurus" seperti robot.
- */
 function applyLiraIntonation(
   ctx: AudioContext,
   source: AudioBufferSourceNode,
   emotion: LiraEmotionState,
-  durationSec: number,
 ): void {
-  const base = getLiraCharacterDetuneCents(emotion);
-  const depth = getLiraIntonationDepth(emotion);
-  const now = ctx.currentTime;
-
-  // Lengkung frasa (phrase arc) setiap ~1.7 detik
-  source.detune.setValueAtTime(base, now);
-  const phraseLen = 1.7;
-  for (let t = 0, i = 0; t < durationSec; t += phraseLen, i += 1) {
-    const peak = base + depth * (i % 3 === 0 ? 1 : i % 3 === 1 ? 0.7 : 0.85);
-    const tail = base - depth * 0.35;
-    source.detune.linearRampToValueAtTime(peak, now + t + phraseLen * 0.3);
-    source.detune.linearRampToValueAtTime(tail, now + t + phraseLen * 0.95);
-  }
-
-  // Lilt halus agar nada tidak datar
-  const lilt = ctx.createOscillator();
-  lilt.type = "sine";
-  lilt.frequency.value = 0.9;
-  const liltDepth = ctx.createGain();
-  liltDepth.gain.value = depth * 0.35;
-  lilt.connect(liltDepth);
-  liltDepth.connect(source.detune);
-  lilt.start(now);
-  lilt.stop(now + durationSec + 0.5);
-  activeExtraNodes.push(lilt);
+  source.detune.setValueAtTime(getLiraCharacterDetuneCents(emotion), ctx.currentTime);
 }
 
 const EMOTION_CHIME_NOTES: Record<LiraEmotionState, number[]> = {
@@ -266,10 +214,11 @@ export function stopLiraSpeech(): void {
  * jika server /api/tts tidak terjangkau (misal saat mode offline).
  */
 function playClientLiraFallbackVoice(
-  text: string,
+  rawText: string,
   emotion: LiraEmotionState,
   messageId: string | null,
 ): void {
+  const text = prepareTextForSpeech(rawText);
   const ctx = getAudioContext();
   const cleanWords = text
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -281,13 +230,23 @@ function playClientLiraFallbackVoice(
   let usedNativeNonGoogle = false;
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     const voices = window.speechSynthesis.getVoices();
-    const nonGoogleIndo = voices.find(
+    const indoVoices = voices.filter(
       (v) =>
         (v.lang.toLowerCase().startsWith("id") ||
           v.name.toLowerCase().includes("damayanti") ||
           v.name.toLowerCase().includes("gadis")) &&
         !v.name.toLowerCase().includes("google"),
     );
+    // Utamakan suara neural/natural (mis. "Microsoft Gadis Online (Natural)" di Edge, atau Premium/Enhanced di macOS)
+    const naturalRank = (v: SpeechSynthesisVoice) =>
+      /natural|neural|online/i.test(v.name)
+        ? 0
+        : /premium|enhanced|ditingkatkan/i.test(v.name)
+          ? 1
+          : 2;
+    const nonGoogleIndo = [...indoVoices].sort(
+      (a, b) => naturalRank(a) - naturalRank(b),
+    )[0];
 
     if (nonGoogleIndo) {
       usedNativeNonGoogle = true;
@@ -297,8 +256,8 @@ function playClientLiraFallbackVoice(
         emotion === "tired" ||
         emotion === "sorry" ||
         emotion === "serious";
-      const basePitch = isSoft ? 1.1 : 1.22;
-      const baseRate = isSoft ? 0.96 : 1.06;
+      const basePitch = isSoft ? 1.0 : 1.05;
+      const baseRate = isSoft ? 0.92 : 1.0;
 
       // Bicara per kalimat dengan nada berbeda agar intonasi naik-turun (tidak datar)
       const sentences = (text.match(/[^.!?…]+[.!?…]*/g) ?? [text])
@@ -307,17 +266,11 @@ function playClientLiraFallbackVoice(
 
       sentences.forEach((sentence, idx) => {
         const isQuestion = /\?$/.test(sentence);
-        const isExclaim = /!$/.test(sentence);
         const utterance = new SpeechSynthesisUtterance(sentence);
         utterance.voice = nonGoogleIndo;
         utterance.lang = "id-ID";
-        utterance.pitch = Math.min(
-          2,
-          basePitch +
-            (isQuestion ? 0.14 : isExclaim ? 0.1 : 0) +
-            (idx === 0 ? 0.06 : idx % 2 === 0 ? 0.03 : -0.04),
-        );
-        utterance.rate = baseRate + (isExclaim ? 0.05 : 0);
+        utterance.pitch = basePitch + (isQuestion ? 0.05 : 0);
+        utterance.rate = baseRate;
 
         if (idx === sentences.length - 1) {
           utterance.onend = () => {
@@ -406,7 +359,8 @@ export async function speakAsLira(
   if (!trimmed || typeof window === "undefined") return;
 
   stopLiraSpeech();
-  playLiraEmotionChime(emotion);
+  // Bunyi kalimba hanya untuk sapaan pertama; diputar di setiap balasan terasa seperti notifikasi bot.
+  if (emotion === "welcome") playLiraEmotionChime(emotion);
 
   const abortController = new AbortController();
   activeAbortController = abortController;
@@ -451,25 +405,25 @@ export async function speakAsLira(
     const engine = res.headers.get("x-lira-voice-engine") || "system";
     const isNeural = engine === "elevenlabs" || engine === "openai";
     if (!isNeural) {
-      applyLiraIntonation(ctx, source, emotion, decodedBuffer.duration);
+      applyLiraIntonation(ctx, source, emotion);
     }
 
     // Filter akustik hangat: angkat low-mid lembut
     const warmShelf = ctx.createBiquadFilter();
     warmShelf.type = "lowshelf";
     warmShelf.frequency.value = 260;
-    warmShelf.gain.value = isNeural ? 1.2 : 2.6;
+    warmShelf.gain.value = isNeural ? 0.8 : 1.6;
 
     // "Senyum" di suara: sedikit kehadiran di 3kHz agar terdengar cerah
     const presence = ctx.createBiquadFilter();
     presence.type = "peaking";
     presence.frequency.value = 3000;
     presence.Q.value = 0.9;
-    presence.gain.value = isNeural ? 1.5 : 3;
+    presence.gain.value = isNeural ? 0.8 : 1.5;
 
     const smoothHigh = ctx.createBiquadFilter();
     smoothHigh.type = "lowpass";
-    smoothHigh.frequency.value = isNeural ? 12000 : 7600;
+    smoothHigh.frequency.value = isNeural ? 14000 : 9500;
 
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;

@@ -1,0 +1,166 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2026-11-23",
+  "notes": "Profil psikolog & konselor yang bisa dipilih pengguna. Profil SIMULASI ditandai isSimulasi=true, tidak memakai nomor nyata, dan selalu tampil dengan label 'Profil simulasi'. Profil NYATA hanya tampil bila isSimulasi=false DAN persetujuanTampil.disetujui=true (persetujuan tertulis psikolog untuk dicantumkan), serta wajib mencantumkan nomor SIPP. Urutan rekomendasi ditentukan aturan pencocokan transparan, bukan pembayaran.",
+  "templateProfilNyata": {
+    "id": "psi-nama-singkat",
+    "nama": "Nama Lengkap",
+    "gelar": "M.Psi., Psikolog",
+    "profesi": "psikolog_klinis",
+    "sipp": "XXXX-XX-X-X",
+    "keahlian": [
+      "pernikahan",
+      "keluarga"
+    ],
+    "pendekatan": "Ringkasan pendekatan konseling (1-2 kalimat).",
+    "mode": [
+      "daring",
+      "luring"
+    ],
+    "kota": "Bandung",
+    "lokasiPraktik": "Nama klinik / alamat praktik",
+    "biaya": "berbayar",
+    "infoBiaya": "Kisaran tarif per sesi atau keterangan BPJS",
+    "whatsappPraktik": "62xxxxxxxxxx",
+    "jadwal": "Senin–Jumat, 09.00–17.00 WIB",
+    "userId": null,
+    "isSimulasi": false,
+    "persetujuanTampil": {
+      "disetujui": true,
+      "tanggal": "2026-11-30",
+      "catatan": "Persetujuan tertulis via email"
+    },
+    "aktif": true
+  },
+  "profiles": [
+    {
+      "id": "sim-nadia-kusuma",
+      "nama": "Nadia Kusuma",
+      "gelar": "M.Psi., Psikolog",
+      "profesi": "psikolog_klinis",
+      "sipp": null,
+      "keahlian": [
+        "pernikahan",
+        "relasi_romantis",
+        "keluarga",
+        "pekerjaan",
+        "diri_sendiri"
+      ],
+      "pendekatan": "Pendekatan kognitif-perilaku yang hangat untuk konflik relasi dan tekanan kerja.",
+      "mode": [
+        "daring",
+        "luring"
+      ],
+      "kota": "Bandung",
+      "lokasiPraktik": "Ruang konseling simulasi LIRA, Bandung",
+      "biaya": "berbayar",
+      "infoBiaya": "Simulasi — tidak ada transaksi",
+      "whatsappPraktik": null,
+      "jadwal": "Senin–Jumat, 09.00–16.00 WIB",
+      "userId": "usr-demo-counselor",
+      "isSimulasi": true,
+      "persetujuanTampil": {
+        "disetujui": false,
+        "tanggal": null,
+        "catatan": "Profil demo untuk penjurian"
+      },
+      "aktif": true
+    },
+    {
+      "id": "sim-bima-pratama",
+      "nama": "Bima Pratama",
+      "gelar": "M.Psi., Psikolog",
+      "profesi": "psikolog_klinis",
+      "sipp": null,
+      "keahlian": [
+        "keuangan",
+        "pekerjaan",
+        "sosial",
+        "masa_depan"
+      ],
+      "pendekatan": "Fokus pada pemecahan masalah dan pengelolaan stres sehari-hari.",
+      "mode": [
+        "daring"
+      ],
+      "kota": "Nasional (daring)",
+      "lokasiPraktik": "Sesi daring",
+      "biaya": "berbayar",
+      "infoBiaya": "Simulasi — tidak ada transaksi",
+      "whatsappPraktik": null,
+      "jadwal": "Selasa–Sabtu, 13.00–20.00 WIB",
+      "userId": null,
+      "isSimulasi": true,
+      "persetujuanTampil": {
+        "disetujui": false,
+        "tanggal": null,
+        "catatan": "Profil demo untuk penjurian"
+      },
+      "aktif": true
+    },
+    {
+      "id": "sim-sari-wulandari",
+      "nama": "Sari Wulandari",
+      "gelar": "S.Psi., M.Pd., Konselor",
+      "profesi": "konselor",
+      "sipp": null,
+      "keahlian": [
+        "studi",
+        "sosial",
+        "keluarga",
+        "diri_sendiri",
+        "masa_depan",
+        "relasi_romantis"
+      ],
+      "pendekatan": "Konseling suportif untuk dewasa muda, perantau, dan tekanan studi.",
+      "mode": [
+        "daring",
+        "luring"
+      ],
+      "kota": "Bandung",
+      "lokasiPraktik": "Ruang konseling simulasi LIRA, Bandung",
+      "biaya": "gratis",
+      "infoBiaya": "Simulasi — tidak ada transaksi",
+      "whatsappPraktik": null,
+      "jadwal": "Senin–Kamis, 08.00–15.00 WIB",
+      "userId": null,
+      "isSimulasi": true,
+      "persetujuanTampil": {
+        "disetujui": false,
+        "tanggal": null,
+        "catatan": "Profil demo untuk penjurian"
+      },
+      "aktif": true
+    },
+    {
+      "id": "sim-rahmat-hidayat",
+      "nama": "Rahmat Hidayat",
+      "gelar": "M.Psi., Psikolog",
+      "profesi": "psikolog_klinis",
+      "sipp": null,
+      "keahlian": [
+        "duka",
+        "pengasuhan",
+        "keluarga",
+        "kesehatan"
+      ],
+      "pendekatan": "Pendampingan duka dan pengasuhan dengan pendekatan berbasis penerimaan.",
+      "mode": [
+        "luring"
+      ],
+      "kota": "Bandung",
+      "lokasiPraktik": "Ruang konseling simulasi LIRA, Bandung",
+      "biaya": "bpjs",
+      "infoBiaya": "Simulasi — alur rujukan BPJS melalui FKTP",
+      "whatsappPraktik": null,
+      "jadwal": "Rabu–Sabtu, 09.00–14.00 WIB",
+      "userId": null,
+      "isSimulasi": true,
+      "persetujuanTampil": {
+        "disetujui": false,
+        "tanggal": null,
+        "catatan": "Profil demo untuk penjurian"
+      },
+      "aktif": true
+    }
+  ]
+}

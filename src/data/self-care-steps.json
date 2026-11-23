@@ -10,7 +10,12 @@
       "Lihat objek yang berjarak sekitar 6 meter (20 kaki), seperti jendela atau dinding jauh.",
       "Tahan pandangan dengan rileks selama 20 detik sambil melemaskan rahang dan bahu."
     ],
-    "cocokUntuk": ["kelelahan menatap layar", "begadang mengerjakan tugas", "kepala terasa penuh"]
+    "cocokUntuk": [
+      "kelelahan menatap layar",
+      "begadang bekerja atau belajar",
+      "kepala terasa penuh"
+    ],
+    "strategi": "regulasi_tubuh"
   },
   {
     "id": "pernapasan-kotak-4-4-4",
@@ -24,7 +29,12 @@
       "Hembuskan napas perlahan lewat mulut atau hidung selama 4 hitungan.",
       "Jeda sebentar selama 4 hitungan sebelum mengulang 4 siklus."
     ],
-    "cocokUntuk": ["jantung berdebar", "pikiran berpacu", "sulit tenang sebelum tidur"]
+    "cocokUntuk": [
+      "jantung berdebar",
+      "pikiran berpacu",
+      "sulit tenang sebelum tidur"
+    ],
+    "strategi": "regulasi_tubuh"
   },
   {
     "id": "peregangan-leher-bahu",
@@ -37,20 +47,30 @@
       "Miringkan kepala perlahan ke kanan selama 15 detik, lalu kembali ke tengah dan ulang ke kiri.",
       "Putar bahu perlahan ke belakang 5 kali dan ke depan 5 kali sambil menghembuskan napas."
     ],
-    "cocokUntuk": ["tegang di leher dan pundak", "duduk terlalu lama", "lelah fisik karena tugas"]
+    "cocokUntuk": [
+      "tegang di leher dan pundak",
+      "duduk terlalu lama",
+      "lelah fisik"
+    ],
+    "strategi": "regulasi_tubuh"
   },
   {
     "id": "pomodoro-25-5",
     "judul": "Ritme Kerja Pomodoro 25/5",
-    "kategori": "Mengurai Tugas",
+    "kategori": "Mengurai Beban",
     "durasi": "30 menit (1 siklus)",
-    "ringkasan": "Memecah tugas yang terasa terlalu besar menjadi sesi singkat yang lebih ringan dimulai.",
+    "ringkasan": "Memecah pekerjaan atau urusan yang terasa terlalu besar menjadi sesi singkat yang lebih ringan dimulai.",
     "langkah": [
-      "Pilih satu bagian terkecil dari tugas yang ingin disentuh terlebih dahulu.",
+      "Pilih satu bagian terkecil dari pekerjaan atau urusan yang ingin disentuh lebih dulu.",
       "Pasang pengatur waktu 25 menit hanya untuk bagian kecil itu, tanpa menuntut selesai semua.",
-      "Setelah 25 menit, berhenti wajib 5 menit: minum air, berdiri, atau menjauh sebentar dari meja."
+      "Setelah 25 menit, berhenti wajib 5 menit: minum air, berdiri, atau menjauh sebentar."
     ],
-    "cocokUntuk": ["tugas menumpuk", "prokrastinasi karena kewalahan", "susah mulai mengerjakan"]
+    "cocokUntuk": [
+      "urusan menumpuk",
+      "menunda karena kewalahan",
+      "susah mulai mengerjakan"
+    ],
+    "strategi": "penyelesaian_masalah"
   },
   {
     "id": "tiga-prioritas-hari-ini",
@@ -63,6 +83,105 @@
       "Pilih maksimal 3 hal yang paling masuk akal untuk dikerjakan hari ini saja.",
       "Sisanya pindahkan ke daftar 'besok atau nanti' agar kepala punya ruang bernapas."
     ],
-    "cocokUntuk": ["pikiran berantakan", "terlalu banyak tuntutan bersamaan", "bingung mulai dari mana"]
+    "cocokUntuk": [
+      "pikiran berantakan",
+      "terlalu banyak tuntutan bersamaan",
+      "bingung mulai dari mana"
+    ],
+    "strategi": "penyelesaian_masalah"
+  },
+  {
+    "id": "cyclic-sighing",
+    "judul": "Napas Desah Berulang (Cyclic Sighing)",
+    "kategori": "Menenangkan Tubuh",
+    "durasi": "3–5 menit",
+    "ringkasan": "Dua tarikan napas lewat hidung lalu satu hembusan panjang lewat mulut, untuk membantu tubuh lebih tenang.",
+    "langkah": [
+      "Tarik napas lewat hidung sampai paru-paru terasa cukup penuh.",
+      "Tanpa menghembuskan, tambahkan satu tarikan napas pendek lagi lewat hidung.",
+      "Hembuskan napas panjang dan pelan lewat mulut sampai habis.",
+      "Ulangi dengan santai selama 3–5 menit. Berhenti bila terasa pusing."
+    ],
+    "cocokUntuk": [
+      "cemas atau tegang",
+      "dada terasa sesak karena panik ringan",
+      "sulit tenang"
+    ],
+    "strategi": "regulasi_tubuh"
+  },
+  {
+    "id": "grounding-5-4-3-2-1",
+    "judul": "Grounding 5-4-3-2-1",
+    "kategori": "Kembali ke Saat Ini",
+    "durasi": "3 menit",
+    "ringkasan": "Menggunakan lima indra untuk membawa perhatian kembali ke sekitar saat pikiran terasa berputar.",
+    "langkah": [
+      "Sebutkan 5 hal yang bisa kamu lihat di sekitarmu.",
+      "Sebutkan 4 hal yang bisa kamu sentuh atau rasakan di kulit.",
+      "Sebutkan 3 suara yang bisa kamu dengar.",
+      "Sebutkan 2 aroma yang bisa kamu cium (atau aroma favoritmu).",
+      "Sebutkan 1 hal yang bisa kamu rasakan di lidah, lalu tarik napas pelan."
+    ],
+    "cocokUntuk": [
+      "pikiran berputar terus",
+      "cemas berlebihan",
+      "merasa terlepas dari sekitar"
+    ],
+    "strategi": "penerimaan"
+  },
+  {
+    "id": "cek-pikiran-3-pertanyaan",
+    "judul": "Cek Pikiran dengan 3 Pertanyaan",
+    "kategori": "Melihat dari Sudut Lain",
+    "durasi": "5 menit",
+    "ringkasan": "Menuliskan satu pikiran yang paling mengganggu, lalu melihatnya dari sudut pandang yang lebih lembut.",
+    "langkah": [
+      "Tuliskan satu pikiran yang paling sering berputar, persis seperti bunyinya di kepala.",
+      "Tanya diri sendiri: apa bukti yang mendukung dan yang tidak mendukung pikiran ini?",
+      "Tanya: apa yang akan aku katakan pada sahabat yang punya pikiran yang sama?",
+      "Tuliskan satu kalimat alternatif yang lebih seimbang, walau belum sepenuhnya kamu percayai."
+    ],
+    "cocokUntuk": [
+      "membayangkan hal terburuk",
+      "menyalahkan diri sendiri",
+      "merasa semuanya pasti gagal"
+    ],
+    "strategi": "reappraisal"
+  },
+  {
+    "id": "kirim-pesan-orang-tepercaya",
+    "judul": "Kirim Satu Pesan ke Orang Tepercaya",
+    "kategori": "Terhubung dengan Orang Lain",
+    "durasi": "5 menit",
+    "ringkasan": "Menghubungi satu orang yang terasa aman, tanpa harus langsung menceritakan semuanya.",
+    "langkah": [
+      "Pikirkan satu orang yang biasanya membuatmu merasa aman atau tidak dihakimi.",
+      "Kirim pesan singkat, misalnya: \"Lagi kepikiran sesuatu, boleh ngobrol sebentar kapan kamu sempat?\"",
+      "Kamu boleh hanya menyapa dulu. Tidak harus langsung menceritakan semuanya."
+    ],
+    "cocokUntuk": [
+      "merasa sendirian",
+      "memendam masalah terlalu lama",
+      "butuh didengar orang terdekat"
+    ],
+    "strategi": "dukungan_sosial"
+  },
+  {
+    "id": "tulis-bebas-10-menit",
+    "judul": "Menulis Bebas 10 Menit",
+    "kategori": "Merapikan Perasaan",
+    "durasi": "10 menit",
+    "ringkasan": "Menuangkan perasaan ke tulisan tanpa disunting, untuk membantu merapikan apa yang terasa kacau.",
+    "langkah": [
+      "Siapkan kertas atau catatan di ponsel dan pasang pengatur waktu 10 menit.",
+      "Tulis apa pun yang kamu rasakan dan pikirkan tentang situasi ini, tanpa memperhatikan ejaan atau kerapian.",
+      "Setelah selesai, kamu boleh membacanya ulang atau langsung menyimpannya. Tidak perlu ditunjukkan ke siapa pun."
+    ],
+    "cocokUntuk": [
+      "perasaan campur aduk",
+      "sulit menjelaskan perasaan",
+      "ingin melepaskan beban pikiran"
+    ],
+    "strategi": "penerimaan"
   }
 ]

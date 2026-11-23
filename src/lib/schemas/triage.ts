@@ -1,5 +1,6 @@
 import { z } from "zod";
 import selfCareSteps from "@/data/self-care-steps.json";
+import domainKnowledge from "@/data/domain-knowledge.json";
 
 export const TriageLevelSchema = z.enum([
   "ringan",
@@ -20,6 +21,22 @@ export const SELF_CARE_STEP_IDS = selfCareSteps.map((s) => s.id) as [
 
 export const SelfCareStepIdSchema = z.enum(SELF_CARE_STEP_IDS);
 
+/** Kebutuhan pengguna: hanya ingin didengar atau butuh saran (dipilih pengguna / ditebak AI). */
+export const SupportNeedSchema = z.enum(["didengar", "solusi", "belum_jelas"]);
+
+/**
+ * Jenis stres (internal, TIDAK pernah ditampilkan sebagai label ke pengguna):
+ * - eustress: tekanan yang terasa sebagai tantangan/peluang (challenge appraisal)
+ * - distress: tekanan yang terasa mengancam/membebani (threat appraisal)
+ */
+export const StressTypeSchema = z.enum(["eustress", "distress", "belum_jelas"]);
+
+export const DOMAIN_IDS = domainKnowledge.domains.map((d) => d.id) as [
+  string,
+  ...string[],
+];
+export const LifeDomainSchema = z.enum(DOMAIN_IDS);
+
 export const StructuredSignalsSchema = z.object({
   tingkat_gangguan: z.number().int().min(1).max(5).nullable(),
   durasi_kategori: DurationBucketSchema,
@@ -33,6 +50,32 @@ export const LlmTriageOutputSchema = z.object({
   alasan: z.string().trim().min(1).max(500),
   sinyal_terdeteksi: StructuredSignalsSchema,
   langkah_mandiri_ids: z.array(SelfCareStepIdSchema).max(3).default([]),
+  kebutuhan: SupportNeedSchema.default("belum_jelas"),
+  jenis_stres: StressTypeSchema.default("belum_jelas"),
+  domain: z.array(LifeDomainSchema).max(3).default([]),
+  poin_pembahasan: z.array(z.string().trim().min(1).max(220)).max(5).default([]),
+  validasi: z.string().trim().max(600).default(""),
+  sinyal_kekerasan: z.boolean().default(false),
+});
+
+/**
+ * Gateway LLM memotong respons panjang (~700 karakter), jadi evaluasi dipecah menjadi
+ * dua panggilan paralel yang ringkas. Domain dihitung deterministik dari kata kunci.
+ */
+export const LlmTriageCoreSchema = z.object({
+  level: TriageLevelSchema,
+  ringkasan_satu_kalimat: z.string().trim().min(1).max(320),
+  alasan: z.string().trim().min(1).max(500),
+  sinyal_terdeteksi: StructuredSignalsSchema,
+  langkah_mandiri_ids: z.array(SelfCareStepIdSchema).max(3).default([]),
+  kebutuhan: SupportNeedSchema.default("belum_jelas"),
+  jenis_stres: StressTypeSchema.default("belum_jelas"),
+  sinyal_kekerasan: z.boolean().default(false),
+});
+
+export const LlmSummarySchema = z.object({
+  poin_pembahasan: z.array(z.string().trim().min(1).max(220)).max(5).default([]),
+  validasi: z.string().trim().max(600).default(""),
 });
 
 export const TriageResultSchema = z.object({
@@ -43,6 +86,12 @@ export const TriageResultSchema = z.object({
   alasan: z.string().trim().min(1),
   sinyal_terdeteksi: StructuredSignalsSchema,
   langkah_mandiri_ids: z.array(SelfCareStepIdSchema).max(3),
+  kebutuhan: SupportNeedSchema.default("belum_jelas"),
+  jenis_stres: StressTypeSchema.default("belum_jelas"),
+  domain: z.array(LifeDomainSchema).max(3).default([]),
+  poin_pembahasan: z.array(z.string().trim().min(1).max(220)).max(5).default([]),
+  validasi: z.string().trim().max(600).default(""),
+  sinyal_kekerasan: z.boolean().default(false),
 });
 
 export type TriageLevel = z.infer<typeof TriageLevelSchema>;
@@ -50,3 +99,7 @@ export type DurationBucket = z.infer<typeof DurationBucketSchema>;
 export type StructuredSignals = z.infer<typeof StructuredSignalsSchema>;
 export type LlmTriageOutput = z.infer<typeof LlmTriageOutputSchema>;
 export type TriageResult = z.infer<typeof TriageResultSchema>;
+export type TriageResultInput = z.input<typeof TriageResultSchema>;
+export type SupportNeed = z.infer<typeof SupportNeedSchema>;
+export type StressType = z.infer<typeof StressTypeSchema>;
+export type LifeDomain = z.infer<typeof LifeDomainSchema>;

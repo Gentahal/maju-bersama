@@ -1,10 +1,6 @@
 import { NextRequest } from "next/server";
 import { ChatHistoryRequestSchema } from "@/lib/schemas/chat";
-import {
-  LlmTriageOutputSchema,
-  TriageResultSchema,
-  type TriageResult,
-} from "@/lib/schemas/triage";
+import type { TriageResult } from "@/lib/schemas/triage";
 import {
   DEFAULT_STORY_SHEET,
   StorySheetSchema,
@@ -12,11 +8,13 @@ import {
 } from "@/lib/schemas/story";
 import { scanConversationForCrisis } from "@/lib/safety/crisis-detector";
 import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
-import { mergeTriageDecision } from "@/lib/triage/classifier";
+import { runTriageEvaluation } from "@/lib/triage/run-evaluation";
 import {
-  STORY_EXTRACTION_PROMPT,
-  TRIAGE_CLASSIFICATION_PROMPT,
-} from "@/lib/ai/prompts";
+  buildImmediateCrisisResult,
+  finalizeTriageResult,
+} from "@/lib/triage/finalize";
+import { getActivePolicyConfig } from "@/lib/db/connected-store";
+import { STORY_EXTRACTION_PROMPT } from "@/lib/ai/prompts";
 import { generateValidatedJson } from "@/lib/ai/hermes";
 
 export const maxDuration = 30;
@@ -64,7 +62,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { messages, sessionToken } = parsed.data;
+  const { messages, sessionToken, kebutuhan, topik } = parsed.data;
   const rateCheck = checkEphemeralRateLimit(
     `evaluate:${sessionToken || req.headers.get("x-forwarded-for") || "guest"}`,
   );
@@ -78,26 +76,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Muat kata kunci krisis aktif (termasuk tambahan Admin) sebelum Lapis 0
+  await getActivePolicyConfig();
   const crisisScan = scanConversationForCrisis(messages);
 
   // Lapis 0: Sinyal eksplisit langsung mengaktifkan krisis_akut tanpa menunggu LLM
   if (crisisScan.signal === "explicit") {
-    const immediateTriage: TriageResult = TriageResultSchema.parse({
-      level: "krisis_akut",
-      ruleBaselineLevel: "krisis_akut",
-      escalatedByAi: false,
-      ringkasan_satu_kalimat:
-        "Terdeteksi sinyal kebutuhan dukungan darurat segera dari pesan yang disampaikan.",
-      alasan:
-        "Lapis 0 Deterministic Safety Guard memprioritaskan akses bantuan darurat langsung.",
-      sinyal_terdeteksi: {
-        tingkat_gangguan: null,
-        durasi_kategori: "tidak_disebut",
-        meminta_profesional: false,
-        konfirmasi_bahaya_krisis: true,
-      },
-      langkah_mandiri_ids: [],
-    });
+    const immediateTriage: TriageResult = buildImmediateCrisisResult(messages);
 
     return Response.json(
       {
@@ -112,12 +97,7 @@ export async function POST(req: NextRequest) {
 
   // Jalankan Agen 2 (Safety & Triage) dan Agen 3 (Handover & Care) secara paralel
   const [triageSettled, storySettled] = await Promise.allSettled([
-    generateValidatedJson({
-      messages,
-      systemInstruction: TRIAGE_CLASSIFICATION_PROMPT,
-      schema: LlmTriageOutputSchema,
-      maxRetries: 1,
-    }),
+    runTriageEvaluation(messages, topik ?? []),
     generateValidatedJson({
       messages,
       systemInstruction: STORY_EXTRACTION_PROMPT,
@@ -133,8 +113,12 @@ export async function POST(req: NextRequest) {
   const storyFallback = storySettled.status !== "fulfilled";
 
   if (triageSettled.status === "fulfilled") {
-    const merged = mergeTriageDecision(triageSettled.value, crisisScan);
-    const validatedTriage = TriageResultSchema.parse(merged);
+    const validatedTriage = finalizeTriageResult({
+      llmOutput: triageSettled.value,
+      crisisScan,
+      messages,
+      userSelectedNeed: kebutuhan,
+    });
 
     return Response.json(
       {

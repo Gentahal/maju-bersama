@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
+import { detectViolenceSignal } from "@/lib/ai/domain-knowledge";
+import { ViolenceSafetyCard } from "@/components/safety/violence-safety-card";
+import { SupportNeedPicker } from "./support-need-picker";
+import { TopicPicker } from "./topic-picker";
+import { getStoryTopic } from "@/lib/ai/story-topics";
 import type {
   ChatMessage,
   SessionChatMessage,
@@ -65,6 +70,10 @@ export function GuidedChat() {
   const messages = useSessionStore((s) => s.messages);
   const sessionToken = useSessionStore((s) => s.sessionToken);
   const triageResult = useSessionStore((s) => s.triageResult);
+  const supportNeed = useSessionStore((s) => s.supportNeed);
+  const selectedTopics = useSessionStore((s) => s.selectedTopics);
+  const setSelectedTopics = useSessionStore((s) => s.setSelectedTopics);
+  const setSupportNeed = useSessionStore((s) => s.setSupportNeed);
 
   const setStage = useSessionStore((s) => s.setStage);
   const addMessage = useSessionStore((s) => s.addMessage);
@@ -133,6 +142,12 @@ export function GuidedChat() {
   });
 
   const userTurnCount = messages.filter((m) => m.role === "user").length;
+  const [needPickerDismissed, setNeedPickerDismissed] = useState(false);
+  const [editingTopics, setEditingTopics] = useState(false);
+  const showTopicPicker = selectedTopics.length === 0 || editingTopics;
+  const violenceInChat = messages.some(
+    (m) => m.role === "user" && detectViolenceSignal(m.content),
+  );
   const canSend =
     Boolean(input.trim()) &&
     !voice.isRecording &&
@@ -248,6 +263,8 @@ export function GuidedChat() {
         body: JSON.stringify({
           messages: toApiChatMessages(updatedHistory),
           sessionToken,
+          kebutuhan: supportNeed,
+          topik: selectedTopics,
         }),
       });
 
@@ -372,6 +389,8 @@ export function GuidedChat() {
         body: JSON.stringify({
           messages: toApiChatMessages(messages),
           sessionToken,
+          kebutuhan: supportNeed,
+          topik: selectedTopics,
         }),
       });
 
@@ -425,6 +444,8 @@ export function GuidedChat() {
         body: JSON.stringify({
           messages: toApiChatMessages(messages),
           sessionToken,
+          kebutuhan: supportNeed,
+          topik: selectedTopics,
         }),
       });
 
@@ -803,6 +824,38 @@ export function GuidedChat() {
                 >
                   AI pendengar, bukan konselor atau dokter.
                 </p>
+                {selectedTopics.length > 0 && (
+                  <p className="mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
+                    Topik:{" "}
+                    {selectedTopics
+                      .map((id) => getStoryTopic(id)?.label ?? id)
+                      .join(", ")}
+                    {" · "}
+                    <button
+                      type="button"
+                      className="btn-text text-xs"
+                      onClick={() => setEditingTopics(true)}
+                    >
+                      Ubah
+                    </button>
+                  </p>
+                )}
+                {supportNeed !== "belum_jelas" && (
+                  <p className="mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
+                    {supportNeed === "didengar" ? "Mode: didengar saja" : "Mode: butuh saran"}
+                    {" · "}
+                    <button
+                      type="button"
+                      className="btn-text text-xs"
+                      onClick={() => {
+                        setSupportNeed("belum_jelas");
+                        setNeedPickerDismissed(false);
+                      }}
+                    >
+                      Ubah
+                    </button>
+                  </p>
+                )}
               </div>
 
               <button
@@ -826,11 +879,13 @@ export function GuidedChat() {
               aria-live="polite"
               aria-busy={isStreaming}
               className="lira-chat-log"
-              style={
-                viewportLogHeight
+              style={{
+                ...(viewportLogHeight
                   ? { maxHeight: `${viewportLogHeight}px` }
-                  : undefined
-              }
+                  : {}),
+                // Saat memilih topik, log dipadatkan agar pemilih topik tidak terpotong
+                ...(showTopicPicker ? { flex: "0 1 auto", minBlockSize: 0 } : {}),
+              }}
             >
               {messages.map((msg, idx) => {
                 const isUser = msg.role === "user";
@@ -948,8 +1003,29 @@ export function GuidedChat() {
               style={{
                 backgroundColor: "var(--surface)",
                 borderTop: "1.5px solid var(--border-dark)",
+                ...(showTopicPicker
+                  ? {
+                      display: "flex",
+                      flexDirection: "column",
+                      flex: "1 1 auto",
+                      minBlockSize: 0,
+                    }
+                  : {}),
               }}
             >
+              {violenceInChat && <ViolenceSafetyCard />}
+
+              {userTurnCount >= 1 &&
+                !showTopicPicker &&
+                supportNeed === "belum_jelas" &&
+                !needPickerDismissed && (
+                <SupportNeedPicker
+                  onSelect={setSupportNeed}
+                  onDismiss={() => setNeedPickerDismissed(true)}
+                  disabled={isStreaming || isAnalyzing}
+                />
+              )}
+
               {errorMessage && (
                 <div role="alert" className="status-note status-note--danger">
                   <p className="t-body font-medium">{errorMessage}</p>
@@ -989,6 +1065,17 @@ export function GuidedChat() {
                 />
               )}
 
+              {showTopicPicker ? (
+                <TopicPicker
+                  initialSelected={selectedTopics}
+                  confirmLabel={selectedTopics.length === 0 ? "Mulai cerita" : "Simpan topik"}
+                  onConfirm={(topics) => {
+                    setSelectedTopics(topics);
+                    setEditingTopics(false);
+                  }}
+                  onCancel={selectedTopics.length > 0 ? () => setEditingTopics(false) : undefined}
+                />
+              ) : (
               <form
                 ref={formRef}
                 onSubmit={(e) => {
@@ -1156,6 +1243,7 @@ export function GuidedChat() {
                   Tekan Enter untuk kirim, atau rekam suara untuk langsung kirim.
                 </p>
               </form>
+              )}
             </div>
           </div>
         </section>

@@ -5,6 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { prepareTextForSpeech } from "@/lib/audio/speech-text";
 
 const execFileAsync = promisify(execFile);
 
@@ -42,10 +43,12 @@ interface LiraVoiceStyle {
   stability: number;
   /** Arahan gaya bicara untuk model TTS berbasis instruksi */
   instruction: string;
+  /** Kecepatan bicara ElevenLabs (0.7–1.2) */
+  speed: number;
 }
 
-const CHEERFUL_BASE_INSTRUCTION =
-  "Kamu adalah Lira, teman AI perempuan muda yang ceria, hangat, dan ramah. Bicara dalam bahasa Indonesia yang santai dan natural seperti teman dekat, dengan senyum yang terdengar di suara, intonasi naik-turun yang hidup, jeda alami di koma dan titik, dan nada sedikit naik di akhir pertanyaan. Jangan terdengar kaku, datar, atau seperti robot pembaca berita.";
+const NATURAL_BASE_INSTRUCTION =
+  "Kamu adalah Lira, perempuan Indonesia berusia sekitar 23 tahun yang hangat dan santai. Bicara seperti sedang mengirim voice note ke teman: bahasa Indonesia sehari-hari anak muda, tempo santai dan wajar (tidak terburu-buru), intonasi alami seperti orang ngobrol, sesekali jeda kecil untuk berpikir, dan nada sedikit naik di akhir pertanyaan. Jangan terdengar seperti penyiar, pembaca berita, atau asisten virtual. Jangan berlebihan ceria.";
 
 function getLiraVoiceStyle(emotion?: string): LiraVoiceStyle {
   switch (emotion) {
@@ -56,10 +59,11 @@ function getLiraVoiceStyle(emotion?: string): LiraVoiceStyle {
     case "curious":
       return {
         rate: 188,
-        pitchRange: 62,
-        expressiveness: 0.7,
-        stability: 0.28,
-        instruction: `${CHEERFUL_BASE_INSTRUCTION} Suasananya riang dan bersemangat, penuh energi positif.`,
+        pitchRange: 0,
+        expressiveness: 0.35,
+        stability: 0.42,
+        speed: 1.0,
+        instruction: `${NATURAL_BASE_INSTRUCTION} Suasananya ringan dan ramah, ada senyum di suara.`,
       };
     case "sad":
     case "lonely":
@@ -69,48 +73,47 @@ function getLiraVoiceStyle(emotion?: string): LiraVoiceStyle {
     case "anxious":
       return {
         rate: 168,
-        pitchRange: 44,
-        expressiveness: 0.45,
-        stability: 0.4,
-        instruction: `${CHEERFUL_BASE_INSTRUCTION} Pengguna sedang merasa berat, jadi tetap hangat dan menyemangati tetapi lebih lembut, pelan, dan menenangkan. Jangan terlalu riang.`,
+        pitchRange: 0,
+        expressiveness: 0.2,
+        stability: 0.52,
+        speed: 0.94,
+        instruction: `${NATURAL_BASE_INSTRUCTION} Pengguna sedang merasa berat: bicara lebih pelan, lembut, dan menenangkan, seperti duduk di sebelahnya. Tidak ceria.`,
       };
     case "serious":
       return {
         rate: 170,
-        pitchRange: 34,
-        expressiveness: 0.25,
-        stability: 0.55,
+        pitchRange: 0,
+        expressiveness: 0.1,
+        stability: 0.62,
+        speed: 0.95,
         instruction:
-          "Kamu adalah Lira. Bicara dalam bahasa Indonesia dengan tenang, jelas, hangat, dan penuh kepedulian. Ini situasi penting, jadi jangan bernada ceria atau bercanda.",
+          "Kamu adalah Lira. Bicara dalam bahasa Indonesia dengan tenang, jelas, pelan, dan penuh kepedulian, seperti orang terdekat yang serius peduli. Ini situasi penting: tidak ceria, tidak bercanda.",
       };
     case "grounded":
     case "relieved":
     case "safe":
       return {
         rate: 172,
-        pitchRange: 50,
-        expressiveness: 0.5,
-        stability: 0.38,
-        instruction: `${CHEERFUL_BASE_INSTRUCTION} Suasananya tenang, lega, dan menenangkan sambil tetap tersenyum.`,
+        pitchRange: 0,
+        expressiveness: 0.25,
+        stability: 0.5,
+        speed: 0.96,
+        instruction: `${NATURAL_BASE_INSTRUCTION} Suasananya tenang dan lega.`,
       };
     default:
       return {
-        rate: 180,
-        pitchRange: 56,
-        expressiveness: 0.6,
-        stability: 0.32,
-        instruction: CHEERFUL_BASE_INSTRUCTION,
+        rate: 182,
+        pitchRange: 0,
+        expressiveness: 0.3,
+        stability: 0.45,
+        speed: 1.0,
+        instruction: NATURAL_BASE_INSTRUCTION,
       };
   }
 }
 
 function cleanTextForSpeech(raw: string): string {
-  return raw
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[*_~`#>\[\]]/g, "")
-    .replace(/\p{Extended_Pictographic}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return prepareTextForSpeech(raw);
 }
 
 function splitSentences(text: string): string[] {
@@ -147,9 +150,10 @@ async function synthesizeWithElevenLabs(
           model_id: model,
           voice_settings: {
             stability: style.stability,
-            similarity_boost: 0.75,
+            similarity_boost: 0.8,
             style: style.expressiveness,
             use_speaker_boost: true,
+            speed: style.speed,
           },
         }),
         signal: AbortSignal.timeout(20000),
@@ -213,41 +217,37 @@ async function synthesizeWithOpenAiCompatible(
  * naik-turun, ada jeda alami, dan kalimat seru/tanya terdengar hidup.
  */
 function buildExpressiveSayScript(text: string, style: LiraVoiceStyle): string {
+  // Prosodi dibuat halus: tempo stabil, jeda alami di koma & titik, tanpa zig-zag nada per kalimat
+  // (pola zig-zag justru membuat suara terdengar seperti robot bernyanyi).
   const sentences = splitSentences(text);
-  let currentPitchOffset = 0;
-  let currentRange = 0;
-
   return sentences
-    .map((sentence, idx) => {
+    .map((sentence) => {
       const isQuestion = /\?$/.test(sentence);
-      const isExclaim = /!$/.test(sentence);
-
-      // Pola melodi: kalimat pertama sedikit tinggi (menyapa), lalu bergelombang
-      const targetPitch =
-        (isQuestion ? 5 : isExclaim ? 4 : 0) +
-        (idx === 0 ? 3 : idx % 2 === 0 ? 1 : -1);
-      const targetRange =
-        style.pitchRange + (isExclaim ? 14 : isQuestion ? 10 : 0);
-      const rate =
-        style.rate + (isExclaim ? 10 : 0) + (idx % 3 === 1 ? -8 : 0);
-
-      const pitchDelta = targetPitch - currentPitchOffset;
-      const rangeDelta = targetRange - currentRange;
-      currentPitchOffset = targetPitch;
-      currentRange = targetRange;
-
-      const body = sentence.replace(/,\s*/g, ", [[slnc 140]] ");
-      const pause = isQuestion ? 300 : isExclaim ? 240 : 220;
-
-      return [
-        `[[rate ${rate}]]`,
-        `[[pbas ${pitchDelta >= 0 ? "+" : ""}${pitchDelta}]]`,
-        `[[pmod ${rangeDelta >= 0 ? "+" : ""}${rangeDelta}]]`,
-        body,
-        `[[slnc ${pause}]]`,
-      ].join(" ");
+      const body = sentence.replace(/,\s*/g, ", [[slnc 110]] ");
+      const pause = isQuestion ? 320 : 260;
+      return `[[rate ${style.rate}]] ${body} [[slnc ${pause}]]`;
     })
     .join(" ");
+}
+
+let cachedMacVoice: string | null | undefined;
+
+/** Memilih suara Indonesia terbaik yang terpasang (Premium/Enhanced lebih natural dari standar). */
+async function pickBestMacIndonesianVoice(): Promise<string | null> {
+  if (cachedMacVoice !== undefined) return cachedMacVoice;
+  try {
+    const { stdout } = await execFileAsync("/usr/bin/say", ["-v", "?"], { timeout: 5000 });
+    const names = stdout
+      .split("\n")
+      .filter((line) => /\bid_ID\b/.test(line))
+      .map((line) => line.split(/\s{2,}/)[0].trim())
+      .filter(Boolean);
+    const rank = (n: string) => (/premium/i.test(n) ? 0 : /enhanced|ditingkatkan/i.test(n) ? 1 : 2);
+    cachedMacVoice = names.sort((a, b) => rank(a) - rank(b))[0] ?? null;
+  } catch {
+    cachedMacVoice = null;
+  }
+  return cachedMacVoice;
 }
 
 async function synthesizeWithMacSay(
@@ -262,13 +262,16 @@ async function synthesizeWithMacSay(
   const tmpWav = path.join(os.tmpdir(), `lira-tts-${stamp}.wav`);
   const tmpTxt = path.join(os.tmpdir(), `lira-tts-${stamp}.txt`);
 
+  const voiceName = await pickBestMacIndonesianVoice();
+  if (!voiceName) return null;
+
   try {
     fs.writeFileSync(tmpTxt, buildExpressiveSayScript(text, style), "utf8");
     await execFileAsync(
       "/usr/bin/say",
       [
         "-v",
-        "Damayanti",
+        voiceName,
         "-r",
         String(style.rate),
         "--data-format=LEI16@24000",

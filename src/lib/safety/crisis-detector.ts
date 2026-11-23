@@ -59,7 +59,7 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function matchesPhrase(normalizedText: string, rawPhrase: string): boolean {
+export function matchesPhrase(normalizedText: string, rawPhrase: string): boolean {
   const normalizedPhrase = normalizeForSafetyCheck(rawPhrase);
   if (!normalizedPhrase) return false;
   const pattern = new RegExp(

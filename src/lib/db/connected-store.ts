@@ -72,6 +72,11 @@ export interface CaseTicketRecord {
   rawTranscript: RawTranscriptMessage[] | null;
   status: DbTicketStatus;
   counselorNotes: string | null;
+  /** PRD v1.6 — profil psikolog yang dipilih pengguna (null = antrean umum). */
+  counselorProfileId?: string | null;
+  consultMode?: "daring" | "luring" | null;
+  scheduledAt?: string | null;
+  meetingDetail?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1079,6 +1084,10 @@ function mapPrismaTicketToRecord(row: {
   rawTranscriptJson: unknown;
   status: DbTicketStatus;
   counselorNotes: string | null;
+  counselorProfileId?: string | null;
+  consultMode?: string | null;
+  scheduledAt?: Date | null;
+  meetingDetail?: string | null;
   createdAt: Date;
   updatedAt: Date;
   student?: { name: string; faculty: string | null } | null;
@@ -1086,8 +1095,7 @@ function mapPrismaTicketToRecord(row: {
   return {
     id: row.id,
     studentId: row.studentId,
-    studentAlias:
-      row.studentAlias || row.student?.name || "Pengguna (Samaran)",
+    studentAlias: row.studentAlias || "Pengguna (Samaran)",
     studentFaculty: row.studentFaculty ?? row.student?.faculty ?? null,
     counselorId: row.counselorId,
     aiTriageLevel: row.aiTriageLevel,
@@ -1101,6 +1109,13 @@ function mapPrismaTicketToRecord(row: {
         : null,
     status: row.status,
     counselorNotes: row.counselorNotes,
+    counselorProfileId: row.counselorProfileId ?? null,
+    consultMode:
+      row.consultMode === "daring" || row.consultMode === "luring"
+        ? row.consultMode
+        : null,
+    scheduledAt: row.scheduledAt ? row.scheduledAt.toISOString() : null,
+    meetingDetail: row.meetingDetail ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -1156,6 +1171,8 @@ export async function createCaseTicket(params: {
   storySheetJson: StorySheet;
   allowRawTranscript?: boolean;
   rawTranscript?: RawTranscriptMessage[] | null;
+  counselorProfileId?: string | null;
+  consultMode?: "daring" | "luring" | null;
 }): Promise<CaseTicketRecord> {
   const allowRaw = Boolean(params.allowRawTranscript);
   const sanitizedTranscript =
@@ -1187,6 +1204,8 @@ export async function createCaseTicket(params: {
         rawTranscriptJson: sanitizedTranscript
           ? (sanitizedTranscript as unknown as object)
           : undefined,
+        counselorProfileId: params.counselorProfileId ?? null,
+        consultMode: params.consultMode ?? null,
         status: "BARU",
       },
       include: {
@@ -1216,6 +1235,10 @@ export async function createCaseTicket(params: {
     rawTranscript: sanitizedTranscript,
     status: "BARU",
     counselorNotes: null,
+    counselorProfileId: params.counselorProfileId ?? null,
+    consultMode: params.consultMode ?? null,
+    scheduledAt: null,
+    meetingDetail: null,
     createdAt: nowIso,
     updatedAt: nowIso,
   };
@@ -1231,6 +1254,11 @@ export async function overrideAndUpdateTicket(params: {
   finalTriageLevel?: DbTriageLevel;
   status?: DbTicketStatus;
   counselorNotes?: string;
+  scheduledAt?: string | null;
+  meetingDetail?: string | null;
+  consultMode?: "daring" | "luring" | null;
+  /** Lepaskan tiket ke antrean umum (penugasan profil dihapus). */
+  releaseToPool?: boolean;
 }): Promise<CaseTicketRecord | null> {
   const prisma = getActivePrisma();
   if (prisma) {
@@ -1250,6 +1278,14 @@ export async function overrideAndUpdateTicket(params: {
         ...(params.counselorNotes !== undefined
           ? { counselorNotes: params.counselorNotes.trim() || null }
           : {}),
+        ...(params.scheduledAt !== undefined
+          ? { scheduledAt: params.scheduledAt ? new Date(params.scheduledAt) : null }
+          : {}),
+        ...(params.meetingDetail !== undefined
+          ? { meetingDetail: params.meetingDetail?.trim() || null }
+          : {}),
+        ...(params.consultMode !== undefined ? { consultMode: params.consultMode } : {}),
+        ...(params.releaseToPool ? { counselorProfileId: null, counselorId: null } : {}),
       },
       include: {
         student: { select: { name: true, faculty: true } },
@@ -1272,6 +1308,21 @@ export async function overrideAndUpdateTicket(params: {
   }
   if (params.counselorNotes !== undefined) {
     ticket.counselorNotes = params.counselorNotes.trim() || null;
+  }
+  if (params.scheduledAt !== undefined) {
+    ticket.scheduledAt = params.scheduledAt
+      ? new Date(params.scheduledAt).toISOString()
+      : null;
+  }
+  if (params.meetingDetail !== undefined) {
+    ticket.meetingDetail = params.meetingDetail?.trim() || null;
+  }
+  if (params.consultMode !== undefined) {
+    ticket.consultMode = params.consultMode;
+  }
+  if (params.releaseToPool) {
+    ticket.counselorProfileId = null;
+    ticket.counselorId = null;
   }
   ticket.updatedAt = new Date().toISOString();
 

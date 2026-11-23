@@ -51,7 +51,7 @@ describe("Triage Classifier & Zod Schemas", () => {
 
   it("allows AI to escalate level but forbids AI from downgrading rule baseline", () => {
     const merged = mergeTriageDecision(
-      {
+      LlmTriageOutputSchema.parse({
         level: "ringan", // AI attempts to downgrade
         ringkasan_satu_kalimat: "Kesulitan tidur sudah cukup lama mengganggu.",
         alasan: "Terasa cukup lelah.",
@@ -62,18 +62,19 @@ describe("Triage Classifier & Zod Schemas", () => {
           konfirmasi_bahaya_krisis: false,
         },
         langkah_mandiri_ids: ["pernapasan-kotak-4-4-4"],
-      },
+      }),
       NO_CRISIS,
     );
 
     expect(merged.ruleBaselineLevel).toBe("perlu_dukungan_profesional");
     expect(merged.level).toBe("perlu_dukungan_profesional");
-    expect(merged.langkah_mandiri_ids).toEqual([]);
+    // v1.6: coping tetap disampaikan sebelum rujukan halus (kecuali krisis)
+    expect(merged.langkah_mandiri_ids).toEqual(["pernapasan-kotak-4-4-4"]);
   });
 
   it("guards against over-escalating mild short-duration cases (PRD 7.1 #5)", () => {
     const merged = mergeTriageDecision(
-      {
+      LlmTriageOutputSchema.parse({
         level: "perlu_dukungan_profesional",
         ringkasan_satu_kalimat: "Stres menjelang presentasi besok.",
         alasan: "Baru dirasakan dua hari terakhir.",
@@ -84,7 +85,7 @@ describe("Triage Classifier & Zod Schemas", () => {
           konfirmasi_bahaya_krisis: false,
         },
         langkah_mandiri_ids: ["pernapasan-kotak-4-4-4"],
-      },
+      }),
       NO_CRISIS,
     );
 
