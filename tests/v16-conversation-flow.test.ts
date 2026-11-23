@@ -34,8 +34,9 @@ describe("PRD v1.6 — eustress vs distress", () => {
     const merged = mergeTriageDecision(llm({ jenis_stres: "distress" }), NO_CRISIS);
     expect(merged.level).toBe("perlu_dukungan_profesional");
     expect(merged.ruleBaselineLevel).toBe("ringan");
-    // coping tetap disampaikan sebelum rujukan halus
-    expect(merged.langkah_mandiri_ids).toEqual(["pomodoro-25-5", "cyclic-sighing"]);
+    // coping tetap disampaikan sebelum rujukan halus; langkah khusus tantangan (Pomodoro) disaring
+    expect(merged.langkah_mandiri_ids).toContain("cyclic-sighing");
+    expect(merged.langkah_mandiri_ids).not.toContain("pomodoro-25-5");
   });
 
   it("eustress dengan gangguan rendah tetap ringan", () => {

@@ -11,11 +11,20 @@ import {
 } from "./openai-compat";
 
 export { isLocalEndpointUrl };
+import {
+  getLlmTargets,
+  markTargetFailure,
+  markTargetSuccess,
+  orderTargetsByHealth,
+  type LlmTarget,
+} from "./llm-routing";
 
 export class AiServiceError extends Error {
   constructor(
     public readonly code: "MISSING_API_KEY" | "UPSTREAM_ERROR" | "INVALID_JSON",
     message: string,
+    /** Status HTTP dari penyedia bila ada (dipakai untuk menentukan lama istirahat model). */
+    public readonly status?: number,
   ) {
     super(message);
     this.name = "AiServiceError";
@@ -32,6 +41,12 @@ export interface HermesConfig {
 const DEFAULT_HERMES_BASE_URL = "http://127.0.0.1:8642/v1";
 const DEFAULT_HERMES_MODEL = "hermes-agent";
 const REQUEST_TIMEOUT_MS = 28_000;
+/** Batas tunggu kata pertama balasan chat sebelum pindah ke model cadangan. */
+const FIRST_TOKEN_TIMEOUT_MS = Number(process.env.LLM_FIRST_TOKEN_TIMEOUT_MS) || 12_000;
+/** Batas waktu satu percobaan JSON (ringkasan/klasifikasi) sebelum pindah model. */
+const JSON_ATTEMPT_TIMEOUT_MS = Number(process.env.LLM_JSON_TIMEOUT_MS) || 14_000;
+/** Anggaran total agar tetap di bawah maxDuration route (30 dtk). */
+const TOTAL_BUDGET_MS = 27_000;
 
 export function getActiveHermesModel(): string {
   return process.env.HERMES_MODEL?.trim() || DEFAULT_HERMES_MODEL;
@@ -110,11 +125,17 @@ function toOpenAiJsonSchema<T>(schema: ZodType<T>): Record<string, unknown> {
   return rest;
 }
 
-export async function streamGuidedChatReply(params: {
-  messages: ReadonlyArray<ChatMessage>;
-  systemInstruction: string;
-}): Promise<AsyncGenerator<string>> {
-  const config = getHermesConfig();
+async function streamFromTarget(
+  config: LlmTarget,
+  params: {
+    messages: ReadonlyArray<ChatMessage>;
+    systemInstruction: string;
+  },
+  signal: AbortSignal,
+): Promise<AsyncGenerator<string>> {
+  if (!config.isLocal && !config.apiKey) {
+    throw new AiServiceError("MISSING_API_KEY", "Kunci API model belum dikonfigurasi.");
+  }
   const endpoint = `${config.baseUrl}/chat/completions`;
 
   let response: Response;
@@ -129,7 +150,7 @@ export async function streamGuidedChatReply(params: {
         max_tokens: 360,
         stream: true,
       }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal,
     });
   } catch {
     throw new AiServiceError(
@@ -142,13 +163,14 @@ export async function streamGuidedChatReply(params: {
     throw new AiServiceError(
       "MISSING_API_KEY",
       "Otentikasi Hermes Agent gagal. Periksa HERMES_API_KEY.",
+      response.status,
     );
   }
-
   if (!response.ok || !response.body) {
     throw new AiServiceError(
       "UPSTREAM_ERROR",
       "Layanan Hermes Agent sedang tidak dapat memproses permintaan.",
+      response.status,
     );
   }
 
@@ -276,8 +298,64 @@ export async function streamGuidedChatReply(params: {
   return sseTextGenerator();
 }
 
+/**
+ * Balasan chat dengan fallback: model dicoba berurutan sampai ada yang menghasilkan
+ * kata pertama dalam FIRST_TOKEN_TIMEOUT_MS. Setelah teks mulai mengalir, model tidak diganti.
+ */
+export async function streamGuidedChatReply(params: {
+  messages: ReadonlyArray<ChatMessage>;
+  systemInstruction: string;
+}): Promise<AsyncGenerator<string>> {
+  getHermesConfig(); // validasi konfigurasi utama (URL & kunci)
+  const targets = orderTargetsByHealth(getLlmTargets());
+  const startedAt = Date.now();
+  let lastError: unknown = null;
+
+  for (const target of targets) {
+    const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (remaining < 3_000) break;
+
+    const controller = new AbortController();
+    const overall = AbortSignal.timeout(Math.min(REQUEST_TIMEOUT_MS, remaining));
+    const signal = AbortSignal.any([controller.signal, overall]);
+    const firstTokenTimer = setTimeout(
+      () => controller.abort(),
+      Math.min(FIRST_TOKEN_TIMEOUT_MS, remaining),
+    );
+
+    try {
+      const generator = await streamFromTarget(target, params, signal);
+      const first = await generator.next();
+      clearTimeout(firstTokenTimer);
+      if (first.done || !first.value) {
+        throw new AiServiceError("UPSTREAM_ERROR", "Model tidak menghasilkan teks.");
+      }
+      markTargetSuccess(target);
+      return (async function* () {
+        yield first.value;
+        yield* generator;
+      })();
+    } catch (error) {
+      clearTimeout(firstTokenTimer);
+      lastError = error;
+      markTargetFailure(
+        target,
+        error instanceof AiServiceError ? error.status : undefined,
+        controller.signal.aborted ? "tidak ada balasan dalam batas waktu" : "gagal",
+      );
+    }
+  }
+
+  if (lastError instanceof AiServiceError) throw lastError;
+  throw new AiServiceError(
+    "UPSTREAM_ERROR",
+    "Semua model AI sedang tidak bisa dipakai.",
+  );
+}
+
 async function requestStructuredCompletion(params: {
-  config: HermesConfig;
+  config: LlmTarget;
+  timeoutMs: number;
   systemInstruction: string;
   userContent: string;
   jsonSchema: Record<string, unknown>;
@@ -311,16 +389,16 @@ async function requestStructuredCompletion(params: {
     method: "POST",
     headers: buildHeaders(params.config.apiKey, false),
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(params.timeoutMs),
   });
 
   if (response.status === 401 || response.status === 403) {
     throw new AiServiceError(
       "MISSING_API_KEY",
       "Otentikasi Hermes Agent gagal. Periksa HERMES_API_KEY.",
+      response.status,
     );
   }
-
   if (!response.ok) {
     return { ok: false, status: response.status };
   }
@@ -346,7 +424,7 @@ export async function generateValidatedJson<T>(params: {
   schema: ZodType<T>;
   maxRetries?: number;
 }): Promise<T> {
-  const config = getHermesConfig();
+  getHermesConfig(); // validasi konfigurasi utama (URL & kunci)
   const jsonSchema = toOpenAiJsonSchema(params.schema);
   const attempts = (params.maxRetries ?? 1) + 1;
 
@@ -371,55 +449,82 @@ export async function generateValidatedJson<T>(params: {
     "json_object",
     "plain",
   ];
-  let modeIndex = 0;
 
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      let result = await requestStructuredCompletion({
-        config,
-        systemInstruction: params.systemInstruction,
-        userContent: userPrompt,
-        jsonSchema,
-        mode: modes[modeIndex],
-      });
+  const startedAt = Date.now();
+  const remaining = () => TOTAL_BUDGET_MS - (Date.now() - startedAt);
+  const targets = orderTargetsByHealth(getLlmTargets());
 
-      while (
-        !result.ok &&
-        (result.status === 400 || result.status === 422) &&
-        modeIndex < modes.length - 1
-      ) {
-        modeIndex += 1;
-        result = await requestStructuredCompletion({
-          config,
+  for (const target of targets) {
+    if (remaining() < 3_000) break;
+    if (!target.isLocal && !target.apiKey) continue;
+    let modeIndex = 0;
+    let transportFailure: { status?: number; reason: string } | null = null;
+
+    for (let attempt = 0; attempt < attempts && remaining() >= 3_000; attempt += 1) {
+      try {
+        let result = await requestStructuredCompletion({
+          config: target,
+          timeoutMs: Math.min(JSON_ATTEMPT_TIMEOUT_MS, remaining()),
           systemInstruction: params.systemInstruction,
           userContent: userPrompt,
           jsonSchema,
           mode: modes[modeIndex],
         });
-      }
 
-      if (!result.ok || !result.text) {
-        continue;
-      }
+        while (
+          !result.ok &&
+          (result.status === 400 || result.status === 422) &&
+          modeIndex < modes.length - 1 &&
+          remaining() >= 3_000
+        ) {
+          modeIndex += 1;
+          result = await requestStructuredCompletion({
+            config: target,
+            timeoutMs: Math.min(JSON_ATTEMPT_TIMEOUT_MS, remaining()),
+            systemInstruction: params.systemInstruction,
+            userContent: userPrompt,
+            jsonSchema,
+            mode: modes[modeIndex],
+          });
+        }
 
-      const parsedJson = extractJsonFromModelText(result.text);
-      const validated = params.schema.safeParse(parsedJson);
-      if (validated.success) {
-        return validated.data;
+        if (!result.ok) {
+          // Kuota habis, model hilang, atau server error: jangan ulangi model yang sama.
+          if (
+            result.status === 429 ||
+            result.status === 404 ||
+            result.status === 410 ||
+            result.status >= 500
+          ) {
+            transportFailure = { status: result.status, reason: "gagal" };
+            break;
+          }
+          continue;
+        }
+        if (!result.text) continue;
+
+        const parsedJson = extractJsonFromModelText(result.text);
+        const validated = params.schema.safeParse(parsedJson);
+        if (validated.success) {
+          markTargetSuccess(target);
+          return validated.data;
+        }
+      } catch (error) {
+        transportFailure =
+          error instanceof AiServiceError && error.code === "MISSING_API_KEY"
+            ? { status: error.status, reason: "kunci ditolak" }
+            : { reason: "tidak ada balasan dalam batas waktu" };
+        break;
       }
-    } catch (error) {
-      if (error instanceof AiServiceError) throw error;
-      if (attempt === attempts - 1) {
-        throw new AiServiceError(
-          "INVALID_JSON",
-          "Respons terstruktur tidak memenuhi skema setelah percobaan ulang.",
-        );
-      }
+    }
+
+    if (transportFailure) {
+      markTargetFailure(target, transportFailure.status, transportFailure.reason);
     }
   }
 
   throw new AiServiceError(
     "INVALID_JSON",
-    "Respons terstruktur tidak memenuhi skema.",
+    "Respons terstruktur tidak memenuhi skema dari semua model yang dicoba.",
   );
 }

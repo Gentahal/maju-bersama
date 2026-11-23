@@ -83,6 +83,18 @@ describe("Teks untuk suara Lira", () => {
   });
 });
 
+describe("Lira hangat, reaktif & full bahasa Indonesia", () => {
+  it("prompt meminta reaksi spontan, detail spesifik, dan bahasa Indonesia penuh", () => {
+    expect(GUIDED_CHAT_SYSTEM_PROMPT).toContain("KEHANGATAN & REAKSI");
+    expect(GUIDED_CHAT_SYSTEM_PROMPT).toContain("Sebut ulang SATU detail spesifik");
+    expect(GUIDED_CHAT_SYSTEM_PROMPT).toContain("bahasa Indonesia sepenuhnya");
+  });
+
+  it("singkatan diucapkan dalam bahasa Indonesia, bukan Inggris", () => {
+    expect(prepareTextForSpeech("btw, gws ya")).toBe("omong-omong, semoga cepat sembuh ya");
+  });
+});
+
 describe("Topik pilihan vs isi cerita (isi cerita yang menang)", () => {
   it("cerita cinta saat memilih Keluarga → terdeteksi beda topik & disarankan Percintaan", () => {
     const res = resolveConversationTopics(

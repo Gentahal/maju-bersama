@@ -133,7 +133,12 @@ async function synthesizeWithElevenLabs(
   if (!apiKey || !voiceId) return null;
 
   const model =
-    process.env.ELEVENLABS_MODEL?.trim() || "eleven_multilingual_v2";
+    process.env.ELEVENLABS_MODEL?.trim() || "eleven_turbo_v2_5";
+  // Paksa pelafalan bahasa Indonesia. multilingual_v2 tidak menerima language_code
+  // (bahasanya ditebak dari teks, sering terdengar beraksen Inggris), jadi hanya dikirim
+  // untuk model yang mendukung: turbo/flash v2.5 dan v3.
+  const languageCode = process.env.ELEVENLABS_LANGUAGE?.trim() || "id";
+  const supportsLanguageCode = /(_v2_5|_v3)$/.test(model) || model === "eleven_v3";
 
   try {
     const res = await fetch(
@@ -148,6 +153,9 @@ async function synthesizeWithElevenLabs(
         body: JSON.stringify({
           text,
           model_id: model,
+          ...(supportsLanguageCode && languageCode
+            ? { language_code: languageCode }
+            : {}),
           voice_settings: {
             stability: style.stability,
             similarity_boost: 0.8,
@@ -159,12 +167,48 @@ async function synthesizeWithElevenLabs(
         signal: AbortSignal.timeout(20000),
       },
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      await logTtsFailure("ElevenLabs", res);
+      return null;
+    }
     const buf = Buffer.from(await res.arrayBuffer());
     return buf.length > 1000 ? buf : null;
-  } catch {
+  } catch (error) {
+    console.warn("[tts] ElevenLabs tidak dapat dihubungi:", (error as Error).message);
     return null;
   }
+}
+
+const loggedTtsFailures = new Set<string>();
+
+/**
+ * Mencatat alasan kegagalan TTS neural sekali per jenis error di terminal server,
+ * agar tidak "diam-diam" jatuh ke suara sistem. Kunci API tidak pernah dicetak.
+ */
+async function logTtsFailure(engine: string, res: Response): Promise<void> {
+  let detail = "";
+  try {
+    const body = (await res.json()) as {
+      detail?: { code?: string; message?: string } | string;
+      error?: { message?: string };
+    };
+    detail =
+      typeof body.detail === "string"
+        ? body.detail
+        : body.detail?.message || body.error?.message || "";
+    if (typeof body.detail === "object" && body.detail?.code) {
+      detail = `${body.detail.code}: ${detail}`;
+    }
+  } catch {
+    // respons bukan JSON
+  }
+  detail = detail.trim().replace(/\.+$/, "");
+  const key = `${engine}:${res.status}:${detail}`;
+  if (loggedTtsFailures.has(key)) return;
+  loggedTtsFailures.add(key);
+  console.warn(
+    `[tts] ${engine} gagal (HTTP ${res.status})${detail ? ` — ${detail}` : ""}. Memakai mesin suara cadangan.`,
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -199,10 +243,14 @@ async function synthesizeWithOpenAiCompatible(
       }),
       signal: AbortSignal.timeout(20000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      await logTtsFailure("TTS OpenAI-compatible", res);
+      return null;
+    }
     const buf = Buffer.from(await res.arrayBuffer());
     return buf.length > 1000 ? buf : null;
-  } catch {
+  } catch (error) {
+    console.warn("[tts] TTS OpenAI-compatible tidak dapat dihubungi:", (error as Error).message);
     return null;
   }
 }

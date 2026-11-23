@@ -244,6 +244,14 @@ export function SelfCarePanel({
         >
           Langkah yang bisa dicoba
         </h2>
+        {triageResult.kalimat_coping && (
+          <p
+            className="t-body prose-measure"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {triageResult.kalimat_coping}
+          </p>
+        )}
 
         <ul
           role="list"

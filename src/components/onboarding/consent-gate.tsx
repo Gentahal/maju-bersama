@@ -151,7 +151,7 @@ export function ConsentGate({
             isSpeaking={liraVoice.isSpeaking}
             speakingLevel={liraVoice.speakingLevel}
             onClick={() => {
-              if (liraVoice.isSpeaking) {
+              if (liraVoice.isSpeaking || liraVoice.isPreparingVoice) {
                 liraVoice.stop();
               } else {
                 liraVoice.speak(onboardingLiraCaption, onboardingLiraState);
@@ -170,7 +170,7 @@ export function ConsentGate({
             <button
               type="button"
               onClick={() => {
-                if (liraVoice.isSpeaking) {
+                if (liraVoice.isSpeaking || liraVoice.isPreparingVoice) {
                   liraVoice.stop();
                 } else {
                   liraVoice.speak(onboardingLiraCaption, onboardingLiraState);
@@ -193,7 +193,7 @@ export function ConsentGate({
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
               </svg>
-              <span>{liraVoice.isSpeaking ? "Berhenti" : "Suara Lira"}</span>
+              <span>{liraVoice.isPreparingVoice ? "Menyiapkan..." : liraVoice.isSpeaking ? "Berhenti" : "Suara Lira"}</span>
             </button>
           </div>
           <p className="t-meta mt-0.5">{onboardingLiraCaption}</p>

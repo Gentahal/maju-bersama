@@ -6,6 +6,7 @@ import {
   type TriageResult,
 } from "@/lib/schemas/triage";
 import type { CrisisDetectionResult } from "@/lib/safety/crisis-detector";
+import { selectCopingSteps } from "@/lib/triage/coping";
 
 const LEVEL_RANK: Record<TriageLevel, number> = {
   ringan: 1,
@@ -123,13 +124,18 @@ export function mergeTriageDecision(
     ringkasan_satu_kalimat: llmOutput.ringkasan_satu_kalimat,
     alasan: llmOutput.alasan,
     sinyal_terdeteksi: signals,
-    langkah_mandiri_ids:
-      finalLevel === "krisis_akut" ? [] : llmOutput.langkah_mandiri_ids.slice(0, 3),
+    langkah_mandiri_ids: selectCopingSteps(
+      llmOutput.langkah_mandiri_ids,
+      llmOutput.jenis_stres,
+      finalLevel,
+    ),
     kebutuhan,
     jenis_stres: llmOutput.jenis_stres,
     domain: llmOutput.domain,
     poin_pembahasan: llmOutput.poin_pembahasan,
     validasi: llmOutput.validasi,
     sinyal_kekerasan: violence,
+    kesimpulan: llmOutput.kesimpulan,
+    kalimat_coping: llmOutput.kalimat_coping,
   };
 }

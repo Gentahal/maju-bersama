@@ -51,6 +51,16 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
     *   "Daring" diganti "Online", dan tombol penutup percakapan menjadi **"Selesai & lihat ringkasan"**.
     *   Di beranda, bagian "Prinsip" (jargon desain internal) dan contoh chat kedua yang duplikat dihapus. Langkah "Cara kerja" diselaraskan dengan alur baru: pilih topik → bercerita → ringkasan & langkah berikutnya (§11).
 14. **Perbaikan bug topik vs isi cerita:** Lira tidak lagi menyambungkan cerita ke topik awal yang tidak relevan. Isi cerita menentukan domain, dan pengguna diberi saran untuk mengganti topik (F2).
+15. **Respons berbasis riset untuk eustress vs distress:**
+    *   *Eustress*: kesimpulan yang menguatkan + coping *reappraisal* ("ubah tegang jadi tenaga"), pemecahan masalah, jeda pemulihan, dan menghargai kemajuan kecil.
+    *   *Distress*: kesimpulan lembut tanpa saran + coping menenangkan/welas diri, lalu rujukan halus di akhir dengan pola *Motivational Interviewing* (§7, F3).
+16. **Lira lebih hangat & reaktif, suara full bahasa Indonesia:**
+    *   Prompt baru "Kehangatan & Reaksi": reaksi spontan dulu, sebut ulang satu detail spesifik, samakan energi, pakai nama pengguna, dan boleh menemani tanpa bertanya saat pengguna meluapkan emosi. Kata bahasa Inggris dihindari.
+    *   TTS ElevenLabs memakai model yang menerima `language_code: "id"` (dipilih tim: **`eleven_turbo_v2_5`**, env `ELEVENLABS_LANGUAGE=id`) agar pelafalan tidak beraksen Inggris. Singkatan diucapkan dalam bahasa Indonesia (btw → "omong-omong") (§11).
+17. **Indikator "menyiapkan suara":** karena TTS neural butuh waktu beberapa detik, state *menyiapkan* dipisahkan dari *bicara*. Model akhir yang dipakai adalah `eleven_turbo_v2_5`, karena `eleven_v3` terlalu lambat untuk strategi lomba.
+    *   Selama suara disiapkan, panggung Lira menampilkan status "Menyiapkan suara...", gelombang yang berjalan, teks *"Sebentar ya, aku lagi siapin suaraku..."*, dan tombol "Batal". Gelembung chat menampilkan "Menyiapkan suara...".
+    *   Bila lebih dari 15 detik, sistem beralih ke suara cadangan (§11).
+18. **Fallback antar model AI di sisi LIRA:** model dicoba berurutan, Hermes lebih dulu lalu model cadangan langsung lewat 9Router. Model yang gagal diistirahatkan sementara (§9.1).
 
 ### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
@@ -319,7 +329,22 @@ Sistem menggunakan pola **Structured Multi-Agent Orchestration** di mana setiap 
 | **Distress** | Ringkasan + coping + **rujukan halus** (keputusan tim: semua distress) | Ringkasan + coping + rujukan halus | Layar darurat F6 |
 
 *   Aturan penggabungan: distress dan sinyal kekerasan menaikkan level minimal ke *Perlu Dukungan Profesional*. Eustress **tidak pernah menurunkan** level. Langkah mandiri tidak diberikan pada krisis.
-*   Evaluasi akhir dijalankan sebagai 2 panggilan LLM paralel yang ringkas (klasifikasi inti + ringkasan) karena gateway memotong respons yang panjang. Domain dihitung secara deterministik.
+*   Evaluasi akhir dijalankan sebagai **3 panggilan LLM paralel** yang ringkas (klasifikasi inti, ringkasan, dan penutup berisi kesimpulan) karena gateway memotong respons yang panjang. Domain dihitung secara deterministik.
+
+### Respons Berbasis Riset untuk Eustress vs Distress (v1.6)
+| | Eustress (tantangan) | Distress (membebani) |
+| :--- | :--- | :--- |
+| **Selama percakapan** | Menguatkan rasa mampu, membingkai deg-degan sebagai tanda tubuh siap, menggali tujuan & sumber daya | Rasa aman & validasi dulu, memperlambat tempo, tanpa solusi atau *positive reframing* yang terburu-buru, tanpa rujukan di tengah percakapan |
+| **Kesimpulan akhir** | Tantangan yang dihadapi + satu kekuatan yang terlihat | Beban yang dirasakan + pengakuan atas usahanya bertahan; **dilarang menyebut psikolog** (kesimpulan yang menyelipkan rujukan dibuang otomatis) |
+| **Coping (maks. 3, terkurasi)** | Ubah Tegang Jadi Tenaga (*arousal reappraisal*, Jamieson), Pomodoro / Tiga Prioritas, Jeda Pemulihan 15 Menit, Rayakan Kemajuan Kecil | Cyclic Sighing, Grounding 5-4-3-2-1, Jeda Welas Diri (*self-compassion break*, Neff), Kirim Pesan ke Orang Tepercaya |
+| **Rujukan** | Tidak ada pada level ringan. Bila gangguan tinggi/lama: "jaga ritme supaya semangatnya nggak habis" | Selalu ada, **di bagian paling akhir**, dengan pola *Motivational Interviewing* |
+
+*   **Penyaring deterministik:** setiap langkah coping diberi label `cocokUntukStres` (`eustress` / `distress` / `semua`). Langkah bernada "semangat tantangan" tidak pernah diberikan untuk distress, begitu pula sebaliknya. Bila pilihan AI kurang dari 2, sistem melengkapi dengan langkah bawaan sesuai jenis tekanan.
+*   **Pola rujukan halus (*Motivational Interviewing*, *elicit–provide–elicit*):**
+    1. Minta izin: *"Boleh aku kasih satu saran lagi?"*
+    2. Beri informasi yang menormalkan tanpa label, menyesuaikan durasi: *"Ngobrol dengan psikolog bukan berarti kamu lemah… supaya ada yang ikut memikul."*
+    3. Kembalikan keputusan ke pengguna: *"Gimana menurutmu?"* dengan tombol **Boleh, siapkan ceritaku** / **Nanti dulu**. Jika memilih "Nanti dulu", Lira menutup dengan *"Oke, nggak apa-apa…"* dan tombolnya tetap tersedia.
+*   **Rujukan riset:** Crum, Salovey & Achor (2013) tentang *stress mindset*; Jamieson et al. tentang *arousal reappraisal* (model *challenge vs threat*); Neff tentang *self-compassion break*; pola *elicit–provide–elicit* dan meminta izin dalam *Motivational Interviewing*.
 
 ---
 
@@ -346,6 +371,17 @@ Sistem menggunakan pola **Structured Multi-Agent Orchestration** di mana setiap 
 *   **Backend & Auth:** Next.js API Routes, Cookie HTTP-Only + hashing `scrypt` dengan RBAC (`STUDENT` untuk Pengguna Umum, `COUNSELOR` untuk Psikolog/Konselor Profesional, `ADMIN` untuk Admin Layanan).
 *   **Database & ORM:** Neon PostgreSQL + Prisma ORM v6 (dengan pooler & *auto-retry* koneksi, hanya diakses pada *Mode Terhubung*).
 *   **AI & Suara:** Endpoint kompatibel OpenAI (Hermes Agent / LLM Router) dengan validasi **Zod v4**, ditambah TTS server-side (`/api/tts`) + Web Audio DSP untuk suara khas Lira serta rekaman *Voice Note* 100% lokal di browser.
+*   **Fallback Model AI (v1.6):** `src/lib/ai/llm-routing.ts` dan `src/lib/ai/hermes.ts`.
+    *   **Urutan percobaan:** model utama `HERMES_MODEL` (via Hermes), lalu `LLM_FALLBACK_MODELS` lewat `LLM_FALLBACK_BASE_URL`. Model cadangan diarahkan langsung ke 9Router agar tidak terkena retry Hermes yang bisa sampai 5 menit.
+    *   **Kapan pindah model:**
+        *   Chat: bila kata pertama tidak datang dalam 12 detik (`LLM_FIRST_TOKEN_TIMEOUT_MS`), atau model menjawab error. Setelah teks mulai mengalir, model tidak diganti.
+        *   Ringkasan/klasifikasi: bila satu percobaan melebihi 14 detik (`LLM_JSON_TIMEOUT_MS`), atau model menjawab 429/404/410/5xx.
+        *   Anggaran total 27 detik, di bawah batas route 30 detik.
+    *   **Masa istirahat model** (*cooldown*): 429 kuota → 5 menit; 404/410 model hilang → 10 menit; 401/403 → 10 menit; macet/timeout/5xx → 2 menit. Selama istirahat, model dilewati tanpa menunggu.
+    *   **Konfigurasi aktif (24 Nov 2026):**
+        *   Route Hermes `jembatan-curhat` → `hermes-combo` (9Router).
+        *   Cadangan LIRA langsung lewat 9Router: `groq/openai/gpt-oss-120b` (~1,3 dtk) → `gemini/gemini-3.6-flash` (~3,8 dtk) → `gemini/gemini-2.5-flash` (~6,8 dtk) → `hermes-combo` → `cf/@cf/meta/llama-3.1-8b-instruct-fp8-fast`.
+        *   Model yang perlu dibersihkan dari `hermes-combo` karena gagal saat diuji: `gemini-3-flash-preview` dan `gemini-3.8-flash` (*overloaded*), `groq/qwen/qwen3-32b` (ID tidak ada), `nvidia/deepseek-v4-pro` (410).
 *   **Client Utilities:** `jspdf` (generasi PDF A4 di browser), generator `.ics` murni (RFC 5545).
 
 ### 9.2 Skema Database (Khusus Mode Terhubung)
@@ -464,6 +500,8 @@ model PolicyConfig {
         *   Efek lama yang membuat suara bergetar dan dipercepat (naik nada 100–120 cent, lengkung ±70 cent, getaran 0,9 Hz) dihapus dan diganti pergeseran tipis 0–35 cent.
         *   Prosodi `say` dibuat stabil tanpa zig-zag nada per kalimat. Voice Premium/Enhanced dipilih otomatis bila terpasang.
         *   Bunyi kalimba hanya diputar saat sapaan pertama.
+        *   **Umpan balik saat menunggu suara (v1.6):** Urutan status di panggung Lira: "Merangkai..." (AI menulis) → "Menyiapkan suara..." (TTS diproses, gelombang berjalan, bisa dibatalkan) → "Lira bicara". Animasi gelombang dimatikan bila `prefers-reduced-motion` aktif. Batas tunggu 15 detik sebelum beralih ke suara cadangan.
+        *   **Full bahasa Indonesia (v1.6):** `eleven_multilingual_v2` menebak bahasa dari teks sehingga bisa terdengar beraksen Inggris. Karena itu dipakai model yang menerima `language_code: "id"`: **`eleven_turbo_v2_5`** (dipilih tim: seimbang antara kualitas dan kecepatan, cocok untuk demo), `eleven_flash_v2_5` (tercepat), atau `eleven_v3` (paling ekspresif, tetapi sekitar 3–5 detik per kalimat sehingga terlalu lambat untuk demo). Kode hanya mengirim `language_code` ke model yang mendukungnya.
         *   **Rekomendasi produksi:** pasang TTS neural (`ELEVENLABS_API_KEY` + `ELEVENLABS_VOICE_ID`, atau `TTS_API_KEY`). Suara sistem standar tetap terdengar sintetis.
     *   **Aturan Keselamatan Visual Lira:** Menggunakan SVG statis untuk ukuran `< 48px`, menghormati `prefers-reduced-motion`, dan wajib menggunakan ekspresi **`serious`** pada layar krisis F6 tanpa menutupi tombol darurat `119`.
 *   **Konsistensi Antarmuka Multi-Peran:**
@@ -582,5 +620,6 @@ model PolicyConfig {
 2. Apakah konfigurasi produksi **Neon PostgreSQL** dan endpoint publik **Hermes Agent / LLM** sudah disiapkan agar latensi tetap rendah hingga penjurian Januari 2027?
 3. Siapa psikolog nyata yang bersedia dicantumkan (dengan persetujuan tertulis & SIPP), dan kapan datanya dimasukkan ke `counselors.json`?
 4. Akun TTS neural mana (ElevenLabs atau OpenAI) yang dipakai untuk demo dan penjurian, dan voice Indonesia mana yang dipilih untuk karakter Lira?
+4b. **Kuota LLM untuk penjurian:** Hermes saat ini memakai Cloudflare Workers AI (`llama-3.1-70b-instruct-fp8-fast`) dengan kuota gratis 10.000 *neurons* per hari, yang sudah habis pada 23 November malam. Satu sesi memakai 1 panggilan per balasan ditambah 3–4 panggilan di akhir. Perlu diputuskan: upgrade ke paket berbayar, ganti ke model yang lebih hemat (mis. 8B), atau tambah penyedia cadangan di Hermes.
 4a. Apakah 2 entri direktori layanan nyata tambahan sudah dikumpulkan untuk memenuhi target 12 entri?
 5. Apakah seluruh anggota tim sudah menyiapkan berkas pendaftaran (KTM, bukti twibbon, bukti follow `@techcomfest`) untuk submit sebelum penutupan Gelombang I pada 23 November 2026?

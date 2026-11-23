@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { buildSoftReferral } from "@/lib/triage/soft-referral";
 import { AmbientBubbles } from "@/components/layout/ambient-bubbles";
 import {
   LoadingSpinner,
@@ -32,6 +34,8 @@ export function ProfessionalResultPanel({
   onBackToChat,
   onResetChat,
 }: ProfessionalResultPanelProps) {
+  const [deferred, setDeferred] = useState(false);
+  const referral = buildSoftReferral(triageResult);
   return (
     <div className="stack-6">
       <AmbientBubbles />
@@ -65,60 +69,72 @@ export function ProfessionalResultPanel({
 
       {triageResult.sinyal_kekerasan && <ViolenceSafetyCard />}
 
-      {triageResult.kebutuhan === "solusi" &&
-        triageResult.langkah_mandiri_ids.length > 0 && (
-          <section aria-labelledby="coping-heading" className="stack-3">
-            <h2 id="coping-heading" className="t-h3">
-              Beberapa langkah kecil yang bisa dicoba
-            </h2>
-            <CopingStepList stepIds={triageResult.langkah_mandiri_ids} />
-          </section>
-        )}
+      {triageResult.langkah_mandiri_ids.length > 0 && (
+        <section aria-labelledby="coping-heading" className="stack-3">
+          <h2 id="coping-heading" className="t-h3">
+            {triageResult.kebutuhan === "didengar"
+              ? "Kalau kamu mau mencoba sesuatu"
+              : "Langkah kecil yang bisa dicoba"}
+          </h2>
+          {triageResult.kalimat_coping && (
+            <p className="t-body prose-measure" style={{ color: "var(--text-secondary)" }}>
+              {triageResult.kalimat_coping}
+            </p>
+          )}
+          <CopingStepList stepIds={triageResult.langkah_mandiri_ids} />
+        </section>
+      )}
 
+      {/* Rujukan halus di akhir: minta izin → normalisasi → pengguna memutuskan (Motivational Interviewing) */}
       <section
         aria-labelledby="rujukan-halus-heading"
         className="card stack-3"
         style={{ backgroundColor: "var(--bg-light)" }}
       >
         <h2 id="rujukan-halus-heading" className="t-h3">
-          Kamu tidak harus memikul ini sendirian
+          {referral.heading}
         </h2>
         <p className="t-body prose-measure" style={{ color: "var(--text-secondary)" }}>
-          Banyak orang merasa lebih ringan setelah ngobrol dengan psikolog soal
-          hal seperti ini. Kalau kamu mau, Lira bisa menyiapkan ceritamu dan
-          membantumu memilih psikolog yang cocok. Kamu yang memutuskan.
+          {referral.body}
         </p>
+        <p className="t-body prose-measure text-[#2D2A26]">{referral.question}</p>
+
+        {isPreparing && (
+          <LoadingStatusCard
+            title="Menyiapkan lembar cerita..."
+            description="Sebentar ya."
+          />
+        )}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <button
+            type="button"
+            onClick={onPrepareStorySheet}
+            aria-disabled={isPreparing}
+            className="btn btn-primary w-full sm:w-auto"
+          >
+            {isPreparing && <LoadingSpinner size={18} />}
+            <span>{isPreparing ? "Menyiapkan ceritamu..." : referral.acceptLabel}</span>
+          </button>
+          {!deferred && (
+            <button
+              type="button"
+              onClick={() => setDeferred(true)}
+              className="btn btn-secondary w-full sm:w-auto"
+            >
+              {referral.deferLabel}
+            </button>
+          )}
+        </div>
+        {deferred && (
+          <p role="status" className="t-meta">
+            {referral.deferredNote}{" "}
+            <Link href="/layanan?kebutuhan=ingin_konsultasi" className="btn-text">
+              Lihat layanan
+            </Link>
+          </p>
+        )}
       </section>
-
-      {isPreparing && (
-        <LoadingStatusCard
-          title="Menyiapkan lembar cerita..."
-          description="Sebentar ya."
-        />
-      )}
-
-      <div
-        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
-        style={{ borderTop: "1px solid var(--line-soft)", paddingTop: "1.5rem" }}
-      >
-        <button
-          type="button"
-          onClick={onPrepareStorySheet}
-          aria-disabled={isPreparing}
-          className="btn btn-primary w-full sm:w-auto"
-        >
-          {isPreparing && <LoadingSpinner size={18} />}
-          <span>
-            {isPreparing ? "Menyiapkan ceritamu..." : "Siapkan ceritamu"}
-          </span>
-        </button>
-        <Link
-          href="/layanan?kebutuhan=ingin_konsultasi"
-          className="btn btn-secondary w-full sm:w-auto"
-        >
-          Lihat layanan yang cocok
-        </Link>
-      </div>
 
       <div className="flex flex-wrap items-center gap-4">
         <button type="button" onClick={onBackToChat} className="btn-text">

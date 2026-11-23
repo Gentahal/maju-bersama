@@ -69,7 +69,7 @@ describe("Triage Classifier & Zod Schemas", () => {
     expect(merged.ruleBaselineLevel).toBe("perlu_dukungan_profesional");
     expect(merged.level).toBe("perlu_dukungan_profesional");
     // v1.6: coping tetap disampaikan sebelum rujukan halus (kecuali krisis)
-    expect(merged.langkah_mandiri_ids).toEqual(["pernapasan-kotak-4-4-4"]);
+    expect(merged.langkah_mandiri_ids).toContain("pernapasan-kotak-4-4-4");
   });
 
   it("guards against over-escalating mild short-duration cases (PRD 7.1 #5)", () => {

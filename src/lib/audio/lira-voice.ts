@@ -6,6 +6,8 @@ import type { LiraEmotionState } from "@/components/mascot/lira-mascot";
 
 interface LiraVoiceState {
   isSpeaking: boolean;
+  /** Suara sedang disiapkan (menunggu TTS), belum terdengar. */
+  isPreparingVoice: boolean;
   speakingLevel: number; // 0.0 - 1.0 real-time amplitude for reactive mascot UI
   speakingMessageId: string | null;
   autoSpeakEnabled: boolean;
@@ -13,6 +15,7 @@ interface LiraVoiceState {
 
 let voiceState: LiraVoiceState = {
   isSpeaking: false,
+  isPreparingVoice: false,
   speakingLevel: 0,
   speakingMessageId: null,
   autoSpeakEnabled: true,
@@ -36,11 +39,27 @@ function getVoiceSnapshot(): LiraVoiceState {
   return voiceState;
 }
 
+/** Snapshot state suara (dipakai juga oleh tes). */
+export function getLiraVoiceState(): Readonly<LiraVoiceState> {
+  return voiceState;
+}
+
 let sharedAudioCtx: AudioContext | null = null;
 let activeSourceNode: AudioBufferSourceNode | null = null;
 let activeRafId: number | null = null;
 let activeAbortController: AbortController | null = null;
 let activeSyllableTimer: number | null = null;
+let activePrepareTimer: number | null = null;
+
+/** Batas tunggu suara neural sebelum beralih ke suara cadangan agar pengguna tidak menunggu terlalu lama. */
+const VOICE_PREPARE_TIMEOUT_MS = 15000;
+
+function clearPrepareTimer() {
+  if (activePrepareTimer !== null && typeof window !== "undefined") {
+    window.clearTimeout(activePrepareTimer);
+  }
+  activePrepareTimer = null;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -169,6 +188,7 @@ export function playLiraEmotionChime(
  * Menghentikan pemutaran suara Lira yang sedang berjalan.
  */
 export function stopLiraSpeech(): void {
+  clearPrepareTimer();
   if (activeAbortController) {
     activeAbortController.abort();
     activeAbortController = null;
@@ -204,6 +224,7 @@ export function stopLiraSpeech(): void {
   }
   emitVoiceState({
     isSpeaking: false,
+    isPreparingVoice: false,
     speakingLevel: 0,
     speakingMessageId: null,
   });
@@ -290,8 +311,10 @@ function playClientLiraFallbackVoice(
   let wordIdx = 0;
   const totalSteps = Math.max(8, Math.min(cleanWords.length * 2, 48));
 
+  clearPrepareTimer();
   emitVoiceState({
     isSpeaking: true,
+    isPreparingVoice: false,
     speakingLevel: 0.45,
     speakingMessageId: messageId,
   });
@@ -365,11 +388,21 @@ export async function speakAsLira(
   const abortController = new AbortController();
   activeAbortController = abortController;
 
+  // Tahap "menyiapkan suara": TTS neural (mis. ElevenLabs v3) butuh beberapa detik.
   emitVoiceState({
-    isSpeaking: true,
-    speakingLevel: 0.25,
+    isSpeaking: false,
+    isPreparingVoice: true,
+    speakingLevel: 0,
     speakingMessageId: messageId,
   });
+  activePrepareTimer = window.setTimeout(() => {
+    activePrepareTimer = null;
+    if (activeAbortController === abortController) {
+      abortController.abort();
+      activeAbortController = null;
+      playClientLiraFallbackVoice(trimmed, emotion, messageId);
+    }
+  }, VOICE_PREPARE_TIMEOUT_MS);
 
   try {
     const res = await fetch("/api/tts", {
@@ -456,6 +489,8 @@ export async function speakAsLira(
       stopLiraSpeech();
     };
 
+    clearPrepareTimer();
+    emitVoiceState({ isPreparingVoice: false, isSpeaking: true, speakingLevel: 0.25 });
     source.start(0);
     activeRafId = window.requestAnimationFrame(trackAmplitude);
   } catch {

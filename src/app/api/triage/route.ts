@@ -182,7 +182,7 @@ export async function POST(req: NextRequest) {
             encodeNdjsonLine({
               type: "error",
               message:
-                "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.",
+                "Lira belum bisa membalas sekarang. Coba kirim lagi sebentar lagi.",
             }),
           );
         } finally {
@@ -207,7 +207,7 @@ export async function POST(req: NextRequest) {
         errorCode:
           error instanceof AiServiceError ? error.code : "UPSTREAM_ERROR",
         message:
-          "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.",
+          "Lira belum bisa membalas sekarang. Coba kirim lagi sebentar lagi.",
       },
       { status },
     );

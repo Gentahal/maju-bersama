@@ -40,6 +40,12 @@ export function LiraSummaryCard({ triageResult }: { triageResult: TriageResult }
         )}
       </div>
 
+      {triageResult.kesimpulan && (
+        <p className="t-body-lg prose-measure font-medium text-[#2D2A26]">
+          {triageResult.kesimpulan}
+        </p>
+      )}
+
       <div>
         <p className="t-label mb-2">Yang sudah kamu ceritakan</p>
         <ul

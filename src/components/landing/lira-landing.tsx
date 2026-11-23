@@ -263,7 +263,7 @@ export function LiraLanding({
                       isSpeaking={liraVoice.isSpeaking}
                       speakingLevel={liraVoice.speakingLevel}
                       onClick={() => {
-                        if (liraVoice.isSpeaking) {
+                        if (liraVoice.isSpeaking || liraVoice.isPreparingVoice) {
                           liraVoice.stop();
                         } else {
                           liraVoice.speak(

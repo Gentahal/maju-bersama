@@ -15,7 +15,8 @@
       "begadang bekerja atau belajar",
       "kepala terasa penuh"
     ],
-    "strategi": "regulasi_tubuh"
+    "strategi": "regulasi_tubuh",
+    "cocokUntukStres": "semua"
   },
   {
     "id": "pernapasan-kotak-4-4-4",
@@ -34,7 +35,8 @@
       "pikiran berpacu",
       "sulit tenang sebelum tidur"
     ],
-    "strategi": "regulasi_tubuh"
+    "strategi": "regulasi_tubuh",
+    "cocokUntukStres": "semua"
   },
   {
     "id": "peregangan-leher-bahu",
@@ -52,7 +54,8 @@
       "duduk terlalu lama",
       "lelah fisik"
     ],
-    "strategi": "regulasi_tubuh"
+    "strategi": "regulasi_tubuh",
+    "cocokUntukStres": "semua"
   },
   {
     "id": "pomodoro-25-5",
@@ -70,7 +73,8 @@
       "menunda karena kewalahan",
       "susah mulai mengerjakan"
     ],
-    "strategi": "penyelesaian_masalah"
+    "strategi": "penyelesaian_masalah",
+    "cocokUntukStres": "eustress"
   },
   {
     "id": "tiga-prioritas-hari-ini",
@@ -88,7 +92,8 @@
       "terlalu banyak tuntutan bersamaan",
       "bingung mulai dari mana"
     ],
-    "strategi": "penyelesaian_masalah"
+    "strategi": "penyelesaian_masalah",
+    "cocokUntukStres": "semua"
   },
   {
     "id": "cyclic-sighing",
@@ -107,7 +112,8 @@
       "dada terasa sesak karena panik ringan",
       "sulit tenang"
     ],
-    "strategi": "regulasi_tubuh"
+    "strategi": "regulasi_tubuh",
+    "cocokUntukStres": "semua"
   },
   {
     "id": "grounding-5-4-3-2-1",
@@ -127,7 +133,8 @@
       "cemas berlebihan",
       "merasa terlepas dari sekitar"
     ],
-    "strategi": "penerimaan"
+    "strategi": "penerimaan",
+    "cocokUntukStres": "distress"
   },
   {
     "id": "cek-pikiran-3-pertanyaan",
@@ -146,7 +153,8 @@
       "menyalahkan diri sendiri",
       "merasa semuanya pasti gagal"
     ],
-    "strategi": "reappraisal"
+    "strategi": "reappraisal",
+    "cocokUntukStres": "semua"
   },
   {
     "id": "kirim-pesan-orang-tepercaya",
@@ -164,7 +172,8 @@
       "memendam masalah terlalu lama",
       "butuh didengar orang terdekat"
     ],
-    "strategi": "dukungan_sosial"
+    "strategi": "dukungan_sosial",
+    "cocokUntukStres": "distress"
   },
   {
     "id": "tulis-bebas-10-menit",
@@ -182,6 +191,80 @@
       "sulit menjelaskan perasaan",
       "ingin melepaskan beban pikiran"
     ],
-    "strategi": "penerimaan"
+    "strategi": "penerimaan",
+    "cocokUntukStres": "distress"
+  },
+  {
+    "id": "ubah-tegang-jadi-tenaga",
+    "judul": "Ubah Tegang Jadi Tenaga",
+    "kategori": "Melihat dari Sudut Lain",
+    "durasi": "2 menit",
+    "ringkasan": "Deg-degan menjelang hal penting itu tanda tubuhmu sedang bersiap. Gunakan energinya, bukan melawannya.",
+    "langkah": [
+      "Sadari tanda tubuhmu: jantung lebih cepat, tangan dingin, atau perut tegang.",
+      "Ucapkan dalam hati: \"Ini tanda tubuhku lagi siap, bukan tanda aku bakal gagal.\"",
+      "Tarik napas panjang sekali, lalu tentukan satu hal pertama yang akan kamu lakukan dengan energi itu."
+    ],
+    "cocokUntuk": [
+      "gugup sebelum ujian, presentasi, atau wawancara",
+      "tantangan baru yang bikin deg-degan"
+    ],
+    "strategi": "reappraisal",
+    "cocokUntukStres": "eustress"
+  },
+  {
+    "id": "jeda-pemulihan-15-menit",
+    "judul": "Jeda Pemulihan 15 Menit",
+    "kategori": "Mengisi Ulang Tenaga",
+    "durasi": "15 menit",
+    "ringkasan": "Tenaga untuk tantangan juga perlu diisi ulang. Ambil jeda yang benar-benar lepas dari urusan yang sedang dikejar.",
+    "langkah": [
+      "Pilih satu kegiatan ringan yang tidak berhubungan dengan urusanmu: jalan kaki, musik, atau mandi air hangat.",
+      "Taruh ponsel atau tutup notifikasi kerja/tugas selama 15 menit.",
+      "Kalau pikiranmu balik ke tugas, catat singkat di kertas, lalu kembali ke jedamu."
+    ],
+    "cocokUntuk": [
+      "sibuk berhari-hari tanpa istirahat",
+      "semangat tapi mulai capek"
+    ],
+    "strategi": "pemulihan",
+    "cocokUntukStres": "eustress"
+  },
+  {
+    "id": "rayakan-kemajuan-kecil",
+    "judul": "Rayakan Kemajuan Kecil",
+    "kategori": "Menghargai Diri",
+    "durasi": "3 menit",
+    "ringkasan": "Menyadari kemajuan, sekecil apa pun, membantu menjaga semangat saat menghadapi tantangan panjang.",
+    "langkah": [
+      "Tulis tiga hal yang sudah berhasil kamu lakukan minggu ini, sekecil apa pun.",
+      "Pilih satu dan ceritakan ke orang yang kamu percaya, atau beri dirimu hadiah kecil.",
+      "Ingat ini saat kamu merasa belum ada kemajuan."
+    ],
+    "cocokUntuk": [
+      "merasa belum ada kemajuan",
+      "target panjang yang melelahkan"
+    ],
+    "strategi": "apresiasi",
+    "cocokUntukStres": "eustress"
+  },
+  {
+    "id": "jeda-welas-diri",
+    "judul": "Jeda Welas Diri",
+    "kategori": "Lebih Lembut pada Diri Sendiri",
+    "durasi": "3–5 menit",
+    "ringkasan": "Latihan singkat untuk memperlakukan diri sendiri seperti kamu memperlakukan sahabat yang sedang kesulitan.",
+    "langkah": [
+      "Akui dalam hati: \"Ini sedang berat buatku.\"",
+      "Ingatkan diri: \"Aku bukan satu-satunya yang merasa begini. Banyak orang juga pernah.\"",
+      "Letakkan tangan di dada, lalu ucapkan: \"Semoga aku bisa lebih lembut pada diriku sendiri hari ini.\""
+    ],
+    "cocokUntuk": [
+      "menyalahkan diri sendiri",
+      "merasa gagal atau tidak cukup",
+      "sedih yang berat"
+    ],
+    "strategi": "penerimaan",
+    "cocokUntukStres": "distress"
   }
 ]

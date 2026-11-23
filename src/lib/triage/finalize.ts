@@ -13,6 +13,8 @@ import { mergeTriageDecision } from "@/lib/triage/classifier";
 
 type ChatLike = ReadonlyArray<{ role: "user" | "assistant"; content: string }>;
 
+const REFERRAL_PATTERN = /\b(psikolog|psikiater|konselor|profesional|terapis|terapi)\b/i;
+
 const SAFE_VALIDATION =
   "Terima kasih sudah mau bercerita sejauh ini. Apa yang kamu rasakan itu nyata dan layak didengar.";
 
@@ -33,6 +35,9 @@ export function finalizeTriageResult(params: {
 
   const safe = (text: string, fallback: string) =>
     containsForbiddenAiOutput(text) ? fallback : text;
+  // Kesimpulan tidak boleh berisi rujukan: rujukan disampaikan terpisah di akhir dengan cara yang halus.
+  const safeNoReferral = (text: string) =>
+    containsForbiddenAiOutput(text) || REFERRAL_PATTERN.test(text) ? "" : text;
 
   return TriageResultSchema.parse({
     ...merged,
@@ -45,6 +50,8 @@ export function finalizeTriageResult(params: {
       (p) => !containsForbiddenAiOutput(p),
     ),
     validasi: safe(merged.validasi, SAFE_VALIDATION),
+    kesimpulan: safeNoReferral(merged.kesimpulan),
+    kalimat_coping: safe(merged.kalimat_coping, ""),
   });
 }
 

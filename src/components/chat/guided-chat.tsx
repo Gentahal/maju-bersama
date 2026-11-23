@@ -351,6 +351,8 @@ export function GuidedChat() {
               event.message ??
                 "Balasan Lira terputus. Coba kirim lagi.",
             );
+            // Tampilkan tombol "Coba lagi" juga untuk error yang datang lewat stream
+            setLastFailedInput(trimmed);
           }
         }
       }
@@ -745,7 +747,7 @@ export function GuidedChat() {
           });
 
   const handleMascotSpeakToggle = () => {
-    if (liraVoice.isSpeaking) {
+    if (liraVoice.isSpeaking || liraVoice.isPreparingVoice) {
       liraVoice.stop();
     } else {
       const lastAi = [...messages]
@@ -805,6 +807,7 @@ export function GuidedChat() {
             recordingLevels={voice.levels}
             isSpeaking={liraVoice.isSpeaking}
             speakingLevel={liraVoice.speakingLevel}
+            isPreparingVoice={liraVoice.isPreparingVoice}
             autoSpeakEnabled={liraVoice.autoSpeakEnabled}
             onToggleAutoSpeak={liraVoice.toggleAutoSpeak}
             onMascotSpeakToggle={handleMascotSpeakToggle}
@@ -907,6 +910,10 @@ export function GuidedChat() {
                   !isUser &&
                   liraVoice.isSpeaking &&
                   liraVoice.speakingMessageId === msgId;
+                const isThisBubblePreparing =
+                  !isUser &&
+                  liraVoice.isPreparingVoice &&
+                  liraVoice.speakingMessageId === msgId;
 
                 return (
                   <div
@@ -959,7 +966,7 @@ export function GuidedChat() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    if (isThisBubbleSpeaking) {
+                                    if (isThisBubbleSpeaking || isThisBubblePreparing) {
                                       liraVoice.stop();
                                     } else {
                                       liraVoice.speak(
@@ -970,9 +977,11 @@ export function GuidedChat() {
                                     }
                                   }}
                                   aria-label={
-                                    isThisBubbleSpeaking
-                                      ? "Hentikan suara Lira"
-                                      : "Dengarkan suara Lira"
+                                    isThisBubblePreparing
+                                      ? "Suara Lira sedang disiapkan, klik untuk batal"
+                                      : isThisBubbleSpeaking
+                                        ? "Hentikan suara Lira"
+                                        : "Dengarkan suara Lira"
                                   }
                                   className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#2D2A26]/30 bg-[#FFFFFF] px-2.5 py-0.5 text-[0.7rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
                                 >
@@ -990,10 +999,13 @@ export function GuidedChat() {
                                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                                   </svg>
+                                  {isThisBubblePreparing && <LoadingSpinner size={12} />}
                                   <span>
-                                    {isThisBubbleSpeaking
-                                      ? "Berhenti"
-                                      : "Dengar Lira"}
+                                    {isThisBubblePreparing
+                                      ? "Menyiapkan suara..."
+                                      : isThisBubbleSpeaking
+                                        ? "Berhenti"
+                                        : "Dengar Lira"}
                                   </span>
                                 </button>
                               </div>

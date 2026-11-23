@@ -344,7 +344,7 @@ export function StudentDashboard() {
                     isSpeaking={liraVoice.isSpeaking}
                     speakingLevel={liraVoice.speakingLevel}
                     onClick={() => {
-                      if (liraVoice.isSpeaking) {
+                      if (liraVoice.isSpeaking || liraVoice.isPreparingVoice) {
                         liraVoice.stop();
                       } else {
                         liraVoice.speak(
@@ -363,7 +363,7 @@ export function StudentDashboard() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (liraVoice.isSpeaking) {
+                        if (liraVoice.isSpeaking || liraVoice.isPreparingVoice) {
                           liraVoice.stop();
                         } else {
                           liraVoice.speak(
@@ -375,7 +375,7 @@ export function StudentDashboard() {
                       className="inline-flex items-center gap-1 rounded-full border border-[#2D2A26] bg-[#FFFFFF] px-2.5 py-0.5 text-[0.72rem] font-bold text-[#2D2A26] transition hover:bg-[#F9D05F]"
                     >
                       <span>
-                        {liraVoice.isSpeaking ? "Berhenti" : "Dengar Lira"}
+                        {liraVoice.isPreparingVoice ? "Menyiapkan..." : liraVoice.isSpeaking ? "Berhenti" : "Dengar Lira"}
                       </span>
                     </button>
                   </div>

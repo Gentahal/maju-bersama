@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { LoadingSpinner } from "@/components/ui/loading-indicator";
 import {
   getLiraStageMoodInfo,
   LIRA_EMOTION_META,
@@ -18,6 +19,8 @@ interface LiraLiveStageProps {
   isRecording: boolean;
   recordingLevels: ReadonlyArray<number>;
   isSpeaking: boolean;
+  /** Suara Lira sedang disiapkan (menunggu TTS), belum terdengar. */
+  isPreparingVoice?: boolean;
   speakingLevel: number;
   autoSpeakEnabled: boolean;
   onToggleAutoSpeak: () => void;
@@ -38,6 +41,7 @@ export function LiraLiveStage({
   isRecording,
   recordingLevels,
   isSpeaking,
+  isPreparingVoice = false,
   speakingLevel,
   autoSpeakEnabled,
   onToggleAutoSpeak,
@@ -45,12 +49,25 @@ export function LiraLiveStage({
   onStopSpeaking,
 }: LiraLiveStageProps) {
   const [motionPaused, setMotionPaused] = useState(false);
+  // Gelombang "ancang-ancang bicara" saat suara disiapkan: denyut berjalan dari kiri ke kanan.
+  const [preparePhase, setPreparePhase] = useState(0);
+  useEffect(() => {
+    if (!isPreparingVoice || motionPaused) return;
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) return;
+    const timer = window.setInterval(() => setPreparePhase((p) => p + 1), 110);
+    return () => window.clearInterval(timer);
+  }, [isPreparingVoice, motionPaused]);
 
   const meta = LIRA_EMOTION_META[activeState] ?? LIRA_EMOTION_META.listening;
   const moodInfo = getLiraStageMoodInfo(activeState);
 
   const liveStatusText = isSpeaking
     ? "Lira bicara"
+    : isPreparingVoice
+      ? "Menyiapkan suara..."
     : isRecording
       ? "Merekam..."
       : isStreaming || isAnalyzing
@@ -88,7 +105,7 @@ export function LiraLiveStage({
           <span
             aria-hidden="true"
             className={`lira-live-dot ${
-              isSpeaking
+              isSpeaking || isPreparingVoice
                 ? "bg-[#F9D05F]"
                 : isRecording
                   ? "bg-[#F4BCA9]"
@@ -197,9 +214,15 @@ export function LiraLiveStage({
           aria-hidden="true"
         >
           {WAVE_MULTIPLIERS.map((mult, idx) => {
+            const prepareWave =
+              0.2 +
+              0.55 *
+                Math.max(0, Math.sin((preparePhase - idx * 1.1) * 0.55));
             const rawBar = isRecording
               ? (recordingLevels[idx % recordingLevels.length] ?? 0.25)
-              : isSpeaking
+              : isPreparingVoice
+                ? prepareWave
+                : isSpeaking
                 ? Math.min(1, Math.max(0.18, speakingLevel * mult * 1.25))
                 : isStreaming
                   ? 0.24 + (idx % 3) * 0.16
@@ -216,7 +239,7 @@ export function LiraLiveStage({
                 className="lira-stage-wave-bar"
                 style={{
                   backgroundColor:
-                    isSpeaking || isRecording
+                    isSpeaking || isRecording || isPreparingVoice
                       ? "var(--border-dark)"
                       : "rgba(45, 42, 38, 0.45)",
                   transform: `scaleY(${scaleY.toFixed(2)})`,
@@ -253,7 +276,11 @@ export function LiraLiveStage({
           aria-live="polite"
           className="mt-3 w-full rounded-2xl border-[1.5px] border-[#2D2A26] bg-[#FFFFFF] px-4 py-3 text-[0.875rem] leading-relaxed text-[#2D2A26] shadow-[3px_3px_0px_#2D2A26]"
         >
-          &ldquo;{moodInfo.liveReaction}&rdquo;
+          &ldquo;
+          {isPreparingVoice
+            ? "Sebentar ya, aku lagi siapin suaraku..."
+            : moodInfo.liveReaction}
+          &rdquo;
         </p>
       </div>
 
@@ -262,14 +289,25 @@ export function LiraLiveStage({
         className="flex items-center justify-center pt-3"
         style={{ borderTop: "1px solid var(--line-soft)" }}
       >
-        {isSpeaking ? (
+        {isPreparingVoice ? (
+          <button
+            type="button"
+            onClick={onStopSpeaking}
+            aria-label="Batalkan suara Lira yang sedang disiapkan"
+            className="btn btn-secondary btn-sm min-h-[40px] w-full rounded-full px-4 text-xs"
+            style={{ backgroundColor: "var(--mustard)" }}
+          >
+            <LoadingSpinner size={14} />
+            <span>Menyiapkan suara... · Batal</span>
+          </button>
+        ) : isSpeaking ? (
           <button
             type="button"
             onClick={onStopSpeaking}
             className="btn btn-secondary btn-sm min-h-[40px] w-full rounded-full px-4 text-xs"
             style={{ backgroundColor: "var(--warm-peach)" }}
           >
-            Hentikan Suara
+            Hentikan suara
           </button>
         ) : (
           <button

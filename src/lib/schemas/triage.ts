@@ -56,6 +56,8 @@ export const LlmTriageOutputSchema = z.object({
   poin_pembahasan: z.array(z.string().trim().min(1).max(220)).max(5).default([]),
   validasi: z.string().trim().max(600).default(""),
   sinyal_kekerasan: z.boolean().default(false),
+  kesimpulan: z.string().trim().max(400).default(""),
+  kalimat_coping: z.string().trim().max(300).default(""),
 });
 
 /**
@@ -71,6 +73,12 @@ export const LlmTriageCoreSchema = z.object({
   kebutuhan: SupportNeedSchema.default("belum_jelas"),
   jenis_stres: StressTypeSchema.default("belum_jelas"),
   sinyal_kekerasan: z.boolean().default(false),
+});
+
+/** Penutup percakapan: kesimpulan + jembatan ke langkah coping (panggilan terpisah agar ringkas). */
+export const LlmClosingSchema = z.object({
+  kesimpulan: z.string().trim().max(400).default(""),
+  kalimat_coping: z.string().trim().max(300).default(""),
 });
 
 export const LlmSummarySchema = z.object({
@@ -92,6 +100,8 @@ export const TriageResultSchema = z.object({
   poin_pembahasan: z.array(z.string().trim().min(1).max(220)).max(5).default([]),
   validasi: z.string().trim().max(600).default(""),
   sinyal_kekerasan: z.boolean().default(false),
+  kesimpulan: z.string().trim().max(400).default(""),
+  kalimat_coping: z.string().trim().max(300).default(""),
 });
 
 export type TriageLevel = z.infer<typeof TriageLevelSchema>;
