@@ -135,7 +135,7 @@ export default function TentangPage() {
         </h2>
         <ul
           role="list"
-          className="grid grid-cols-1 gap-4 md:grid-cols-3"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2"
           style={{ listStyle: "none", padding: 0 }}
         >
           <li
@@ -143,8 +143,24 @@ export default function TentangPage() {
             style={{ color: "var(--text-secondary)" }}
           >
             <strong className="mb-1 block text-[#2D2A26]">Mode Tamu</strong>
-            Tanpa akun. Percakapan dan pembuatan PDF hanya berjalan di
-            browsermu dan hilang saat tab ditutup.
+            Tanpa akun. Riwayat percakapan hanya disimpan di memori tab
+            browsermu dan hilang saat tab ditutup. PDF Lembar Cerita dibuat
+            langsung di browsermu. Jika kamu memilih mengirim cerita ke psikolog
+            atau konselor, LIRA membuatkan akun anonim pribadi untukmu.
+          </li>
+          <li
+            className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <strong className="mb-1 block text-[#2D2A26]">
+              Diproses Layanan Pihak Ketiga
+            </strong>
+            Agar Lira bisa membalas, teks pesanmu dikirim ke layanan AI pihak
+            ketiga. Transkrip pesan suara memakai fitur pengenalan suara
+            browser, yang pada sebagian browser (misalnya Chrome) diproses di
+            server penyedia browser. Suara Lira dibuat oleh layanan
+            text-to-speech dari teks balasan Lira. LIRA tidak menyimpan isi
+            percakapan Mode Tamu di servernya.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"

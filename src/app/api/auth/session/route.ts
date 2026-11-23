@@ -9,9 +9,12 @@ import {
 } from "@/lib/db/connected-store";
 import { isPostgresConfigured } from "@/lib/db/prisma";
 import {
+  createSessionToken,
   getSessionUserFromRequest,
   SESSION_COOKIE_NAME,
+  sessionCookieOptions,
 } from "@/lib/auth/session";
+import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
 
 const LoginRequestSchema = z.object({
   role: z.enum(["STUDENT", "COUNSELOR", "ADMIN"]).optional(),
@@ -19,6 +22,7 @@ const LoginRequestSchema = z.object({
   password: z.string().max(160).optional(),
   name: z.string().max(120).optional(),
   faculty: z.string().max(120).optional(),
+  anonymous: z.boolean().optional(),
 });
 
 const UpdateProfileSchema = z.object({
@@ -59,18 +63,44 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const authResult = await authenticateConnectedUser(parsed.data);
-  if (!authResult.ok) {
+  const clientKey = req.headers.get("x-forwarded-for") || "guest";
+  if (!checkEphemeralRateLimit(`auth:${clientKey}`).allowed) {
     return NextResponse.json(
       {
-        errorCode: authResult.errorCode,
-        message: authResult.message,
+        errorCode: "RATE_LIMITED",
+        message: "Terlalu banyak percobaan masuk. Tunggu beberapa menit.",
       },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
+      { status: 429 },
     );
   }
 
-  const { user } = authResult;
+  let token: string;
+  let user;
+  try {
+    const authResult = await authenticateConnectedUser(parsed.data);
+    if (!authResult.ok) {
+      return NextResponse.json(
+        {
+          errorCode: authResult.errorCode,
+          message: authResult.message,
+        },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    user = authResult.user;
+    token = createSessionToken(user.id);
+  } catch (error) {
+    console.error("[auth] Gagal membuat sesi:", error);
+    return NextResponse.json(
+      {
+        errorCode: "SESSION_UNAVAILABLE",
+        message:
+          "Mode Terhubung sedang tidak tersedia. Kamu tetap bisa memakai Mode Tamu.",
+      },
+      { status: 503 },
+    );
+  }
+
   const res = NextResponse.json(
     {
       mode: "CONNECTED",
@@ -79,12 +109,7 @@ export async function POST(req: NextRequest) {
     { headers: { "Cache-Control": "no-store" } },
   );
 
-  res.cookies.set(SESSION_COOKIE_NAME, user.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions());
 
   return res;
 }

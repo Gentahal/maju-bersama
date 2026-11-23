@@ -243,7 +243,8 @@ export function ConsentGate({
             onChange={(e) => setDataConfirmed(e.target.checked)}
           />
           <span className="text-[0.9375rem] font-medium leading-snug">
-            Saya paham ini AI pendengar, bukan konselor atau dokter.
+            Saya paham Lira adalah AI pendengar, bukan konselor atau dokter, dan
+            teks cerita saya dikirim ke layanan AI pihak ketiga untuk diproses.
           </span>
         </label>
       </div>

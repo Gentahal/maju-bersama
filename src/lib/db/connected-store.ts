@@ -44,7 +44,8 @@ export interface ConnectedUser {
 }
 
 interface StoredConnectedUser extends ConnectedUser {
-  passwordHash: string;
+  /** null = akun tanpa kata sandi (akun anonim tamu) yang tidak bisa dimasuki lewat email. */
+  passwordHash: string | null;
 }
 
 export interface CheckInRecord {
@@ -457,9 +458,11 @@ function normalizeLoadedState(
   parsed: ConnectedDatabaseState,
 ): ConnectedDatabaseState {
   const demoHash = hashPassword(DEFAULT_DEMO_PASSWORD, DEMO_FIXED_SALT);
+  const demoIds = new Set(Object.values(DEMO_ACCOUNTS).map((d) => d.id));
   parsed.users = parsed.users.map((u) => ({
     ...u,
-    passwordHash: u.passwordHash || demoHash,
+    // Hanya akun demo yang otomatis memakai kata sandi demo publik.
+    passwordHash: u.passwordHash || (demoIds.has(u.id) ? demoHash : null),
   }));
   parsed.tickets = parsed.tickets.map((t) => ({
     ...t,
@@ -539,12 +542,36 @@ export async function getConnectedUserById(
   return found ? toPublicUser(found) : null;
 }
 
+export type AuthErrorCode =
+  | "INVALID_CREDENTIALS"
+  | "PASSWORD_REQUIRED"
+  | "WEAK_PASSWORD"
+  | "DEMO_DISABLED";
+
 export type AuthLoginResult =
   | { ok: true; user: ConnectedUser }
-  | { ok: false; errorCode: "INVALID_CREDENTIALS"; message: string };
+  | { ok: false; errorCode: AuthErrorCode; message: string };
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+/** Login demo 1-klik (PRD Bagian 19) aktif kecuali DEMO_LOGIN_ENABLED="false". */
+export function isDemoLoginEnabled(): boolean {
+  return process.env.DEMO_LOGIN_ENABLED?.trim().toLowerCase() !== "false";
+}
+
+function randomUserId(prefix: string): string {
+  return `${prefix}-${randomBytes(12).toString("hex")}`;
+}
 
 /**
- * Autentikasi & Registrasi Mode Terhubung ke Neon PostgreSQL dengan enkripsi password scrypt.
+ * Autentikasi & Registrasi Mode Terhubung (Neon PostgreSQL via Prisma + fallback JSON lokal).
+ *
+ * Aturan keamanan:
+ * - `anonymous: true` membuat akun Pengguna (STUDENT) baru yang terisolasi tanpa kata sandi,
+ *   dipakai saat tamu mengirim Lembar Cerita. Akun ini tidak bisa dimasuki lewat email.
+ * - `role` tanpa `email` = login demo 1-klik ke akun demo bersama (bisa dimatikan via env).
+ * - Login email WAJIB menyertakan kata sandi yang benar.
+ * - Registrasi baru SELALU berperan STUDENT; peran COUNSELOR/ADMIN tidak bisa dipilih sendiri.
  */
 export async function authenticateConnectedUser(params: {
   role?: UserRole;
@@ -552,18 +579,53 @@ export async function authenticateConnectedUser(params: {
   password?: string;
   name?: string;
   faculty?: string;
+  anonymous?: boolean;
 }): Promise<AuthLoginResult> {
   const prisma = getActivePrisma();
-  if (prisma) {
-    if (params.role && !params.email) {
-      const demo = DEMO_ACCOUNTS[params.role];
+
+  // 1) Akun anonim terisolasi untuk tamu
+  if (params.anonymous) {
+    const anonId = randomUserId("usr-anon");
+    const record = {
+      id: anonId,
+      email: `${anonId}@anon.lira.local`,
+      name: params.name?.trim() || "Pengguna (Samaran)",
+      role: "STUDENT" as const,
+      faculty: "Pengguna Umum",
+      passwordHash: null,
+    };
+    if (prisma) {
+      const created = await prisma.user.create({ data: record });
+      return { ok: true, user: toPublicUser(created) };
+    }
+    const store = loadStore();
+    const created: StoredConnectedUser = {
+      ...record,
+      createdAt: new Date().toISOString(),
+    };
+    store.users.push(created);
+    persistStore(store);
+    return { ok: true, user: toPublicUser(created) };
+  }
+
+  // 2) Login demo 1-klik
+  if (params.role && !params.email) {
+    if (!isDemoLoginEnabled()) {
+      return {
+        ok: false,
+        errorCode: "DEMO_DISABLED",
+        message: "Login demo sedang dinonaktifkan. Masuk dengan email dan kata sandi.",
+      };
+    }
+    const demo = DEMO_ACCOUNTS[params.role];
+    if (prisma) {
       const existing = await prisma.user.upsert({
         where: { id: demo.id },
-        update: params.name?.trim() ? { name: params.name.trim() } : {},
+        update: {},
         create: {
           id: demo.id,
           email: demo.email,
-          name: params.name?.trim() || demo.name,
+          name: demo.name,
           role: demo.role,
           faculty: demo.faculty,
           passwordHash: hashPassword(DEFAULT_DEMO_PASSWORD, DEMO_FIXED_SALT),
@@ -571,53 +633,7 @@ export async function authenticateConnectedUser(params: {
       });
       return { ok: true, user: toPublicUser(existing) };
     }
-
-    const normalizedEmail = (params.email || "").trim().toLowerCase();
-    const found = normalizedEmail
-      ? await prisma.user.findUnique({ where: { email: normalizedEmail } })
-      : null;
-
-    if (found) {
-      if (params.password !== undefined) {
-        const valid = verifyPassword(params.password, found.passwordHash);
-        if (!valid) {
-          return {
-            ok: false,
-            errorCode: "INVALID_CREDENTIALS",
-            message:
-              "Email atau kata sandi tidak sesuai. Untuk akun demo, gunakan kata sandi: DemoJembatan2027!",
-          };
-        }
-      }
-      const updated = params.name?.trim()
-        ? await prisma.user.update({
-            where: { id: found.id },
-            data: { name: params.name.trim() },
-          })
-        : found;
-      return { ok: true, user: toPublicUser(updated) };
-    }
-
-    const rawPassword = params.password?.trim() || DEFAULT_DEMO_PASSWORD;
-    const created = await prisma.user.create({
-      data: {
-        id: `usr-${Date.now().toString(36)}`,
-        email:
-          normalizedEmail ||
-          `pengguna.${Date.now().toString(36)}@lira.local`,
-        name: params.name?.trim() || "Pengguna Terhubung",
-        role: params.role ?? "STUDENT",
-        faculty: params.faculty?.trim() || "Pengguna Umum",
-        passwordHash: hashPassword(rawPassword),
-      },
-    });
-    return { ok: true, user: toPublicUser(created) };
-  }
-
-  // Fallback in-memory / JSON store
-  const store = loadStore();
-  if (params.role && !params.email) {
-    const demo = DEMO_ACCOUNTS[params.role];
+    const store = loadStore();
     let existing = store.users.find((u) => u.id === demo.id);
     if (!existing) {
       existing = {
@@ -631,47 +647,63 @@ export async function authenticateConnectedUser(params: {
       };
       store.users.push(existing);
       persistStore(store);
-    } else if (params.name?.trim()) {
-      existing.name = params.name.trim();
-      persistStore(store);
     }
     return { ok: true, user: toPublicUser(existing) };
   }
 
+  // 3) Login / registrasi dengan email + kata sandi
   const normalizedEmail = (params.email || "").trim().toLowerCase();
-  const found = store.users.find(
-    (u) => u.email.toLowerCase() === normalizedEmail,
-  );
+  const password = params.password ?? "";
+  if (!normalizedEmail || !password) {
+    return {
+      ok: false,
+      errorCode: "PASSWORD_REQUIRED",
+      message: "Isi email dan kata sandi untuk masuk ke Mode Terhubung.",
+    };
+  }
+
+  const invalid: AuthLoginResult = {
+    ok: false,
+    errorCode: "INVALID_CREDENTIALS",
+    message: "Email atau kata sandi tidak sesuai.",
+  };
+
+  const found = prisma
+    ? await prisma.user.findUnique({ where: { email: normalizedEmail } })
+    : (loadStore().users.find(
+        (u) => u.email.toLowerCase() === normalizedEmail,
+      ) ?? null);
 
   if (found) {
-    if (params.password !== undefined) {
-      const valid = verifyPassword(params.password, found.passwordHash);
-      if (!valid) {
-        return {
-          ok: false,
-          errorCode: "INVALID_CREDENTIALS",
-          message:
-            "Email atau kata sandi tidak sesuai. Untuk akun demo, gunakan kata sandi: DemoJembatan2027!",
-        };
-      }
-    }
-    if (params.name?.trim()) {
-      found.name = params.name.trim();
-      persistStore(store);
-    }
+    if (!verifyPassword(password, found.passwordHash)) return invalid;
     return { ok: true, user: toPublicUser(found) };
   }
 
-  const rawPassword = params.password?.trim() || DEFAULT_DEMO_PASSWORD;
-  const created: StoredConnectedUser = {
-    id: `usr-${Date.now().toString(36)}`,
-    email:
-      normalizedEmail ||
-      `pengguna.${Date.now().toString(36)}@lira.local`,
+  if (password.trim().length < MIN_PASSWORD_LENGTH) {
+    return {
+      ok: false,
+      errorCode: "WEAK_PASSWORD",
+      message: `Kata sandi akun baru minimal ${MIN_PASSWORD_LENGTH} karakter.`,
+    };
+  }
+
+  const newUser = {
+    id: randomUserId("usr"),
+    email: normalizedEmail,
     name: params.name?.trim() || "Pengguna Terhubung",
-    role: params.role ?? "STUDENT",
+    role: "STUDENT" as const,
     faculty: params.faculty?.trim() || "Pengguna Umum",
-    passwordHash: hashPassword(rawPassword),
+    passwordHash: hashPassword(password),
+  };
+
+  if (prisma) {
+    const created = await prisma.user.create({ data: newUser });
+    return { ok: true, user: toPublicUser(created) };
+  }
+
+  const store = loadStore();
+  const created: StoredConnectedUser = {
+    ...newUser,
     createdAt: new Date().toISOString(),
   };
   store.users.push(created);
@@ -685,6 +717,7 @@ export async function loginOrCreateConnectedUser(params: {
   password?: string;
   name?: string;
   faculty?: string;
+  anonymous?: boolean;
 }): Promise<ConnectedUser> {
   const result = await authenticateConnectedUser(params);
   if (!result.ok) {
@@ -1127,7 +1160,7 @@ export async function createCaseTicket(params: {
   const allowRaw = Boolean(params.allowRawTranscript);
   const sanitizedTranscript =
     allowRaw && Array.isArray(params.rawTranscript)
-      ? params.rawTranscript.slice(0, 25)
+      ? params.rawTranscript.slice(-50)
       : null;
 
   const prisma = getActivePrisma();
@@ -1144,7 +1177,7 @@ export async function createCaseTicket(params: {
         id,
         studentId: params.studentId,
         studentAlias:
-          params.studentAlias?.trim() || user?.name || "Pengguna (Samaran)",
+          params.studentAlias?.trim() || "Pengguna (Samaran)",
         studentFaculty: params.studentFaculty ?? user?.faculty ?? null,
         aiTriageLevel: params.aiTriageLevel,
         finalTriageLevel: params.finalTriageLevel ?? params.aiTriageLevel,
@@ -1172,7 +1205,7 @@ export async function createCaseTicket(params: {
     id: `TCK-2026-0${ticketNum}`,
     studentId: params.studentId,
     studentAlias:
-      params.studentAlias?.trim() || user?.name || "Pengguna (Samaran)",
+      params.studentAlias?.trim() || "Pengguna (Samaran)",
     studentFaculty: params.studentFaculty ?? user?.faculty ?? null,
     counselorId: null,
     aiTriageLevel: params.aiTriageLevel,

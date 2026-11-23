@@ -112,9 +112,9 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
 
   it("enforces UU PDP Right to Erasure (onDelete: Cascade) for connected student accounts", async () => {
     const tempUser = await loginOrCreateConnectedUser({
-      email: "uji.hapus@student.telkomuniversity.ac.id",
-      name: "Mahasiswa Uji Hapus",
-      role: "STUDENT",
+      email: "uji.hapus@contoh.lira.local",
+      password: "KataSandiUji2027",
+      name: "Pengguna Uji Hapus",
     });
 
     const updatedProfile = await updateConnectedUserProfile({

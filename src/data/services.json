@@ -42,24 +42,6 @@
       "status_verifikasi": "terverifikasi"
     },
     {
-      "id": "bk-telkom-university",
-      "nama": "Layanan Konseling & Psikolog Klinis Mitra (Bandung & Daring)",
-      "jenis": "konselor_kampus",
-      "alamat": "Bandung Raya (Reservasi Tatap Muka & Sesi Daring Nasional)",
-      "kota": "Bandung",
-      "biaya": "gratis",
-      "mode": "keduanya",
-      "kebutuhan": ["ingin_didengar", "ingin_konsultasi"],
-      "kontak": "0227564108",
-      "whatsapp": "6281122334455",
-      "url": "https://himpsi.or.id",
-      "jam": "Senin–Jumat, 08.00–17.00 WIB (Reservasi sesi luring & daring)",
-      "catatan": "Layanan konseling psikologis bersama psikolog klinis dan konselor profesional berlisensi untuk masyarakat umum (18+).",
-      "sumber": "Direktori Psikolog & Konselor Mitra LIRA",
-      "tanggal_verifikasi": "2026-11-15",
-      "status_verifikasi": "terverifikasi"
-    },
-    {
       "id": "puskesmas-bojongsoang",
       "nama": "UPTD Puskesmas Bojongsoang (FKTP BPJS)",
       "jenis": "puskesmas",
@@ -202,24 +184,6 @@
       "sumber": "Dinas Kesehatan Kota Bandung",
       "tanggal_verifikasi": "2026-10-28",
       "status_verifikasi": "terverifikasi"
-    },
-    {
-      "id": "biro-psikologi-kampus-bandung",
-      "nama": "Unit Layanan Psikologi & Konseling Bandung Raya",
-      "jenis": "psikolog",
-      "alamat": "Kawasan Bandung Selatan, Kec. Dayeuhkolot, Bandung",
-      "kota": "Bandung",
-      "biaya": "berbayar",
-      "mode": "keduanya",
-      "kebutuhan": ["ingin_konsultasi", "ingin_didengar"],
-      "kontak": "0227501234",
-      "whatsapp": "6281223344556",
-      "url": "https://himpsi.or.id",
-      "jam": "Senin–Sabtu, 09.00–17.00 WIB (Dengan janji temu)",
-      "catatan": "Biro psikologi praktik mandiri berizin HIMPSI dengan tarif terjangkau untuk sesi konseling mendalam tanpa antrean rujukan.",
-      "sumber": "Direktori Praktik Psikolog Bandung",
-      "tanggal_verifikasi": "2026-07-05",
-      "status_verifikasi": "verifikasi_awal_prd"
     }
   ]
 }

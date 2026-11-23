@@ -4,26 +4,30 @@ import { StorySheetSchema } from "@/lib/schemas/story";
 import {
   createCaseTicket,
   deleteCaseTicket,
+  getActivePolicyConfig,
   listCaseTickets,
-  type DbTriageLevel,
 } from "@/lib/db/connected-store";
-import { getSessionUserFromRequest, requireRole } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
+import { resolveTicketTriageLevels } from "@/lib/triage/ticket-level";
+
+const TriageLevelInput = z.enum(["RINGAN", "PROFESIONAL", "KRISIS"]);
 
 const CreateTicketSchema = z.object({
   storySheet: StorySheetSchema,
   studentAlias: z.string().max(120).optional(),
-  aiTriageLevel: z.enum(["RINGAN", "PROFESIONAL", "KRISIS"]).default("PROFESIONAL"),
-  finalTriageLevel: z.enum(["RINGAN", "PROFESIONAL", "KRISIS"]).optional(),
-  isOverridden: z.boolean().optional(),
+  aiTriageLevel: TriageLevelInput.default("PROFESIONAL"),
+  // Sinyal krisis sesi dari klien hanya boleh MENAIKKAN level, tidak pernah menurunkan.
+  sessionCrisisSignal: z.enum(["none", "ambiguous", "explicit"]).optional(),
   allowRawTranscript: z.boolean().optional(),
+  // Selaras dengan batas chat (ChatHistoryRequestSchema: 200 pesan × 3000 karakter)
   rawTranscript: z
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(2000),
+        content: z.string().max(3000),
       }),
     )
-    .max(30)
+    .max(200)
     .optional(),
 });
 
@@ -53,17 +57,10 @@ export async function GET(req: NextRequest) {
  * Mengirimkan Lembar Cerita ke antrean Service Desk Psikolog & Konselor di Neon PostgreSQL.
  */
 export async function POST(req: NextRequest) {
-  const user = await getSessionUserFromRequest(req);
-  if (!user) {
-    return NextResponse.json(
-      {
-        errorCode: "UNAUTHENTICATED",
-        message:
-          "Masuk ke Mode Terhubung terlebih dahulu untuk mengirim Lembar Cerita ke antrean Psikolog / Konselor.",
-      },
-      { status: 401 },
-    );
-  }
+  // Hanya Pengguna (STUDENT) yang mengirim Lembar Cerita ke antrean.
+  const auth = await requireRole(req, ["STUDENT"]);
+  if (!auth.ok) return auth.response;
+  const { user } = auth;
 
   let body: unknown;
   try {
@@ -86,8 +83,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const aiLevel: DbTriageLevel = parsed.data.aiTriageLevel;
-  const finalLevel: DbTriageLevel = parsed.data.finalTriageLevel ?? aiLevel;
+  // Muat kata kunci krisis aktif (termasuk tambahan Admin) sebelum pemindaian Lapis 0.
+  await getActivePolicyConfig();
+  const { aiLevel, finalLevel } = resolveTicketTriageLevels({
+    clientAiLevel: parsed.data.aiTriageLevel,
+    sessionCrisisSignal: parsed.data.sessionCrisisSignal,
+    storySheet: parsed.data.storySheet,
+    rawTranscript: parsed.data.rawTranscript,
+  });
 
   const ticket = await createCaseTicket({
     studentId: user.id,
@@ -95,7 +98,7 @@ export async function POST(req: NextRequest) {
     studentFaculty: user.faculty,
     aiTriageLevel: aiLevel,
     finalTriageLevel: finalLevel,
-    isOverridden: parsed.data.isOverridden ?? finalLevel !== aiLevel,
+    isOverridden: finalLevel !== aiLevel,
     storySheetJson: parsed.data.storySheet,
     allowRawTranscript: parsed.data.allowRawTranscript,
     rawTranscript: parsed.data.rawTranscript,

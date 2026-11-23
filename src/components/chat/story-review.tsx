@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSessionStore } from "@/store/session-store";
-import type { StorySectionKey } from "@/lib/schemas/story";
+import type { StorySectionKey, StorySheet } from "@/lib/schemas/story";
 import {
   buildStoryWhatsAppUrl,
   downloadStorySheetPdf,
@@ -133,6 +133,7 @@ export function StoryReview() {
   const connectedUser = useSessionStore((s) => s.connectedUser);
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
   const triageResult = useSessionStore((s) => s.triageResult);
+  const crisisSignal = useSessionStore((s) => s.crisisSignal);
   const messages = useSessionStore((s) => s.messages);
   const [studentAlias, setStudentAlias] = useState(
     connectedUser?.name
@@ -151,40 +152,60 @@ export function StoryReview() {
     setIsSendingTicket(true);
     setTicketError(null);
     try {
-      // Jika masih Mode Tamu, aktifkan sesi Pengguna Demo secara otomatis agar 1-klik berjalan mulus
+      // Mode Tamu: buat akun anonim PRIBADI yang terisolasi (bukan akun demo bersama),
+      // sehingga cerita tamu lain tidak pernah terlihat satu sama lain.
       if (!connectedUser) {
         const loginRes = await fetch("/api/auth/session", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            role: "STUDENT",
-            name: studentAlias.trim() || "Pengguna Terhubung",
+            anonymous: true,
+            name: studentAlias.trim() || "Pengguna (Samaran)",
           }),
         });
-        if (loginRes.ok) {
-          const loginData = (await loginRes.json()) as {
-            user: NonNullable<typeof connectedUser>;
-          };
-          setConnectedUser(loginData.user);
+        if (!loginRes.ok) {
+          setTicketError(
+            "Belum bisa membuat akun anonim untuk mengirim cerita. Kamu tetap bisa mengunduh PDF atau memakai WhatsApp.",
+          );
+          return;
         }
+        const loginData = (await loginRes.json()) as {
+          user: NonNullable<typeof connectedUser>;
+        };
+        setConnectedUser(loginData.user);
+      } else if (connectedUser.role !== "STUDENT") {
+        setTicketError(
+          "Akun psikolog/konselor atau admin tidak bisa mengirim Lembar Cerita. Keluar dulu lalu kirim sebagai pengguna.",
+        );
+        return;
       }
 
       const aiLevel =
-        triageResult?.level === "krisis_akut"
+        triageResult?.level === "krisis_akut" || crisisSignal === "explicit"
           ? "KRISIS"
           : triageResult?.level === "ringan"
             ? "RINGAN"
             : "PROFESIONAL";
 
+      // Hanya bagian yang dipilih pengguna (toggle "Sertakan") yang dikirim ke konselor.
+      const selectedSheet: StorySheet = {
+        ...storySheet,
+        ...Object.fromEntries(
+          (Object.keys(storySheet) as StorySectionKey[])
+            .filter((key) => !storySelection[key])
+            .map((key) => [key, key === "tingkat_gangguan" ? null : ""]),
+        ),
+      };
+
       const res = await fetch("/api/tickets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          storySheet,
+          storySheet: selectedSheet,
           studentAlias: studentAlias.trim() || "Pengguna (Samaran)",
           aiTriageLevel: aiLevel,
-          finalTriageLevel: "PROFESIONAL",
-          isOverridden: aiLevel === "RINGAN",
+          // Server menentukan level akhir (tidak pernah di bawah level AI/sinyal krisis).
+          sessionCrisisSignal: crisisSignal,
           allowRawTranscript,
           rawTranscript: allowRawTranscript
             ? messages.map((m) => ({ role: m.role, content: m.content }))
@@ -210,7 +231,7 @@ export function StoryReview() {
   const whatsappHandoverUrl = buildStoryWhatsAppUrl(
     storySheet,
     storySelection,
-    "6281122334455",
+    null,
     "Layanan Psikolog & Konseling Profesional",
   );
 

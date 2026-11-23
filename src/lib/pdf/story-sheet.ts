@@ -156,13 +156,15 @@ export function buildPrintableSections(
 }
 
 /**
- * PRD v1.4 F4 — Opsi Handover 2: Membuka tautan wa.me ke layanan pilihan
- * dengan draf pesan pembuka siap kirim berdasarkan bagian Lembar Cerita yang diaktifkan.
+ * PRD v1.5 F4 — Opsi Handover 2: Membuka tautan wa.me dengan draf pesan siap kirim
+ * berdasarkan bagian Lembar Cerita yang diaktifkan.
+ * Tanpa `phone`, WhatsApp membuka pemilih kontak sehingga PENGGUNA sendiri yang memilih
+ * penerimanya (tidak ada nomor bawaan yang bisa salah sasaran).
  */
 export function buildStoryWhatsAppUrl(
   story: StorySheet,
   selection: StorySectionSelection,
-  phone: string = "6281122334455",
+  phone?: string | null,
   serviceName: string = "Layanan Konseling",
 ): string {
   const sections = buildPrintableSections(story, selection);
@@ -180,12 +182,16 @@ export function buildStoryWhatsAppUrl(
 
   lines.push("_(Disiapkan mandiri melalui LIRA (A Little Light Along the Way) · Bukan diagnosis medis)_");
 
-  const digits = phone.replace(/\D/g, "");
+  const text = encodeURIComponent(lines.join("\n"));
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (!digits) {
+    return `https://wa.me/?text=${text}`;
+  }
   const normalizedPhone = digits.startsWith("0")
     ? `62${digits.slice(1)}`
     : digits;
 
-  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return `https://wa.me/${normalizedPhone}?text=${text}`;
 }
 
 /**
