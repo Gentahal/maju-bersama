@@ -16,21 +16,21 @@ const LIRA_SHOWCASE_STATES: LiraEmotionState[] = [
 ];
 
 export const metadata: Metadata = {
-  title: "Tentang & Privasi",
+  title: "Tentang & privasi",
   description:
-    "Cara kerja LIRA (A Little Light Along the Way), batasan nonklinis, dan kendali privasi datamu.",
+    "Apa yang dilakukan Lira dan bagaimana datamu dijaga.",
 };
 
 const SECTIONS = [
   {
     title: "Yang dilakukan",
     color: "var(--mint)",
-    body: "Menemani bercerita, memberikan langkah relaksasi singkat, merapikan cerita menjadi Lembar Cerita (PDF / WhatsApp / Psikolog & Konselor Profesional), dan menampilkan direktori layanan bantuan.",
+    body: "Mendengarkan ceritamu, merangkumnya, memberi langkah kecil yang bisa dicoba, dan membantumu terhubung ke psikolog atau layanan bantuan.",
   },
   {
     title: "Yang tidak dilakukan",
     color: "var(--warm-peach)",
-    body: "Tidak mendiagnosis gangguan klinis, tidak meresepkan obat, dan tidak menggantikan psikolog, konselor, atau layanan darurat.",
+    body: "Tidak memberi diagnosis atau obat, dan tidak menggantikan psikolog maupun layanan darurat.",
   },
 ];
 
@@ -42,7 +42,7 @@ export default function TentangPage() {
           className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
           style={{ boxShadow: "var(--shadow-xs)" }}
         >
-          <span>Tentang &amp; Privasi</span>
+          <span>Tentang</span>
         </div>
 
         <h1
@@ -50,14 +50,13 @@ export default function TentangPage() {
           tabIndex={-1}
           className="t-h1 prose-measure font-bold tracking-tight"
         >
-          Tentang LIRA (A Little Light Along the Way)
+          Tentang LIRA
         </h1>
         <p
           className="t-body-lg prose-measure mt-2"
           style={{ color: "var(--text-secondary)" }}
         >
-          Ruang tenang bagi siapa saja (18+) untuk merapikan perasaan sebelum
-          berbicara dengan konselor atau psikolog profesional.
+          Tempat bercerita untuk usia 18+ sebelum bicara dengan psikolog.
         </p>
       </section>
 
@@ -102,7 +101,7 @@ export default function TentangPage() {
 
       <section aria-labelledby="batas-heading" className="stack-4">
         <h2 id="batas-heading" className="t-h2">
-          Peran &amp; Batasan
+          Yang dilakukan Lira
         </h2>
         <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {SECTIONS.map((section) => (
@@ -131,7 +130,7 @@ export default function TentangPage() {
 
       <section aria-labelledby="data-heading" className="stack-4">
         <h2 id="data-heading" className="t-h2">
-          Privasi Datamu
+          Privasi
         </h2>
         <ul
           role="list"
@@ -143,45 +142,38 @@ export default function TentangPage() {
             style={{ color: "var(--text-secondary)" }}
           >
             <strong className="mb-1 block text-[#2D2A26]">Mode Tamu</strong>
-            Tanpa akun. Riwayat percakapan hanya disimpan di memori tab
-            browsermu dan hilang saat tab ditutup. PDF Lembar Cerita dibuat
-            langsung di browsermu. Jika kamu memilih mengirim cerita ke psikolog
-            atau konselor, LIRA membuatkan akun anonim pribadi untukmu.
+            Tanpa akun. Percakapan hilang saat tab ditutup, dan PDF dibuat di
+            perangkatmu. Kalau kamu mengirim cerita ke psikolog, LIRA
+            membuatkan akun anonim khusus untukmu.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
             style={{ color: "var(--text-secondary)" }}
           >
             <strong className="mb-1 block text-[#2D2A26]">
-              Diproses Layanan Pihak Ketiga
+              Layanan pihak ketiga
             </strong>
-            Agar Lira bisa membalas, teks pesanmu dikirim ke layanan AI pihak
-            ketiga. Transkrip pesan suara memakai fitur pengenalan suara
-            browser, yang pada sebagian browser (misalnya Chrome) diproses di
-            server penyedia browser. Suara Lira dibuat oleh layanan
-            text-to-speech dari teks balasan Lira. LIRA tidak menyimpan isi
-            percakapan Mode Tamu di servernya.
+            Pesanmu dikirim ke layanan AI agar Lira bisa membalas. Pesan suara
+            diubah jadi teks oleh browser (di Chrome, lewat server Google). LIRA
+            tidak menyimpan percakapan Mode Tamu.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
             style={{ color: "var(--text-secondary)" }}
           >
             <strong className="mb-1 block text-[#2D2A26]">
-              Akun Terhubung
+              Dengan akun
             </strong>
-            Bisa memakai nama samaran saat mengirim cerita ke psikolog atau
-            konselor profesional. Admin layanan tidak dapat membaca isi cerita
-            pribadimu.
+            Kamu bisa memakai nama samaran. Admin tidak bisa membaca ceritamu.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
             style={{ color: "var(--text-secondary)" }}
           >
             <strong className="mb-1 block text-[#2D2A26]">
-              Hapus Kapan Saja
+              Hapus kapan saja
             </strong>
-            Kamu memegang kendali penuh untuk menghapus seluruh riwayat sesi dan
-            data akunmu kapan pun.
+            Hapus percakapan dan akunmu kapan saja.
           </li>
         </ul>
       </section>

@@ -45,6 +45,12 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
 10. **Pilih Topik Sebelum Bercerita:** Pengguna wajib memilih 1–2 topik (mis. Percintaan, Keluarga, Kuliah/sekolah) sebelum kolom chat terbuka. Tersedia opsi "Lainnya / campur aduk" (F2).
 11. **Gaya Bahasa Gen Z yang Natural:** Lira meniru gaya bicara pengguna, memahami bahasa gaul tanpa perlu dijelaskan, dan menghindari tanda khas AI. Kamus krisis ditambah ungkapan gaul seperti "unalive", "capek idup", dan "pengen ilang" (F2, §7).
 12. **Suara Lira Lebih Natural:** Efek DSP yang membuat suara bergetar dihapus, teks dinormalkan sebelum diucapkan, voice Indonesia terbaik yang terpasang dipilih otomatis, dan instruksi gaya TTS neural dibuat seperti voice note ke teman (§11).
+13. **Copywriting & UI Disederhanakan:**
+    *   Seluruh teks antarmuka memakai bahasa sehari-hari yang singkat dan *sentence case*.
+    *   Jargon internal dihapus dari tampilan pengguna (mis. "Human-in-the-Loop", "Override", "Lapis 0", "Pattern Agent", "Service Desk", "Akun Terhubung", "Lembar Pengantar").
+    *   "Daring" diganti "Online", dan tombol penutup percakapan menjadi **"Selesai & lihat ringkasan"**.
+    *   Di beranda, bagian "Prinsip" (jargon desain internal) dan contoh chat kedua yang duplikat dihapus. Langkah "Cara kerja" diselaraskan dengan alur baru: pilih topik → bercerita → ringkasan & langkah berikutnya (§11).
+14. **Perbaikan bug topik vs isi cerita:** Lira tidak lagi menyambungkan cerita ke topik awal yang tidak relevan. Isi cerita menentukan domain, dan pengguna diberi saran untuk mengganti topik (F2).
 
 ### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
@@ -189,6 +195,11 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 
     *   Setelah topik dipilih, Lira langsung membuka percakapan dengan kalimat pembuka sesuai topik (statis, tanpa menunggu AI).
     *   Topik bisa diubah dari header ruang cerita. Topik juga dipakai untuk kartu pengetahuan domain dan pencocokan psikolog.
+    *   **Isi cerita lebih diutamakan daripada topik pilihan (v1.6):** topik pilihan hanya titik mulai.
+        *   Domain ditentukan dengan urutan prioritas: pesan terakhir → seluruh cerita → topik pilihan. Topik pilihan hanya dipakai bila cerita belum menyebut domain apa pun.
+        *   Urutan yang sama dipakai untuk kartu pengetahuan, ringkasan akhir, dan pencocokan psikolog.
+        *   Lira diminta menanggapi isi pesan terakhir dan tidak menebak siapa "dia". Bila ceritanya jelas berbeda dari topik, prompt melarang Lira menyeret pengguna kembali ke topik awal.
+        *   Di UI muncul saran yang tidak menghalangi, misalnya *"Kayaknya kamu lagi cerita soal Percintaan, bukan Keluarga"*, dengan tombol **Ganti ke Percintaan** / **Biarkan**.
 *   **Gaya Bahasa Natural & Gen Z (v1.6):** Lira meniru gaya bicara pengguna: santai bila pengguna santai, rapi bila pengguna formal. Lira memahami bahasa gaul (gabut, mager, baper, gamon, ghosting, *situationship*, *red flag*, *overthinking*, *insecure*, *burnout*, sambat, *spill*, dll.) dan memakainya secukupnya. Lira menghindari tanda khas AI: tidak memakai daftar/markdown, tidak mengulang kalimat pengguna kata per kata, memvariasikan pembuka, kalimatnya pendek seperti chat, dan menulis kata secara utuh (tanpa "yg/gpp/bgt"). Temperatur model dinaikkan ke 0,7 agar balasan lebih bervariasi.
 *   **Pilihan Kebutuhan (v1.6):** Setelah pengguna bercerita sekali, muncul pilihan *Didengar saja · Butuh saran · Belum tahu* yang bisa diubah kapan saja dari header ruang cerita. Pilihan pengguna selalu mengalahkan tebakan AI.
     *   *Didengar:* Lira hanya memantulkan dan memvalidasi, tanpa saran kecuali diminta.
@@ -458,6 +469,14 @@ model PolicyConfig {
 *   **Konsistensi Antarmuka Multi-Peran:**
     *   *Antarmuka Pengguna:* Fokus pada ketenangan, ruang cerita 2-kolom real-time, latihan napas 4-4-4-4, *Voice Note* langsung kirim, dan dasbor `/dasbor` yang lega.
     *   *Antarmuka Psikolog/Konselor & Admin:* Tata letak *dashboard* bersih dengan lencana warna urgensi (*Warm Peach*: Krisis Akut, *Mustard*: Profesional, *Mint*: Ringan).
+*   **Prinsip Copywriting (v1.6):**
+    *   Satu kalimat, satu tugas. Pakai kata kerja aktif dan sapaan "kamu".
+    *   Tanpa jargon teknis atau klinis di layar pengguna; istilah internal hanya dipakai di kode dan dokumentasi.
+    *   Status yang terlihat pengguna dibuat sederhana:
+        *   Pengguna: Menunggu · Dibaca psikolog · Sesi dijadwalkan · Selesai.
+        *   Psikolog: Baru · Dibaca · Sesi dijadwalkan · Selesai.
+        *   Tingkat urgensi tiket: Krisis · Perlu psikolog · Ringan.
+    *   Pesan galat menyebut apa yang terjadi dan apa yang bisa dilakukan, contohnya "Lira belum bisa membalas. Coba kirim lagi."
 *   **Navigasi & Responsivitas:** Navbar editorial langsung mengarah ke tiap section (`Cara kerja`, `Mengenal LIRA`, `Ekspresi`, `Keamanan`) plus tombol *"Butuh bantuan segera?"* dan *"Mulai bercerita"*, responsif dari `320px` hingga layar desktop lebar dengan menu hamburger pada layar kecil.
 
 ---

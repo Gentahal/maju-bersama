@@ -1,4 +1,4 @@
-import { DOMAIN_CARDS } from "@/lib/ai/domain-knowledge";
+import { DOMAIN_CARDS, detectLifeDomains } from "@/lib/ai/domain-knowledge";
 
 export interface StoryTopic {
   id: string;
@@ -73,15 +73,73 @@ export function topicsToDomains(topicIds: ReadonlyArray<string>): string[] {
   return topicIds.filter((id) => id !== OTHER_TOPIC_ID && getStoryTopic(id));
 }
 
-/** Tambahan system prompt: topik yang dipilih pengguna di awal sesi. */
-export function buildTopicAddendum(topicIds: ReadonlyArray<string>): string {
+/**
+ * Tambahan system prompt soal topik. Topik pilihan hanya titik mulai; bila isi cerita
+ * membahas hal lain, Lira mengikuti cerita pengguna dan tidak menyeretnya kembali ke topik awal.
+ */
+export function buildTopicAddendum(
+  topicIds: ReadonlyArray<string>,
+  resolution?: ConversationTopicResolution,
+): string {
   const labels = topicIds
     .map(getStoryTopic)
     .filter((t): t is StoryTopic => Boolean(t))
     .map((t) => t.label);
   if (labels.length === 0) return "";
+
+  if (resolution?.topicMismatch && resolution.suggestedTopic) {
+    const actual = getStoryTopic(resolution.suggestedTopic)?.label ?? resolution.suggestedTopic;
+    return `
+
+TOPIK: Pengguna awalnya memilih "${labels.join(", ")}", tetapi ceritanya sekarang tentang "${actual}".
+- Ikuti cerita pengguna tentang "${actual}". JANGAN mengaitkan atau menanyakan "${labels.join(", ")}" kecuali pengguna sendiri yang mengaitkannya.`;
+  }
+
   return `
 
-TOPIK YANG DIPILIH PENGGUNA DI AWAL: ${labels.join(", ")}.
-- Mulai dari topik ini, tetapi ikuti ke mana pun cerita pengguna mengalir. Jangan memaksa kembali ke topik bila ia ingin membahas hal lain.`;
+TOPIK YANG DIPILIH PENGGUNA DI AWAL: ${labels.join(", ")} (hanya titik mulai, bukan batasan).
+- Tanggapi isi pesan terakhir pengguna apa adanya. Jangan berasumsi orang atau situasi yang disebut pengguna terkait topik ini bila pengguna tidak mengatakannya (mis. "dia" belum tentu anggota keluarga).
+- Kalau cerita bergeser ke hal lain, ikuti pengguna.`;
+}
+
+export interface ConversationTopicResolution {
+  /** Domain untuk kartu pengetahuan, ringkasan, & pencocokan psikolog (maks. 3), urut prioritas. */
+  domains: string[];
+  /** Cerita pengguna jelas membahas hal lain di luar topik yang dipilih. */
+  topicMismatch: boolean;
+  /** Topik yang terdeteksi dari isi cerita (untuk saran "ganti topik"). */
+  suggestedTopic: string | null;
+}
+
+/**
+ * Isi cerita pengguna selalu menang atas topik yang dipilih di awal.
+ * Urutan prioritas: domain di pesan terakhir → domain di seluruh cerita → topik pilihan
+ * (topik pilihan hanya dipakai bila ceritanya belum menyebut domain apa pun atau memang sama).
+ */
+export function resolveConversationTopics(
+  userTexts: ReadonlyArray<string>,
+  chosenTopicIds: ReadonlyArray<string>,
+): ConversationTopicResolution {
+  const chosen = topicsToDomains(chosenTopicIds);
+  const lastText = userTexts.length > 0 ? [userTexts[userTexts.length - 1]] : [];
+  const latest = detectLifeDomains(lastText, 2);
+  const overall = detectLifeDomains(userTexts, 3);
+  const detected = Array.from(new Set([...latest, ...overall]));
+
+  const topicMismatch =
+    chosen.length > 0 &&
+    detected.length > 0 &&
+    !detected.some((d) => chosen.includes(d));
+
+  const domains = (
+    detected.length === 0
+      ? chosen
+      : [...detected, ...chosen.filter((c) => detected.includes(c))]
+  );
+
+  return {
+    domains: Array.from(new Set(domains)).slice(0, 3),
+    topicMismatch,
+    suggestedTopic: topicMismatch ? detected[0] : null,
+  };
 }

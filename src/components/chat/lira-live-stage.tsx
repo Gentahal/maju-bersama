@@ -257,7 +257,7 @@ export function LiraLiveStage({
         </p>
       </div>
 
-      {/* Footer Panggung: Tombol Putar / Hentikan Suara */}
+      {/* Footer Panggung: Tombol Putar / Hentikan suara */}
       <div
         className="flex items-center justify-center pt-3"
         style={{ borderTop: "1px solid var(--line-soft)" }}
@@ -278,7 +278,7 @@ export function LiraLiveStage({
             className="btn btn-secondary btn-sm min-h-[40px] w-full rounded-full px-4 text-xs"
             style={{ backgroundColor: "var(--surface)" }}
           >
-            Dengar Suara Lira
+            Dengar suara Lira
           </button>
         )}
       </div>

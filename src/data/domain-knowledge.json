@@ -156,7 +156,28 @@
         "diselingkuhi",
         "ghosting",
         "tunangan",
-        "hubungan kami"
+        "hubungan kami",
+        "cinta",
+        "jatuh cinta",
+        "patah hati",
+        "naksir",
+        "crush",
+        "pdkt",
+        "doi",
+        "gamon",
+        "move on",
+        "bucin",
+        "friendzone",
+        "situationship",
+        "bertepuk sebelah tangan",
+        "pacarku",
+        "cowokku",
+        "cewekku",
+        "nembak",
+        "ditembak",
+        "perasaanku nggak dibales",
+        "perasaanku gak dibales",
+        "red flag"
       ],
       "konteks": "Putus cinta, ketidakpastian hubungan, atau konflik dengan pasangan dapat sangat menguras. Waspadai pola kontrol berlebihan (melarang bergaul, memeriksa ponsel, mengancam) sebagai sinyal hubungan tidak sehat.",
       "gali": [
@@ -191,7 +212,18 @@
         "dibandingkan",
         "anak pertama",
         "sandwich generation",
-        "generasi sandwich"
+        "generasi sandwich",
+        "mamaku",
+        "papaku",
+        "ibuku",
+        "ayahku",
+        "bapakku",
+        "adikku",
+        "kakakku",
+        "orang tuaku",
+        "ortuku",
+        "keluargaku",
+        "dimarahin"
       ],
       "konteks": "Konflik dengan orang tua atau saudara, tuntutan sebagai tulang punggung keluarga, dibanding-bandingkan, atau merawat anggota keluarga yang sakit. Hormati nilai keluarga pengguna sambil memvalidasi kebutuhannya sendiri.",
       "gali": [
@@ -313,7 +345,11 @@
         "tidak punya teman",
         "dibully",
         "dirundung",
-        "overthinking"
+        "overthinking",
+        "temenku",
+        "temen-temen",
+        "circle",
+        "geng"
       ],
       "konteks": "Kesepian, konflik pertemanan, atau perundungan. Kesepian berkepanjangan dan perasaan tidak ada yang peduli perlu dicermati sebagai sinyal yang lebih serius.",
       "gali": [
@@ -403,10 +439,6 @@
       "topikDeskripsi": "Sakit, susah tidur, kondisi tubuh, cemas soal kesehatan",
       "pembuka": "Soal kesehatan ya. Kondisi badan emang bisa ngaruh ke perasaan juga. Lagi ngerasain apa?",
       "kataKunci": [
-        "susah tidur",
-        "insomnia",
-        "nggak bisa tidur",
-        "gak bisa tidur",
         "dirawat",
         "rumah sakit",
         "diagnosa dokter",

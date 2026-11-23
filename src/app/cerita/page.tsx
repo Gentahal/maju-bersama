@@ -4,7 +4,7 @@ import { GuidedChat } from "@/components/chat/guided-chat";
 export const metadata: Metadata = {
   title: "Cerita",
   description:
-    "Ruang bercerita terpandu dengan tali selam, pengaman krisis, dan lembar cerita.",
+    "Cerita ke Lira dan dapatkan ringkasannya.",
 };
 
 export default function CeritaPage() {

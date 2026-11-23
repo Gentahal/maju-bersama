@@ -22,8 +22,7 @@ import {
   matchCounselors,
   type ConsultMode,
 } from "@/lib/counselors/directory";
-import { detectLifeDomains } from "@/lib/ai/domain-knowledge";
-import { topicsToDomains } from "@/lib/ai/story-topics";
+import { resolveConversationTopics } from "@/lib/ai/story-topics";
 
 const TEXT_SECTIONS: Array<{
   key: StorySectionKey;
@@ -37,7 +36,7 @@ const TEXT_SECTIONS: Array<{
   {
     key: "perasaan",
     number: "1",
-    label: "Yang Saya Rasakan",
+    label: "Yang aku rasakan",
     previewLabel: "Yang saya rasakan",
     dotColor: "var(--soft-blue)",
     placeholder: "Tulis dengan katamu sendiri.",
@@ -46,7 +45,7 @@ const TEXT_SECTIONS: Array<{
   {
     key: "durasi",
     number: "2",
-    label: "Sejak Kapan (Durasi)",
+    label: "Sejak kapan",
     previewLabel: "Sejak kapan",
     dotColor: "var(--mustard)",
     placeholder: "Misalnya: sekitar tiga minggu terakhir.",
@@ -54,7 +53,7 @@ const TEXT_SECTIONS: Array<{
   {
     key: "pemicu",
     number: "3",
-    label: "Pemicu yang Disadari",
+    label: "Pemicunya",
     previewLabel: "Pemicu yang saya sadari",
     dotColor: "var(--warm-peach)",
     placeholder: "Misalnya: tugas menumpuk, sulit tidur.",
@@ -63,7 +62,7 @@ const TEXT_SECTIONS: Array<{
   {
     key: "yang_sudah_dicoba",
     number: "5",
-    label: "Yang Sudah Saya Coba",
+    label: "Yang sudah aku coba",
     previewLabel: "Yang sudah saya coba",
     dotColor: "var(--soft-blue)",
     placeholder: "Misalnya: istirahat, bercerita ke teman.",
@@ -72,7 +71,7 @@ const TEXT_SECTIONS: Array<{
   {
     key: "pertanyaan",
     number: "6",
-    label: "Harapan & Pertanyaan untuk Sesi",
+    label: "Pertanyaan untuk psikolog",
     previewLabel: "Pertanyaan yang ingin saya ajukan",
     dotColor: "var(--mustard)",
     placeholder: "Misalnya: apakah ini bisa lewat BPJS?",
@@ -81,7 +80,7 @@ const TEXT_SECTIONS: Array<{
   {
     key: "kalimat_pembuka",
     number: "7",
-    label: "Kalimat Pembuka Sesi (Opsional)",
+    label: "Kalimat pembuka (opsional)",
     previewLabel: "Kalimat pembuka",
     dotColor: "var(--warm-peach)",
     placeholder: "Aku bingung mulai dari mana, tapi...",
@@ -156,16 +155,14 @@ export function StoryReview() {
   const [ticketError, setTicketError] = useState<string | null>(null);
   const [consultMode, setConsultMode] = useState<ConsultMode>("daring");
   const selectedTopics = useSessionStore((s) => s.selectedTopics);
-  const storyDomains = Array.from(
-    new Set([
-      ...topicsToDomains(selectedTopics),
-      ...(triageResult?.domain ?? []),
-      ...detectLifeDomains(
-        messages.filter((m) => m.role === "user").map((m) => m.content),
-        3,
-      ),
-    ]),
-  ).slice(0, 3);
+  // Isi cerita menang atas topik yang dipilih di awal (lihat resolveConversationTopics).
+  const storyDomains =
+    triageResult?.domain && triageResult.domain.length > 0
+      ? triageResult.domain
+      : resolveConversationTopics(
+          messages.filter((m) => m.role === "user").map((m) => m.content),
+          selectedTopics,
+        ).domains;
   // Rekomendasi teratas dipilih otomatis; pengguna bisa mengganti atau memilih antrean umum.
   const [selectedCounselorId, setSelectedCounselorId] = useState<string | null>(
     () => matchCounselors({ domains: storyDomains, mode: "daring", limit: 1 })[0]?.profile.id ?? null,
@@ -199,7 +196,7 @@ export function StoryReview() {
         });
         if (!loginRes.ok) {
           setTicketError(
-            "Belum bisa membuat akun anonim untuk mengirim cerita. Kamu tetap bisa mengunduh PDF atau memakai WhatsApp.",
+            "Belum bisa mengirim sekarang. Kamu tetap bisa unduh PDF atau kirim lewat WhatsApp.",
           );
           return;
         }
@@ -209,7 +206,7 @@ export function StoryReview() {
         setConnectedUser(loginData.user);
       } else if (connectedUser.role !== "STUDENT") {
         setTicketError(
-          "Akun psikolog/konselor atau admin tidak bisa mengirim Lembar Cerita. Keluar dulu lalu kirim sebagai pengguna.",
+          "Kamu sedang masuk sebagai psikolog atau admin. Keluar dulu untuk mengirim cerita.",
         );
         return;
       }
@@ -254,11 +251,11 @@ export function StoryReview() {
         setSubmittedTicketId(data.ticket.id);
       } else {
         setTicketError(
-          "Gagal mengirim Lembar Cerita ke antrean psikolog / konselor.",
+          "Cerita belum terkirim. Coba lagi.",
         );
       }
     } catch {
-      setTicketError("Koneksi terputus saat mengirim ke Psikolog / Konselor.");
+      setTicketError("Koneksi terputus. Coba lagi.");
     } finally {
       setIsSendingTicket(false);
     }
@@ -280,7 +277,7 @@ export function StoryReview() {
       setDownloadDone(true);
     } catch {
       setPdfError(
-        "PDF belum bisa dibuat di perangkat ini. Coba lagi, atau salin bagian yang kamu butuhkan.",
+        "PDF belum bisa dibuat. Coba lagi.",
       );
     } finally {
       setIsDownloading(false);
@@ -403,14 +400,13 @@ export function StoryReview() {
             tabIndex={-1}
             className="t-h1 prose-measure mb-2 font-bold tracking-tight"
           >
-            Review Lembar Cerita
+            Periksa lembar ceritamu
           </h1>
           <p
             className="t-body max-w-2xl leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Sunting bagian yang ingin kamu bagikan. Pratinjau lembar A4 tampil
-            langsung di sebelah kanan.
+            Ubah atau sembunyikan bagian yang tidak ingin kamu bagikan.
           </p>
 
           <div className="mt-3 lg:hidden">
@@ -466,8 +462,8 @@ export function StoryReview() {
           className="status-note status-note--warning"
         >
           <p className="t-body font-medium">
-            Ringkasan belum bisa dibuat otomatis. Isi atau sunting sendiri bagian
-            di bawah ini—sebagian sudah kami siapkan.
+            Ringkasan otomatis belum berhasil. Lengkapi bagian di bawah;
+            sebagian sudah terisi.
           </p>
         </div>
       )}
@@ -499,7 +495,7 @@ export function StoryReview() {
                   }}
                   aria-hidden="true"
                 />
-                <span>4. Seberapa Mengganggu Aktivitas (1–5)</span>
+                <span>4. Seberapa mengganggu (1–5)</span>
               </p>
 
               <Switch
@@ -510,7 +506,7 @@ export function StoryReview() {
             </div>
 
             <p className="t-meta mb-3">
-              Skala 1 sampai 5, dinilai sendiri sesuai kenyamananmu.
+              1 = hampir tidak mengganggu, 5 = sangat mengganggu.
             </p>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -616,7 +612,7 @@ export function StoryReview() {
               }}
             >
               <span className="block text-[0.875rem] font-bold text-[#2D2A26]">
-                Kirim ke Psikolog / Konselor Profesional
+                Kirim ke psikolog
               </span>
 
               <CounselorPicker
@@ -646,7 +642,7 @@ export function StoryReview() {
                   <span>
                     {isSendingTicket
                       ? "Mengirim..."
-                      : "Kirim ke Psikolog / Konselor"}
+                      : "Kirim"}
                   </span>
                 </button>
               </div>
@@ -659,8 +655,7 @@ export function StoryReview() {
                   className="check-input shrink-0"
                 />
                 <span>
-                  Sertakan log obrolan mentah untuk psikolog / konselor
-                  (opsional)
+                  Sertakan juga isi percakapan lengkap (opsional)
                 </span>
               </label>
 
@@ -679,26 +674,26 @@ export function StoryReview() {
                     Terkirim ke{" "}
                     {selectedCounselor
                       ? `${selectedCounselor.nama}, ${selectedCounselor.gelar}`
-                      : "antrean umum psikolog / konselor"}{" "}
+                      : "antrean umum"}{" "}
                     (Tiket #{submittedTicketId}).
                   </p>
                   <p className="text-xs">
                     {consultMode === "daring"
-                      ? "Setelah psikolog/konselor menjadwalkan sesi, tombol WhatsApp ke nomor praktiknya muncul di Dasbor Pengguna."
-                      : "Setelah dijadwalkan, lokasi dan waktu tatap muka muncul di Dasbor Pengguna."}
+                      ? "Setelah sesi dijadwalkan, tombol WhatsApp ke psikolog muncul di dasbor."
+                      : "Setelah dijadwalkan, waktu dan lokasi muncul di dasbor."}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href="/dasbor"
                       className="btn btn-secondary btn-sm bg-[#FFFFFF] text-xs"
                     >
-                      Dasbor Pengguna
+                      Lihat status di dasbor
                     </Link>
                     <Link
                       href="/counselor"
                       className="btn btn-secondary btn-sm bg-[#FFFFFF] text-xs"
                     >
-                      Dasbor Psikolog / Konselor
+                      Dasbor psikolog (demo)
                     </Link>
                   </div>
                 </div>
@@ -711,7 +706,7 @@ export function StoryReview() {
               className="btn btn-secondary min-h-[48px] w-full rounded-xl"
               style={{ backgroundColor: "var(--surface)" }}
             >
-              <span>Lihat Layanan &amp; Panduan BPJS</span>
+              <span>Layanan & panduan BPJS</span>
               <svg
                 width="16"
                 height="16"
@@ -733,8 +728,8 @@ export function StoryReview() {
           {isDownloading && (
             <LoadingStatusCard
               compact
-              title="Sedang menyusun berkas PDF A4..."
-              description="Semua data diproses lokal di browsermu tanpa diunggah ke mana pun."
+              title="Membuat PDF..."
+              description="PDF dibuat langsung di perangkatmu."
             />
           )}
 
@@ -745,21 +740,20 @@ export function StoryReview() {
               className="status-note status-note--success"
             >
               <p className="t-body font-semibold">
-                PDF sudah diunduh di perangkatmu.
+                PDF tersimpan di perangkatmu.
               </p>
               <p
                 className="t-body mt-1"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Langkah berikutnya: pilih layanan yang cocok untuk mulai
-                menghubungi konselor atau faskes BPJS.
+                Bawa ke psikolog atau layanan pilihanmu.
               </p>
               <div className="mt-3">
                 <Link
                   href="/layanan?kebutuhan=ingin_konsultasi"
                   className="btn btn-secondary btn-sm"
                 >
-                  Buka Peta Layanan sekarang
+                  Lihat layanan
                 </Link>
               </div>
             </div>
@@ -777,18 +771,16 @@ export function StoryReview() {
           >
             <div>
               <h2 id="refleksi-heading" className="t-h3">
-                Setelah ini
+                Dua pertanyaan singkat (opsional)
               </h2>
               <p className="t-meta mt-0.5">
-                Opsional. Tidak dikirim ke mana pun, hanya tersimpan di sesi
-                tab ini untuk refleksi pribadimu.
+                Jawabanmu hanya tersimpan di tab ini.
               </p>
             </div>
 
             <div>
               <p className="t-meta mb-2">
-                Keyakinan untuk mulai bicara dengan konselor, sebelum dan
-                sesudah menyusun lembar:
+                Seberapa yakin kamu untuk bicara dengan psikolog?
               </p>
               <div className="space-y-2">
                 {(
@@ -821,8 +813,7 @@ export function StoryReview() {
 
             <div>
               <p className="t-meta mb-2">
-                Apakah kamu berencana menghubungi salah satu layanan dalam 7 hari
-                ke depan?
+                Kamu berencana menghubungi layanan dalam 7 hari ke depan?
               </p>
               <div className="flex flex-wrap gap-2">
                 {(
@@ -898,10 +889,10 @@ export function StoryReview() {
                 className="text-[0.75rem] font-bold tracking-wider uppercase"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Pratinjau Dokumen Konseli
+                Pratinjau
               </span>
               <h2 id="pratinjau-heading" className="t-h2 font-bold">
-                Lembar Pengantar Cerita
+                Lembar Cerita
               </h2>
             </div>
             <span className="chip chip-success shrink-0 px-2.5 py-1 text-[0.75rem]">
@@ -924,13 +915,13 @@ export function StoryReview() {
               style={{ borderBottom: "1px solid var(--line-soft)" }}
             >
               <span className="block text-[0.9375rem] font-bold text-[#2D2A26]">
-                Disiapkan Melalui: LIRA (A Little Light Along the Way)
+                Disiapkan dengan LIRA
               </span>
               <p
                 className="text-[0.75rem]"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Dokumen anonim mandiri • Bukan diagnosis medis
+                Bukan diagnosis
                 {hydrated
                   ? ` • ${new Intl.DateTimeFormat("id-ID", {
                       dateStyle: "long",
@@ -944,15 +935,14 @@ export function StoryReview() {
                 className="text-[0.8125rem] italic"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Semua bagian sedang disembunyikan atau masih kosong. Nyalakan
-                bagian di sebelah kiri untuk memunculkannya di lembar PDF.
+                Semua bagian masih kosong atau disembunyikan.
               </p>
             ) : (
               <div className="space-y-3.5">
                 {storySelection.perasaan && storySheet.perasaan.trim() && (
                   <div>
                     <h3 className="mb-1 text-[0.875rem] font-bold text-[#2D2A26]">
-                      1. Perasaan yang Dialami
+                      1. Yang aku rasakan
                     </h3>
                     <p
                       className="paper-quote rounded-lg p-3 text-[0.8125rem] whitespace-pre-wrap"
@@ -971,7 +961,7 @@ export function StoryReview() {
                 {storySelection.durasi && storySheet.durasi.trim() && (
                   <div>
                     <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
-                      2. Sejak Kapan
+                      2. Sejak kapan
                     </h3>
                     <p
                       className="text-[0.8125rem]"
@@ -985,7 +975,7 @@ export function StoryReview() {
                 {storySelection.pemicu && storySheet.pemicu.trim() && (
                   <div>
                     <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
-                      3. Pemicu yang Disadari
+                      3. Pemicunya
                     </h3>
                     <p
                       className="text-[0.8125rem] whitespace-pre-wrap"
@@ -1033,7 +1023,7 @@ export function StoryReview() {
                   storySheet.yang_sudah_dicoba.trim() && (
                     <div>
                       <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
-                        5. Yang Sudah Dicoba
+                        5. Yang sudah dicoba
                       </h3>
                       <p
                         className="text-[0.8125rem] whitespace-pre-wrap"
@@ -1047,7 +1037,7 @@ export function StoryReview() {
                 {storySelection.pertanyaan && storySheet.pertanyaan.trim() && (
                   <div>
                     <h3 className="mb-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
-                      6. Harapan &amp; Pertanyaan Konseli
+                      6. Pertanyaan untuk psikolog
                     </h3>
                     <p
                       className="text-[0.8125rem] whitespace-pre-wrap"
@@ -1068,7 +1058,7 @@ export function StoryReview() {
                       }}
                     >
                       <h3 className="mb-0.5 text-[0.8125rem] font-bold text-[#2D2A26]">
-                        7. Kalimat Pembuka Sesi
+                        7. Kalimat pembuka
                       </h3>
                       <p
                         className="text-[0.8125rem] italic"
@@ -1097,8 +1087,8 @@ export function StoryReview() {
             className="text-center text-[0.8125rem] italic"
             style={{ color: "var(--text-secondary)" }}
           >
-            Bawa file PDF ini saat kamu berkunjung ke psikolog, klinik, atau
-            Puskesmas BPJS agar tidak perlu memulai cerita dari nol.
+            Bawa PDF ini ke psikolog atau Puskesmas supaya tidak perlu mulai
+            dari nol.
           </p>
         </aside>
       </div>

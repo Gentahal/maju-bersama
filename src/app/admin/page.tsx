@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 
 export const metadata: Metadata = {
-  title: "Dasbor Admin Layanan (Policy & Insights)",
+  title: "Dasbor admin",
   description:
-    "Analitik agregat anonim Pattern & Insights Agent, editor berkas kebijakan berversi, dan manajemen verifikasi direktori layanan.",
+    "Statistik anonim, kata kunci krisis, dan daftar layanan.",
 };
 
 export default function AdminPage() {

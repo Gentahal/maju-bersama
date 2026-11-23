@@ -168,7 +168,7 @@ export function LiraLanding({
         <div className="lira-lp-hero-grid">
           <div className="min-w-0">
             <span className="lira-lp-chip lira-lp-chip--mustard">
-              A Little Light Along the Way.
+              A Little Light Along the Way
             </span>
 
             <h1 id="konten-utama" tabIndex={-1} className="lira-lp-h1">
@@ -176,8 +176,8 @@ export function LiraLanding({
             </h1>
 
             <p className="lira-lp-lead">
-              LIRA menemanimu memahami perasaan, merapikan cerita, dan menemukan
-              langkah berikutnya — dengan tempo yang kamu pilih sendiri.
+              Ceritakan apa yang kamu rasakan. Lira mendengarkan, merangkum
+              ceritamu, lalu membantumu memilih langkah berikutnya.
             </p>
 
             <div className="lira-lp-ctas">
@@ -188,7 +188,7 @@ export function LiraLanding({
               >
                 {hasConsented
                   ? "Lanjutkan bercerita"
-                  : "Mulai dari yang paling mudah"}
+                  : "Mulai bercerita"}
               </button>
               <a
                 href="#cara-kerja"
@@ -201,17 +201,15 @@ export function LiraLanding({
             <p className="lira-lp-disclose">
               <span className="lira-lp-disclose-dot" aria-hidden="true" />
               <span>
-                Ini AI pendengar, bukan konselor profesional. Kalau kamu butuh
-                bantuan segera,{" "}
+                Lira adalah AI, bukan psikolog. Butuh bantuan sekarang?{" "}
                 <button
                   type="button"
                   onClick={() => setHelpOpen(true)}
                   className="font-bold underline underline-offset-4"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  tombol bantuan darurat
-                </button>{" "}
-                selalu ada di atas.
+                  Buka bantuan darurat
+                </button>
               </span>
             </p>
           </div>
@@ -283,19 +281,19 @@ export function LiraLanding({
                   aria-hidden="true"
                   className="lira-lp-chip lira-lp-chip--mint lira-lp-fl lira-lp-fl1"
                 >
-                  1 · Memahami perasaan
+                  1 · Pilih topik
                 </span>
                 <span
                   aria-hidden="true"
                   className="lira-lp-chip lira-lp-chip--mustard lira-lp-fl lira-lp-fl2"
                 >
-                  2 · Menyusun cerita
+                  2 · Bercerita
                 </span>
                 <span
                   aria-hidden="true"
                   className="lira-lp-chip lira-lp-fl lira-lp-fl3"
                 >
-                  3 · Menemukan arah
+                  3 · Lihat langkahmu
                 </span>
 
                 <SparkIcon className="lira-lp-spark lira-lp-spark-a" />
@@ -306,65 +304,11 @@ export function LiraLanding({
         </div>
       </section>
 
-      {/* ===================== PRINSIP ===================== */}
-      <section className="lira-lp-principles">
-        <div className="lira-lp-pr-grid">
-          <div className="lira-lp-pr">
-            <span
-              className="lira-lp-pr-dot"
-              style={{ backgroundColor: "var(--warm-peach)" }}
-              aria-hidden="true"
-            />
-            <div>
-              <strong>Aman sebelum indah</strong>
-              <span>Bantuan segera selalu 1 ketuk dari layar mana pun.</span>
-            </div>
-          </div>
-          <div className="lira-lp-pr">
-            <span
-              className="lira-lp-pr-dot"
-              style={{ backgroundColor: "var(--mustard)" }}
-              aria-hidden="true"
-            />
-            <div>
-              <strong>Satu langkah berikutnya</strong>
-              <span>Tiap layar punya satu aksi utama yang jelas.</span>
-            </div>
-          </div>
-          <div className="lira-lp-pr">
-            <span
-              className="lira-lp-pr-dot"
-              style={{ backgroundColor: "var(--soft-blue)" }}
-              aria-hidden="true"
-            />
-            <div>
-              <strong>Jujur tentang batas</strong>
-              <span>Ini AI, bukan konselor, terapis, atau diagnosis.</span>
-            </div>
-          </div>
-          <div className="lira-lp-pr">
-            <span
-              className="lira-lp-pr-dot"
-              style={{ backgroundColor: "var(--mint)" }}
-              aria-hidden="true"
-            />
-            <div>
-              <strong>Kamu yang memegang kendali</strong>
-              <span>Sunting, nonaktifkan, atau hapus ceritamu kapan saja.</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ===================== CARA KERJA (3 LANGKAH 3D) ===================== */}
       <section className="lira-lp-sec" id="cara-kerja">
         <div className="lira-lp-sec-head">
           <span className="lira-lp-chip lira-lp-eyebrow">Cara kerja</span>
-          <h2>Tiga langkah kecil, satu per satu.</h2>
-          <p>
-            LIRA tidak menjanjikan semua masalah langsung selesai. LIRA percaya
-            satu langkah kecil yang jelas bisa membantumu memulai.
-          </p>
+          <h2>Tiga langkah, tanpa formulir panjang.</h2>
         </div>
 
         <div className="lira-lp-steps-stage">
@@ -373,10 +317,9 @@ export function LiraLanding({
               <span className="lira-lp-chip lira-lp-chip--white lira-lp-step-num">
                 01
               </span>
-              <h3>Memahami perasaan</h3>
+              <h3>Pilih topik, lalu bercerita</h3>
               <p>
-                Ceritakan apa yang sedang kamu alami, sepelan dan sesingkat yang
-                kamu mau. LIRA membantu mengenali apa yang terasa.
+                Ceritakan apa yang sedang kamu alami. Singkat juga nggak apa-apa.
               </p>
               <div className="lira-lp-step-mascot">
                 <LiraMascot state="listening" size={186} decorative />
@@ -387,10 +330,10 @@ export function LiraLanding({
               <span className="lira-lp-chip lira-lp-chip--white lira-lp-step-num">
                 02
               </span>
-              <h3>Menyusun cerita</h3>
+              <h3>Dapat ringkasan</h3>
               <p>
-                LIRA merangkum dengan tetap memakai maksud dan kata-katamu,
-                supaya mudah kamu tinjau atau bawa saat berkonsultasi.
+                Lira merangkum ceritamu dengan kata-katamu sendiri. Kamu bisa
+                mengubahnya.
               </p>
               <div className="lira-lp-step-mascot">
                 <LiraMascot state="thinking" size={186} decorative />
@@ -401,107 +344,15 @@ export function LiraLanding({
               <span className="lira-lp-chip lira-lp-chip--white lira-lp-step-num">
                 03
               </span>
-              <h3>Menemukan arah</h3>
+              <h3>Pilih langkah berikutnya</h3>
               <p>
-                Lihat langkah berikutnya yang relevan: perawatan mandiri yang
-                sesuai, atau dukungan profesional yang bisa kamu tuju.
+                Coba langkah kecil yang bisa dilakukan sendiri, atau kirim
+                ceritamu ke psikolog.
               </p>
               <div className="lira-lp-step-mascot">
                 <LiraMascot state="hopeful" size={186} decorative />
               </div>
             </article>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== FITUR 1: BERCERITA ===================== */}
-      <section className="lira-lp-sec lira-lp-sec--compact" id="mulai">
-        <div className="lira-lp-feat">
-          <div className="min-w-0">
-            <span className="lira-lp-chip lira-lp-chip--mint lira-lp-eyebrow">
-              Mulai bercerita
-            </span>
-            <h2>Ceritakan dengan tempo yang nyaman buatmu.</h2>
-            <p className="lira-lp-lead">
-              Tidak ada formulir panjang dan tidak ada kewajiban menjawab. LIRA
-              mengundang, kamu yang menentukan seberapa jauh.
-            </p>
-            <ul className="lira-lp-ticks" role="list">
-              <li>
-                <span>
-                  <strong>Mulai dari yang paling mudah.</strong> Sepatah kata
-                  pun cukup.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <strong>Tanpa label diagnosis.</strong> LIRA mendengar, bukan
-                  menilai.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <strong>Selalu jelas ini AI.</strong> Label batas LIRA
-                  terlihat di setiap percakapan.
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="lira-lp-tilt-wrap">
-            <div className="lira-lp-tilt" data-tilt="6">
-              <div className="lira-lp-mock lira-lp-card">
-                <div className="lira-lp-mock-head">
-                  <span className="lira-lp-mock-av" aria-hidden="true">
-                    <LiraMascot state="listening" size={40} decorative />
-                  </span>
-                  <div>
-                    <strong>LIRA</strong>
-                    <span>AI pendengar · bukan konselor</span>
-                  </div>
-                </div>
-                <div className="lira-lp-bub">
-                  Hai, kamu bisa mulai dari hal yang paling mudah diceritakan.
-                </div>
-                <div className="lira-lp-bub lira-lp-bub--me">
-                  Akhir-akhir ini aku capek banget, tapi nggak tahu kenapa.
-                </div>
-                <div className="lira-lp-bub">
-                  Tidak apa-apa kalau belum tahu harus mulai dari mana. Apa
-                  bagian yang paling terasa berat buat kamu saat ini?
-                </div>
-                <div className="lira-lp-typing" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="lira-lp-mock-row" aria-hidden="true">
-                  <div className="lira-lp-mock-field">
-                    Tulis pelan-pelan di sini…
-                  </div>
-                  <div className="lira-lp-mock-send">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M4 12h15M13 6l6 6-6 6"
-                        fill="none"
-                        stroke="#2D2A26"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                </div>
-                <p className="lira-lp-tiny">
-                  Kalau butuh bantuan segera, tombol peach selalu ada di atas.
-                </p>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -522,7 +373,7 @@ export function LiraLanding({
                   </span>
                   <div>
                     <strong>Ringkasan ceritamu</strong>
-                    <span>Baca kembali, ubah bagian mana pun</span>
+                    <span>Bisa diubah sebelum disimpan</span>
                   </div>
                 </div>
 
@@ -556,7 +407,7 @@ export function LiraLanding({
 
                 <p className="lira-lp-tiny">
                   {summaryNotice ??
-                    "Baca kembali ceritamu. Kamu bisa mengubah bagian mana pun sebelum menyimpannya."}
+                    "Matikan bagian yang tidak ingin kamu bagikan."}
                 </p>
 
                 <div className="lira-lp-mock-btns">
@@ -567,7 +418,7 @@ export function LiraLanding({
                         (s) => s.enabled,
                       ).length;
                       setSummaryNotice(
-                        `${activeCount} bagian aktif — siap kamu coba di Lembar Cerita setelah mulai sesi.`,
+                        `${activeCount} bagian akan disertakan.`,
                       );
                     }}
                     className="btn btn-primary btn-sm rounded-xl px-4"
@@ -579,7 +430,7 @@ export function LiraLanding({
                     onClick={() => {
                       setSummarySections(INITIAL_SUMMARY_SECTIONS);
                       setSummaryNotice(
-                        "Pratinjau dibersihkan. Di sesi nyata, datamu bisa dihapus instan kapan saja.",
+                        "Contoh dikembalikan seperti semula.",
                       );
                     }}
                     className="btn btn-secondary btn-sm rounded-xl px-4"
@@ -603,30 +454,9 @@ export function LiraLanding({
             </span>
             <h2>Ceritamu tetap ceritamu.</h2>
             <p className="lira-lp-lead">
-              LIRA hanya membantu merapikan. Kata-kata dan maksudmu
-              dipertahankan, dan kamu boleh mengubah atau menonaktifkan bagian
-              mana pun.
+              Lira hanya merapikan. Kamu bisa mengubah atau menyembunyikan
+              bagian mana pun, dan menghapusnya kapan saja.
             </p>
-            <ul className="lira-lp-ticks" role="list">
-              <li>
-                <span>
-                  <strong>Sunting sebelum menyimpan.</strong> Tidak ada yang
-                  final tanpa persetujuanmu.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <strong>Nonaktifkan bagian tertentu.</strong> Geser saklar di
-                  kartu untuk mencobanya.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <strong>Pembersihan privasi instan.</strong> Hapus ceritamu
-                  kapan pun kamu mau.
-                </span>
-              </li>
-            </ul>
           </div>
         </div>
       </section>
@@ -638,7 +468,7 @@ export function LiraLanding({
             Langkah berikutnya
           </span>
           <h2>Setelah bercerita, kamu punya pilihan.</h2>
-          <p>LIRA menunjukkan opsi, bukan memutuskan untukmu.</p>
+          <p>Kamu yang memilih.</p>
         </div>
 
         <div className="lira-lp-next">
@@ -646,11 +476,8 @@ export function LiraLanding({
             <span className="lira-lp-chip lira-lp-chip--white self-start">
               Perawatan mandiri
             </span>
-            <h3>Latihan napas yang tenang</h3>
-            <p>
-              Pengantar singkat untuk latihan yang sudah dikurasi. Ritme
-              4-4-4-4: tarik, tahan, hembus, tahan.
-            </p>
+            <h3>Latihan napas</h3>
+            <p>Tarik, tahan, hembus, tahan, masing-masing 4 hitungan.</p>
             <div className="mt-2 flex items-center gap-4">
               <div
                 className={`lira-lp-breath ${
@@ -668,7 +495,7 @@ export function LiraLanding({
                 onClick={() => setBreathPaused((prev) => !prev)}
                 className="btn btn-secondary btn-sm min-h-[40px] rounded-full px-3.5 text-xs"
               >
-                {breathPaused ? "Lanjutkan napas" : "Jeda animasi"}
+                {breathPaused ? "Lanjutkan" : "Jeda"}
               </button>
             </div>
           </article>
@@ -677,11 +504,10 @@ export function LiraLanding({
             <span className="lira-lp-chip lira-lp-chip--white self-start">
               Peta layanan
             </span>
-            <h3>Kenali dukungan yang tersedia</h3>
+            <h3>Layanan di sekitarmu</h3>
             <p>
-              Pahami pilihan bantuan di sekitarmu, dari layanan konseling,
-              Puskesmas (BPJS), sampai psikolog profesional, supaya kamu tahu ke
-              mana melangkah.
+              Puskesmas (BPJS), psikolog, dan layanan gratis yang datanya sudah
+              dicek.
             </p>
             <div className="lira-lp-map-dots">
               <span className="lira-lp-chip lira-lp-chip--white lira-lp-chip--sm">
@@ -698,7 +524,7 @@ export function LiraLanding({
               href="/layanan"
               className="btn btn-secondary mt-auto self-start rounded-2xl"
             >
-              Buka peta layanan
+              Lihat layanan
             </Link>
           </article>
 
@@ -709,12 +535,8 @@ export function LiraLanding({
             <span className="lira-lp-chip lira-lp-chip--white self-start">
               Bantuan segera
             </span>
-            <h3>Jelas, langsung, mudah ditemukan</h3>
-            <p>
-              Dalam keadaan darurat, akses bantuan tidak pernah disembunyikan di
-              balik ilustrasi atau percakapan. LIRA tidak mengalihkan
-              perhatianmu darinya.
-            </p>
+            <h3>Butuh bantuan sekarang?</h3>
+            <p>Kontak darurat bisa dibuka dari halaman mana pun.</p>
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
@@ -735,8 +557,7 @@ export function LiraLanding({
           </span>
           <h2>Cahaya kecil yang menemani, bukan yang punya semua jawaban.</h2>
           <p>
-            Setiap detail maskot LIRA punya makna. Arahkan kursor ke area ini
-            untuk melihat kedalamannya.
+            Setiap bagian Lira punya arti.
           </p>
         </div>
 
@@ -847,19 +668,12 @@ export function LiraLanding({
               </span>
             </div>
 
-            <p className="lira-lp-band-p">
-              LIRA mendengarkan hal-hal yang sulit diungkapkan, membantu
-              seseorang memahami perasaannya, dan menemani menemukan arah
-              berikutnya.
-            </p>
             <blockquote className="lira-lp-quote">
               Kamu tidak harus memahami semuanya sekaligus. Mulailah dengan
               memahami apa yang kamu rasakan.
             </blockquote>
             <p className="lira-lp-fine">
-              Nama LIRA adalah interpretasi kreatif untuk identitas brand, bukan
-              klaim bahwa kata ini berasal dari gabungan baku kata{" "}
-              <em>lirih</em> dan <em>arah</em>.
+              LIRA adalah nama kreasi, bukan gabungan kata baku.
             </p>
           </div>
 
@@ -884,9 +698,8 @@ export function LiraLanding({
           </span>
           <h2>Wajahnya menyesuaikan suasana.</h2>
           <p>
-            LIRA punya 23 ekspresi. Menyambut saat onboarding, tenang saat kamu
-            bercerita, dan suportif ketika menunjukkan pilihan bantuan. Ketuk
-            ekspresi mana pun untuk mendengar nadanya.
+            Ekspresi Lira menyesuaikan suasana ceritamu. Ketuk salah satu untuk
+            mendengar suaranya.
           </p>
         </div>
 
@@ -912,9 +725,7 @@ export function LiraLanding({
         </div>
 
         <p className="lira-lp-note-line">
-          Pada konteks serius atau darurat, LIRA tidak memakai ekspresi ceria.
-          Ilustrasi tidak pernah menutupi tombol bantuan, informasi layanan
-          krisis, atau penjelasan batas AI.
+          Saat situasi serius, Lira tidak memakai ekspresi ceria.
         </p>
       </section>
 
@@ -924,7 +735,7 @@ export function LiraLanding({
           <span className="lira-lp-chip lira-lp-eyebrow">
             Keamanan dan batas
           </span>
-          <h2>Jujur tentang apa yang bisa dan tidak bisa dilakukan LIRA.</h2>
+          <h2>Apa yang bisa dan tidak bisa dilakukan Lira.</h2>
         </div>
 
         <div className="lira-lp-safe">
@@ -935,11 +746,8 @@ export function LiraLanding({
                 style={{ backgroundColor: "var(--soft-blue)" }}
                 aria-hidden="true"
               />
-              <h3>Pendamping awal</h3>
-              <p>
-                LIRA bukan terapis, konselor profesional, atau pengganti
-                hubungan antarmanusia.
-              </p>
+              <h3>Bukan psikolog</h3>
+              <p>Lira teman cerita awal, bukan pengganti psikolog atau orang terdekat.</p>
             </div>
             <div className="lira-lp-sf">
               <span
@@ -948,9 +756,7 @@ export function LiraLanding({
                 aria-hidden="true"
               />
               <h3>Kamu yang mengendalikan</h3>
-              <p>
-                Sunting, nonaktifkan bagian, dan hapus ceritamu secara instan.
-              </p>
+              <p>Ubah, sembunyikan, atau hapus ceritamu kapan saja.</p>
             </div>
             <div className="lira-lp-sf">
               <span
@@ -959,9 +765,7 @@ export function LiraLanding({
                 aria-hidden="true"
               />
               <h3>Tanpa diagnosis</h3>
-              <p>
-                LIRA tidak melabeli kondisimu dan tidak menjanjikan kesembuhan.
-              </p>
+              <p>Lira tidak memberi label kondisi atau janji sembuh.</p>
             </div>
             <div className="lira-lp-sf">
               <span
@@ -969,10 +773,8 @@ export function LiraLanding({
                 style={{ backgroundColor: "var(--warm-peach)" }}
                 aria-hidden="true"
               />
-              <h3>Anjuran profesional</h3>
-              <p>
-                Saat dibutuhkan, LIRA mengajakmu menghubungi tenaga profesional.
-              </p>
+              <h3>Terhubung ke psikolog</h3>
+              <p>Bila perlu, Lira membantumu menghubungi psikolog atau konselor.</p>
             </div>
           </div>
 
@@ -981,10 +783,7 @@ export function LiraLanding({
               Bantuan segera
             </span>
             <h2 id="crisis-h">Kalau terasa mendesak, jangan menunggu.</h2>
-            <p>
-              Akses bantuan darurat selalu terlihat dan langsung bisa dijangkau
-              dari layar mana pun, tanpa harus bercerita dulu.
-            </p>
+            <p>Kontak darurat bisa dibuka kapan saja, tanpa harus bercerita dulu.</p>
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
@@ -1006,9 +805,8 @@ export function LiraLanding({
             </span>
             <h2>Mulai dari satu langkah kecil.</h2>
             <p className="lira-lp-cta-desc">
-              Hai, kamu bisa mulai dari hal yang paling mudah diceritakan. LIRA
-              menemanimu, pelan-pelan — bisa anonim sebagai Tamu atau terhubung
-              dengan Akun Terhubung.
+              Bercerita sebagai tamu tanpa akun, atau masuk dengan akun untuk
+              menyimpan riwayat dan mengirim cerita ke psikolog.
             </p>
             <div className="hidden pt-2 lg:flex lg:justify-start">
               <div className="lira-lp-bob">

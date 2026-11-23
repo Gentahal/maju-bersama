@@ -56,7 +56,7 @@ export function HelpSheet() {
                 className="chip chip-success mb-1.5 px-2.5 py-0.5 text-[0.75rem]"
                 style={{ boxShadow: "1.5px 1.5px 0px #2d2a26" }}
               >
-                Bebas Pulsa &amp; Resmi Nasional · 24 Jam
+                Gratis · 24 jam
               </span>
               <h2 id="panel-bantuan-title" className="t-h2 font-bold">
                 {crisisSignal === "explicit"
@@ -79,9 +79,8 @@ export function HelpSheet() {
           className="t-body prose-measure"
           style={{ color: "var(--text-secondary)" }}
         >
-          Jika kamu merasa dalam situasi yang sangat berat atau butuh teman
-          bicara terlatih sekarang juga, saluran darurat resmi di bawah ini siap
-          mendengarkanmu 24 jam.
+          Butuh bicara dengan orang terlatih sekarang? Hubungi salah satu di
+          bawah ini.
         </p>
 
         {/* Kartu Kontak Krisis Utama Healing119 */}
@@ -126,10 +125,10 @@ export function HelpSheet() {
               </span>
               <span>
                 <span className="block text-[0.9375rem] font-bold leading-tight text-[#2D2A26]">
-                  Telepon Hotline Healing119 (Bebas Pulsa)
+                  Telepon Healing119
                 </span>
                 <span className="mt-0.5 block text-[0.75rem] font-semibold text-[#2D2A26]">
-                  Tekan 119 kemudian pilih ekstensi 8 untuk konseling
+                  Tekan 119, lalu pilih 8
                 </span>
               </span>
             </span>
@@ -163,7 +162,7 @@ export function HelpSheet() {
               }}
             >
               <span style={{ color: "var(--text-secondary)" }}>
-                Kanal Web Chat Resmi:
+                Chat online:
               </span>
               <a
                 href="https://healing119.id"
@@ -199,7 +198,7 @@ export function HelpSheet() {
               }}
             >
               <span style={{ color: "var(--text-secondary)" }}>
-                Layanan Darurat Umum:
+                Darurat umum:
               </span>
               <a
                 href="tel:112"
@@ -222,11 +221,10 @@ export function HelpSheet() {
           }}
         >
           <strong className="font-bold text-[#2D2A26]">
-            Langkah awal menenangkan diri &amp; orang terdekat:
+            Sambil menunggu:
           </strong>{" "}
-          Atur napas perlahan, basuh wajah dengan air dingin, dan jangan sungkan
-          menghubungi teman terdekat, keluarga, atau orang yang kamu percaya
-          untuk menemanimu secara langsung.
+          tarik napas pelan dan hubungi orang yang kamu percaya untuk
+          menemanimu.
         </div>
 
         <Link
@@ -234,7 +232,7 @@ export function HelpSheet() {
           className="btn btn-secondary rounded-xl"
           onClick={() => dialogRef.current?.close()}
         >
-          Lihat layanan darurat &amp; konseling terdekat
+          Layanan terdekat
         </Link>
       </div>
     </dialog>

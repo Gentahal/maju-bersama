@@ -5,7 +5,7 @@ import { isLocalEndpointUrl } from "@/lib/ai/hermes";
 export const metadata: Metadata = {
   title: "LIRA — A Little Light Along the Way",
   description:
-    "LIRA membantu kamu memahami perasaan, menyusun cerita, dan menemukan arah berikutnya. Pendamping awal, bukan konselor profesional.",
+    "Cerita ke Lira, dapat ringkasan, lalu pilih langkah berikutnya, termasuk ke psikolog.",
 };
 
 export default function HomePage() {

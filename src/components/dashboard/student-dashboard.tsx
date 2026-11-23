@@ -45,9 +45,9 @@ const STATUS_BADGE: Record<
   CaseTicketRecord["status"],
   { label: string; bg: string }
 > = {
-  BARU: { label: "Menunggu Tinjauan", bg: "var(--mustard)" },
-  DITINJAU: { label: "Sedang Ditinjau", bg: "var(--soft-blue)" },
-  DIJADWALKAN: { label: "Sesi Dijadwalkan", bg: "var(--mint)" },
+  BARU: { label: "Menunggu", bg: "var(--mustard)" },
+  DITINJAU: { label: "Dibaca psikolog", bg: "var(--soft-blue)" },
+  DIJADWALKAN: { label: "Sesi dijadwalkan", bg: "var(--mint)" },
   SELESAI: { label: "Selesai", bg: "var(--bg-light)" },
 };
 
@@ -173,7 +173,7 @@ export function StudentDashboard() {
         setPattern(data.patternSummary);
         setShortNote("");
         setCheckInSavedMessage(
-          "Check-in 60 detik berhasil disimpan. Ringkasan pola mingguanmu telah diperbarui.",
+          "Check-in tersimpan.",
         );
       }
     } finally {
@@ -225,7 +225,7 @@ export function StudentDashboard() {
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
           title="Memuat Dasbor Pengguna..."
-          description="Menyiapkan riwayat check-in dan pola mingguanmu."
+          description="Sebentar ya."
         />
       </div>
     );
@@ -236,14 +236,14 @@ export function StudentDashboard() {
       <div className="mx-auto max-w-xl space-y-5 py-6">
         <section className="card-elevated space-y-4">
           <span className="chip chip-warning px-3 py-1 text-[0.75rem] font-bold">
-            Akun Terhubung
+            Dasbor
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Masuk sebagai Pengguna
+            Masuk untuk melihat dasbor
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            Pantau check-in harian, pola suasana hati mingguan, dan status
-            konselingmu di satu tempat.
+            Catat suasana hati, lihat polanya, dan pantau status ceritamu ke
+            psikolog.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button
@@ -278,7 +278,7 @@ export function StudentDashboard() {
             className="chip chip-success mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
             style={{ boxShadow: "var(--shadow-xs)" }}
           >
-            <span>Pengguna • {user.faculty || "Umum"}</span>
+            <span>Dasbor</span>
           </div>
           <h1
             id="konten-utama"
@@ -291,17 +291,16 @@ export function StudentDashboard() {
             className="t-body prose-measure mt-1"
             style={{ color: "var(--text-secondary)" }}
           >
-            Catat check-in singkat hari ini atau mulai ruang cerita bersama
-            Lira.
+            Gimana harimu? Catat dalam 1 menit, atau mulai bercerita.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/cerita" className="btn btn-primary w-full sm:w-auto">
-            Mulai Cerita
+            Mulai bercerita
           </Link>
           <Link href="/layanan" className="btn btn-secondary w-full sm:w-auto">
-            Lihat Layanan
+            Lihat layanan
           </Link>
         </div>
       </section>
@@ -359,7 +358,7 @@ export function StudentDashboard() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 id="checkin-heading" className="t-h2 font-bold">
-                      Check-in 60 Detik
+                      Check-in hari ini
                     </h2>
                     <button
                       type="button"
@@ -408,7 +407,7 @@ export function StudentDashboard() {
 
             <div>
               <p className="field-label mb-2">
-                2. Tingkat energi fisik &amp; fokus (1 = sangat lelah, 5 = bugar)
+                2. Energi hari ini (1 = sangat lelah, 5 = bugar)
               </p>
               <div className="flex flex-wrap gap-2">
                 {[1, 2, 3, 4, 5].map((score) => (
@@ -427,7 +426,7 @@ export function StudentDashboard() {
 
             <div>
               <p className="field-label mb-2">
-                3. Tag pemicu yang paling terasa
+                3. Yang paling memengaruhi
               </p>
               <div className="flex flex-wrap gap-2">
                 {TRIGGER_TAGS.map((tag) => {
@@ -456,7 +455,7 @@ export function StudentDashboard() {
                 type="text"
                 value={shortNote}
                 onChange={(e) => setShortNote(e.target.value)}
-                placeholder="Misalnya: mulai mencicil pekerjaan yang tertunda atau tidur larut."
+                placeholder="Misalnya: tidur larut karena kerjaan."
                 className="field bg-[#FAF8F3] text-base sm:text-[0.9375rem]"
               />
             </div>
@@ -493,7 +492,7 @@ export function StudentDashboard() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="pola-heading" className="t-h2 font-bold">
-                Pola Mingguanmu
+                Pola minggu ini
               </h2>
               {pattern && (
                 <div className="flex gap-2">
@@ -524,7 +523,7 @@ export function StudentDashboard() {
             {/* Grafik Visual Batang Suasana Hati & Energi 7 Check-in Terakhir */}
             <div className="space-y-2.5 pt-1">
               <p className="text-xs font-bold tracking-wider uppercase text-[#5C564E]">
-                Tren 7 Check-in Terakhir (Mood vs Energi)
+                7 check-in terakhir
               </p>
 
               <div className="grid grid-cols-7 items-end gap-2 rounded-2xl border border-[#2D2A26] bg-[#FAF8F3] p-4">
@@ -574,7 +573,7 @@ export function StudentDashboard() {
                       border: "1px solid var(--border-dark)",
                     }}
                   />
-                  Suasana Hati (Mood)
+                  Suasana hati
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
@@ -584,7 +583,7 @@ export function StudentDashboard() {
                       border: "1px solid var(--border-dark)",
                     }}
                   />
-                  Tingkat Energi
+                  Energi
                 </span>
               </div>
 
@@ -633,18 +632,17 @@ export function StudentDashboard() {
           >
             <div>
               <h2 id="ics-heading" className="t-h3 font-bold">
-                Pengingat Check-in Proaktif (.ics)
+                Pengingat mingguan
               </h2>
               <p className="t-meta mt-0.5">
-                Unduh jadwal pengingat mingguan ke Google Calendar, Apple
-                Calendar, atau Outlook tanpa notifikasi yang memaksa.
+                Tambahkan pengingat check-in ke kalendermu.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="ics-day" className="field-label text-[0.875rem]">
-                  Hari Pengingat
+                  Hari
                 </label>
                 <select
                   id="ics-day"
@@ -666,7 +664,7 @@ export function StudentDashboard() {
                   htmlFor="ics-time"
                   className="field-label text-[0.875rem]"
                 >
-                  Jam Pengingat (WIB)
+                  Jam (WIB)
                 </label>
                 <input
                   id="ics-time"
@@ -683,13 +681,12 @@ export function StudentDashboard() {
               onClick={handleDownloadIcs}
               className="btn btn-secondary w-full bg-[#FFFFFF]"
             >
-              Unduh Jadwal Kalender (.ics)
+              Tambah ke kalender
             </button>
 
             {icsDownloaded && (
               <p className="t-meta font-semibold text-[#2D2A26]">
-                Berkas .ics berhasil diunduh. Buka berkas tersebut untuk
-                menambahkannya ke aplikasi kalendermu.
+                Berkas kalender terunduh. Buka untuk menambahkannya.
               </p>
             )}
           </section>
@@ -701,23 +698,21 @@ export function StudentDashboard() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="tiket-pengguna-heading" className="t-h2 font-bold">
-              Status Pengajuan ke Psikolog / Konselor
+              Cerita yang kamu kirim
             </h2>
             <p className="t-meta">
-              Lembar Cerita yang kamu kirim ke psikolog atau konselor
-              profesional akan muncul di sini beserta jadwal tindak lanjutnya.
+              Status dan jadwal sesimu dengan psikolog muncul di sini.
             </p>
           </div>
           <Link href="/cerita" className="btn btn-secondary btn-sm">
-            Buat / Kirim Lembar Cerita Baru
+            Kirim cerita baru
           </Link>
         </div>
 
         {tickets.length === 0 ? (
           <div className="card">
             <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-              Belum ada Lembar Cerita yang dikirim ke antrean psikolog /
-              konselor.
+              Belum ada cerita yang dikirim.
             </p>
           </div>
         ) : (
@@ -731,7 +726,7 @@ export function StudentDashboard() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs font-bold text-[#5C564E]">
-                      #{tck.id} • Nama Tampil: {tck.studentAlias}
+                      #{tck.id} · {tck.studentAlias}
                     </span>
                     <span
                       className="chip px-2.5 py-0.5 text-[0.75rem] font-bold"
@@ -755,7 +750,7 @@ export function StudentDashboard() {
                       onClick={() => void handleDeleteTicket(tck.id)}
                       className="btn btn-secondary btn-sm bg-[#FAF8F3] px-2.5 py-1 text-xs"
                     >
-                      Tarik / Hapus Tiket
+                      Batalkan
                     </button>
                   </div>
 
@@ -770,7 +765,7 @@ export function StudentDashboard() {
                       }}
                     >
                       <strong className="block text-[#2D2A26]">
-                        Catatan Tindak Lanjut Psikolog / Konselor:
+                        Catatan dari psikolog:
                       </strong>
                       <span style={{ color: "var(--text-secondary)" }}>
                         {tck.counselorNotes}

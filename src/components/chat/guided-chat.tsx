@@ -8,7 +8,8 @@ import { detectViolenceSignal } from "@/lib/ai/domain-knowledge";
 import { ViolenceSafetyCard } from "@/components/safety/violence-safety-card";
 import { SupportNeedPicker } from "./support-need-picker";
 import { TopicPicker } from "./topic-picker";
-import { getStoryTopic } from "@/lib/ai/story-topics";
+import { getStoryTopic, resolveConversationTopics } from "@/lib/ai/story-topics";
+import { TopicShiftHint } from "./topic-shift-hint";
 import type {
   ChatMessage,
   SessionChatMessage,
@@ -145,6 +146,20 @@ export function GuidedChat() {
   const [needPickerDismissed, setNeedPickerDismissed] = useState(false);
   const [editingTopics, setEditingTopics] = useState(false);
   const showTopicPicker = selectedTopics.length === 0 || editingTopics;
+  const [dismissedTopicSuggestion, setDismissedTopicSuggestion] = useState<
+    string | null
+  >(null);
+  const topicResolution = resolveConversationTopics(
+    messages.filter((m) => m.role === "user").map((m) => m.content),
+    selectedTopics,
+  );
+  const topicSuggestion =
+    !showTopicPicker &&
+    topicResolution.topicMismatch &&
+    topicResolution.suggestedTopic &&
+    topicResolution.suggestedTopic !== dismissedTopicSuggestion
+      ? topicResolution.suggestedTopic
+      : null;
   const violenceInChat = messages.some(
     (m) => m.role === "user" && detectViolenceSignal(m.content),
   );
@@ -270,7 +285,7 @@ export function GuidedChat() {
 
       if (!response.ok || !response.body) {
         let fallbackMsg =
-          "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.";
+          "Lira belum bisa membalas. Coba kirim lagi.";
         try {
           const errJson = (await response.json()) as { message?: string };
           if (errJson.message) fallbackMsg = errJson.message;
@@ -334,14 +349,14 @@ export function GuidedChat() {
           if (event.type === "error") {
             setErrorMessage(
               event.message ??
-                "Koneksi terputus saat menerima balasan. Kamu bisa mencoba lagi.",
+                "Balasan Lira terputus. Coba kirim lagi.",
             );
           }
         }
       }
     } catch {
       setErrorMessage(
-        "Koneksi ke AI terputus. Coba lagi, atau buka daftar layanan dan bantuan sekarang.",
+        "Lira belum bisa membalas. Coba kirim lagi.",
       );
       setLastFailedInput(trimmed);
     } finally {
@@ -357,14 +372,13 @@ export function GuidedChat() {
     return (
       <div className="stack-6 mx-auto w-full max-w-[680px]">
         <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
-          Persetujuan dulu, sebelum cerita
+          Setujui dulu sebelum bercerita
         </h1>
         <p
           className="t-body prose-measure"
           style={{ color: "var(--text-secondary)" }}
         >
-          Supaya jelas apa yang terjadi dengan tulisanmu, baca ringkasannya dan
-          centang dua hal di beranda.
+          Centang dua persetujuan di beranda, lalu kembali ke sini.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link href="/" className="btn btn-primary">
@@ -479,7 +493,7 @@ export function GuidedChat() {
             className="chip chip-success mb-4 px-3.5 py-1 text-[0.75rem]"
             style={{ boxShadow: "1.5px 1.5px 0px #2d2a26" }}
           >
-            Layanan Darurat Krisis 24 Jam · Bebas Pulsa &amp; Resmi Nasional
+            Bantuan 24 jam · gratis
           </span>
 
           <div
@@ -504,8 +518,7 @@ export function GuidedChat() {
             className="t-body-lg mx-auto max-w-xl leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Hubungi layanan darurat 24 jam di bawah ini untuk bicara langsung
-            dengan petugas terlatih.
+            Bicara langsung dengan petugas terlatih sekarang.
           </p>
         </div>
 
@@ -551,11 +564,10 @@ export function GuidedChat() {
               </span>
               <span>
                 <span className="block text-base font-bold leading-tight text-[#2D2A26] sm:text-lg">
-                  Telepon Hotline Healing119 (Bebas Pulsa)
+                  Telepon Healing119
                 </span>
                 <span className="mt-1 block text-[0.8125rem] font-semibold text-[#2D2A26]">
-                  Tekan 119 kemudian pilih ekstensi 8 untuk konseling kesehatan
-                  mental
+                  Tekan 119, lalu pilih 8
                 </span>
               </span>
             </span>
@@ -647,18 +659,16 @@ export function GuidedChat() {
           }}
         >
           <strong className="font-bold text-[#2D2A26]">
-            Langkah awal menenangkan diri:
+            Sambil menunggu:
           </strong>{" "}
-          Atur napas perlahan, basuh wajah dengan air dingin, dan jangan sungkan
-          menghubungi orang terdekat, keluarga, atau teman di sekitarmu untuk
-          menemani saat ini.
+          tarik napas pelan dan hubungi orang terdekat untuk menemanimu.
         </div>
 
         {isAnalyzing && (
           <LoadingStatusCard
             compact
-            title="Sedang menyiapkan lembar ceritamu..."
-            description="Merapikan catatan percakapan agar kamu tidak perlu mengulang dari awal."
+            title="Menyiapkan lembar ceritamu..."
+            description="Sebentar ya."
           />
         )}
 
@@ -683,14 +693,14 @@ export function GuidedChat() {
               >
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
-              <span>Kembali ke percakapan curhat</span>
+              <span>Kembali ke percakapan</span>
             </button>
             <Link
               href="/layanan?kebutuhan=butuh_segera"
               className="btn btn-secondary min-h-[48px] w-full rounded-xl px-5 sm:w-auto"
               style={{ backgroundColor: "var(--bg-light)" }}
             >
-              Buka Peta Layanan Darurat
+              Layanan darurat terdekat
             </Link>
             <button
               type="button"
@@ -698,7 +708,7 @@ export function GuidedChat() {
               className="btn btn-secondary min-h-[48px] w-full rounded-xl px-5 sm:w-auto"
               style={{ backgroundColor: "var(--bg-light)" }}
             >
-              Ringkasan Bantuan Cepat
+              Semua kontak darurat
             </button>
           </div>
 
@@ -712,7 +722,7 @@ export function GuidedChat() {
             <span>
               {isAnalyzing
                 ? "Menyiapkan lembar cerita..."
-                : "Siapkan lembar cerita setelah siap"}
+                : "Siapkan lembar cerita"}
             </span>
           </button>
         </div>
@@ -816,13 +826,13 @@ export function GuidedChat() {
                   className="text-base font-bold text-[#2D2A26] sm:text-lg"
                   style={{ fontFamily: "var(--font-serif-editorial)" }}
                 >
-                  Ruang Cerita
+                  Ruang cerita
                 </h2>
                 <p
                   className="text-xs"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  AI pendengar, bukan konselor atau dokter.
+                  Lira adalah AI, bukan psikolog.
                 </p>
                 {selectedTopics.length > 0 && (
                   <p className="mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
@@ -842,7 +852,7 @@ export function GuidedChat() {
                 )}
                 {supportNeed !== "belum_jelas" && (
                   <p className="mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                    {supportNeed === "didengar" ? "Mode: didengar saja" : "Mode: butuh saran"}
+                    {supportNeed === "didengar" ? "Didengar saja" : "Butuh saran"}
                     {" · "}
                     <button
                       type="button"
@@ -867,7 +877,7 @@ export function GuidedChat() {
               >
                 {isAnalyzing && <LoadingSpinner size={14} />}
                 <span>
-                  {isAnalyzing ? "Merangkum..." : "Akhiri & Ringkas"}
+                  {isAnalyzing ? "Merangkum..." : "Selesai & lihat ringkasan"}
                 </span>
               </button>
             </div>
@@ -1015,6 +1025,15 @@ export function GuidedChat() {
             >
               {violenceInChat && <ViolenceSafetyCard />}
 
+              {topicSuggestion && (
+                <TopicShiftHint
+                  suggestedTopic={topicSuggestion}
+                  currentTopics={selectedTopics}
+                  onSwitch={() => setSelectedTopics([topicSuggestion])}
+                  onDismiss={() => setDismissedTopicSuggestion(topicSuggestion)}
+                />
+              )}
+
               {userTurnCount >= 1 &&
                 !showTopicPicker &&
                 supportNeed === "belum_jelas" &&
@@ -1061,7 +1080,7 @@ export function GuidedChat() {
                 <LoadingStatusCard
                   compact
                   title="Merangkum ceritamu..."
-                  description="Menyiapkan langkah berikutnya."
+                  description="Biasanya sekitar 10 detik."
                 />
               )}
 
@@ -1138,8 +1157,7 @@ export function GuidedChat() {
                     className="t-meta font-semibold"
                     style={{ color: "var(--danger-ink)" }}
                   >
-                    Ketik ringkas isi rekaman suaramu di kotak di bawah supaya
-                    bisa diproses AI.
+                    Suaramu belum terbaca. Ketik singkat isinya di bawah.
                   </p>
                 )}
 
@@ -1184,7 +1202,7 @@ export function GuidedChat() {
                     placeholder={
                       voice.isRecording
                         ? "Lira sedang mendengarkan suaramu..."
-                        : "Ceritakan apa yang kamu rasakan, Lira merespons real-time..."
+                        : "Tulis ceritamu di sini..."
                     }
                     className="input-chat min-w-0 flex-1"
                   />
@@ -1240,7 +1258,7 @@ export function GuidedChat() {
                 </div>
 
                 <p id="chat-hint" className="t-meta">
-                  Tekan Enter untuk kirim, atau rekam suara untuk langsung kirim.
+                  Enter untuk kirim · Shift+Enter untuk baris baru
                 </p>
               </form>
               )}

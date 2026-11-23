@@ -30,9 +30,9 @@ const BIAYA_LABEL: Record<string, string> = {
 };
 
 const MODE_LABEL: Record<string, string> = {
-  daring: "Daring",
+  daring: "Online",
   luring: "Tatap muka",
-  keduanya: "Daring & tatap muka",
+  keduanya: "Online & tatap muka",
 };
 
 const KEBUTUHAN_OPTIONS: Array<{ value: ServiceNeed | "semua"; label: string }> = [
@@ -54,7 +54,7 @@ const MODE_OPTIONS: Array<{
   label: string;
 }> = [
   { value: "semua", label: "Semua" },
-  { value: "daring", label: "Daring" },
+  { value: "daring", label: "Online" },
   { value: "luring", label: "Tatap muka" },
 ];
 
@@ -193,7 +193,7 @@ export function ServiceDirectory() {
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 <path d="m9 12 2 2 4-4" />
               </svg>
-              <span>Bantuan Terkurasi Tanpa Iklan</span>
+              <span>Tanpa iklan</span>
             </div>
 
             <h1
@@ -201,14 +201,14 @@ export function ServiceDirectory() {
               tabIndex={-1}
               className="t-h1 prose-measure mb-2 font-bold tracking-tight"
             >
-              Layanan yang Bisa Dihubungi
+              Layanan yang bisa kamu hubungi
             </h1>
             <p
               className="t-body prose-measure"
               style={{ color: "var(--text-secondary)" }}
             >
-              Direktori layanan konseling, Puskesmas (BPJS), psikolog, dan
-              saluran krisis 24 jam di {meta.wilayah_awal}.
+              Puskesmas (BPJS), psikolog, dan layanan krisis 24 jam di{" "}
+              {meta.wilayah_awal}.
             </p>
           </div>
         </div>
@@ -360,7 +360,7 @@ export function ServiceDirectory() {
         className="grid grid-cols-1 gap-6 md:grid-cols-2"
       >
         <h2 id="panduan-heading" className="visually-hidden">
-          Panduan sesi pertama dan alur BPJS Kesehatan
+          Sebelum berangkat
         </h2>
 
         <article
@@ -504,7 +504,8 @@ export function ServiceDirectory() {
               {guidesData.bpjsFktp.ringkasan}
             </p>
             <p className="text-[0.8125rem]" style={{ color: "var(--text-secondary)" }}>
-              {guidesData.bpjsFktp.statusVerifikasi}
+              Alurnya bisa sedikit berbeda di tiap daerah. Cek juga aplikasi
+              Mobile JKN.
             </p>
           </div>
 
@@ -568,11 +569,10 @@ export function ServiceDirectory() {
             className="text-xs font-bold tracking-wider uppercase"
             style={{ color: "var(--text-secondary)" }}
           >
-            Pilihan Layanan Terverifikasi
+            Daftar layanan
           </p>
           <p className="t-meta tnum">
-            Menampilkan {filteredServices.length} dari {allServices.length}{" "}
-            entri
+            {filteredServices.length} dari {allServices.length} layanan
           </p>
         </div>
 
@@ -660,7 +660,7 @@ export function ServiceDirectory() {
                       )}
                       {item.status_verifikasi === "perlu_verifikasi_manual" && (
                         <span className="chip px-2.5 py-0.5 text-[0.75rem]">
-                          Menunggu verifikasi tim
+                          Belum dicek
                         </span>
                       )}
                     </div>
@@ -862,9 +862,8 @@ export function ServiceDirectory() {
                         style={{ borderColor: "var(--line-soft)" }}
                       >
                         <p className="t-meta">
-                          Catatan diterima di perangkat ini. Kamu bisa menyalin
-                          ringkasan entri ini untuk dikirim ke tim pengelola
-                          data di repositori proyek.
+                          Terima kasih. Salin detail layanan ini lalu kirim ke
+                          tim LIRA agar segera diperbaiki.
                         </p>
                         <button
                           type="button"

@@ -11,7 +11,7 @@ export function PrivacyResetCard() {
   return (
     <section aria-labelledby="privasi-kontrol-title" className="card-elevated">
       <h2 id="privasi-kontrol-title" className="t-h3">
-        Hapus Data
+        Hapus data
       </h2>
       <p
         className="t-body prose-measure mt-1.5"
@@ -19,7 +19,7 @@ export function PrivacyResetCard() {
       >
         {connectedUser
           ? `Kamu masuk sebagai ${connectedUser.name}. Menghapus data akan membersihkan sesi ini beserta seluruh riwayat akunmu.`
-          : "Menghapus data akan langsung membersihkan seluruh percakapan dan lembar cerita di sesi ini."}
+          : "Hapus semua percakapan dan lembar cerita di sesi ini."}
       </p>
 
       <div className="mt-4">

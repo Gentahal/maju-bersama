@@ -15,10 +15,12 @@ import {
 } from "@/lib/ai/prompts";
 import {
   buildDomainKnowledgeAddendum,
-  detectLifeDomains,
   scanConversationForViolence,
 } from "@/lib/ai/domain-knowledge";
-import { buildTopicAddendum, topicsToDomains } from "@/lib/ai/story-topics";
+import {
+  buildTopicAddendum,
+  resolveConversationTopics,
+} from "@/lib/ai/story-topics";
 import { AiServiceError, streamGuidedChatReply } from "@/lib/ai/hermes";
 
 export const maxDuration = 30;
@@ -123,19 +125,15 @@ export async function POST(req: NextRequest) {
 
   // Konteks tambahan: kebutuhan pengguna, kartu pengetahuan domain, dan sinyal keselamatan
   const violenceDetected = scanConversationForViolence(messages);
-  const chosenDomains = topicsToDomains(topik ?? []);
-  const detectedDomains = Array.from(
-    new Set([
-      ...chosenDomains,
-      ...detectLifeDomains(
-        messages.filter((m) => m.role === "user").map((m) => m.content),
-      ),
-    ]),
-  ).slice(0, 3);
+  const topicResolution = resolveConversationTopics(
+    messages.filter((m) => m.role === "user").map((m) => m.content),
+    topik ?? [],
+  );
+  const detectedDomains = topicResolution.domains;
   const systemInstruction = [
     GUIDED_CHAT_SYSTEM_PROMPT,
     SUPPORT_NEED_ADDENDUM[kebutuhan ?? "belum_jelas"],
-    buildTopicAddendum(topik ?? []),
+    buildTopicAddendum(topik ?? [], topicResolution),
     buildDomainKnowledgeAddendum(detectedDomains),
     preScan.signal === "ambiguous" ? AMBIGUOUS_CRISIS_ADDENDUM : "",
     violenceDetected ? VIOLENCE_SAFETY_ADDENDUM : "",

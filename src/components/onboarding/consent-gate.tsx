@@ -165,7 +165,7 @@ export function ConsentGate({
               id="persetujuan-heading"
               className="t-h2 font-bold tracking-tight"
             >
-              Mulai Cerita
+              Mulai cerita
             </h2>
             <button
               type="button"
@@ -243,8 +243,8 @@ export function ConsentGate({
             onChange={(e) => setDataConfirmed(e.target.checked)}
           />
           <span className="text-[0.9375rem] font-medium leading-snug">
-            Saya paham Lira adalah AI pendengar, bukan konselor atau dokter, dan
-            teks cerita saya dikirim ke layanan AI pihak ketiga untuk diproses.
+            Saya paham Lira adalah AI, bukan psikolog atau dokter, dan cerita
+            saya diproses oleh layanan AI pihak ketiga.
           </span>
         </label>
       </div>
@@ -291,10 +291,10 @@ export function ConsentGate({
         >
           <div>
             <span className="block text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
-              Masuk Akun Terhubung
+              Masuk dengan akun
             </span>
             <p className="mt-0.5 text-[0.72rem] text-[#5C564E]">
-              Pengguna umum · Psikolog &amp; konselor profesional · Admin
+              Coba sebagai pengguna, psikolog, atau admin (akun demo).
             </p>
           </div>
 
@@ -316,7 +316,7 @@ export function ConsentGate({
               onClick={() =>
                 void handleConnectedLogin("COUNSELOR", "/counselor")
               }
-              title="Masuk sebagai Psikolog atau Konselor Profesional"
+              title="Masuk sebagai psikolog (demo)"
               className="btn btn-secondary btn-sm w-full justify-center px-2.5 py-2 text-xs"
               style={{ backgroundColor: "var(--soft-blue)" }}
             >
@@ -401,13 +401,13 @@ export function ConsentGate({
             href="/tentang"
             className="btn-text whitespace-nowrap text-[0.8125rem]"
           >
-            Tentang &amp; Privasi
+            Tentang &amp; privasi
           </Link>
           <Link
             href="/layanan"
             className="btn-text whitespace-nowrap text-[0.8125rem]"
           >
-            Layanan Bantuan
+            Layanan bantuan
           </Link>
         </div>
       </div>
@@ -429,8 +429,8 @@ export function ConsentGate({
         {showUnder18 && (
           <div role="status" className="status-note status-note--crisis mt-2">
             <p className="t-body">
-              Chat AI ini untuk usia 18 tahun ke atas. Kamu tetap bisa langsung
-              menghubungi bantuan di bawah ini.
+              Lira untuk usia 18 tahun ke atas. Kamu tetap bisa menghubungi
+              bantuan di bawah ini.
             </p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <button
@@ -438,13 +438,13 @@ export function ConsentGate({
                 onClick={() => setHelpOpen(true)}
                 className="btn btn-help w-full sm:w-auto"
               >
-                Bantuan Darurat
+                Bantuan darurat
               </button>
               <Link
                 href="/layanan"
                 className="btn btn-secondary btn-sm w-full sm:w-auto"
               >
-                Lihat Layanan
+                Lihat layanan
               </Link>
             </div>
           </div>
@@ -491,8 +491,7 @@ export function ConsentGate({
           className="t-body-lg max-w-xl"
           style={{ color: "var(--text-secondary)" }}
         >
-          Ceritakan yang sedang kamu rasakan. Lira membantumu merapikan cerita
-          sebelum bertemu konselor atau psikolog.
+          Ceritakan yang sedang kamu rasakan. Lira membantu merapikan ceritamu.
         </p>
 
         {/* 3 Pilar Transparansi — Ringkas & Jelas */}
@@ -528,7 +527,7 @@ export function ConsentGate({
                   color: "var(--text-primary)",
                 }}
               >
-                Mendengar Tenang
+                Mendengar
               </h2>
               <p
                 className="text-[0.8125rem] leading-relaxed"
@@ -573,13 +572,13 @@ export function ConsentGate({
                   color: "var(--text-primary)",
                 }}
               >
-                Bukan Konselor
+                Bukan psikolog
               </h2>
               <p
                 className="text-[0.8125rem] leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                AI pendengar, bukan pengganti profesional.
+                AI pendengar, bukan pengganti psikolog.
               </p>
             </div>
           </div>
@@ -615,7 +614,7 @@ export function ConsentGate({
                   color: "var(--text-primary)",
                 }}
               >
-                Data Milikmu
+                Datamu milikmu
               </h2>
               <p
                 className="text-[0.8125rem] leading-relaxed"

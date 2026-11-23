@@ -51,7 +51,7 @@ export function AppFooter() {
                 color: "var(--text-primary)",
               }}
             >
-              A Little Light Along the Way.
+              A Little Light Along the Way
             </p>
           </div>
 
@@ -86,7 +86,7 @@ export function AppFooter() {
               className="mb-3 text-xs font-bold tracking-[1.2px] uppercase"
               style={{ color: "var(--text-secondary)" }}
             >
-              Prinsip
+              Tentang
             </h2>
             <ul className="space-y-2.5 text-sm font-medium" role="list">
               <li>
@@ -117,7 +117,7 @@ export function AppFooter() {
             <ul className="space-y-2.5 text-sm font-medium" role="list">
               <li>
                 <Link href="/layanan" className="btn-text">
-                  Peta layanan bantuan
+                  Layanan bantuan
                 </Link>
               </li>
               <li>
@@ -141,13 +141,11 @@ export function AppFooter() {
           }}
         >
           <p>
-            LIRA adalah AI pendengar dan pendamping awal, bukan terapis,
-            konselor profesional, atau pengganti hubungan antarmanusia. LIRA
-            tidak memberikan diagnosis maupun janji kesembuhan.
+            Lira adalah AI pendengar, bukan psikolog atau dokter. Lira tidak
+            memberi diagnosis.
           </p>
           <p>
-            © 2026 LIRA (A Little Light Along the Way) · Smart Lifestyle &amp;
-            Digital Wellbeing.
+            © 2026 LIRA · A Little Light Along the Way
           </p>
         </div>
       </div>

@@ -40,12 +40,12 @@ export function TicketHandlerInfo({ ticket }: { ticket: CaseTicketRecord }) {
             <CounselorBadge profile={profile} />
           </>
         ) : (
-          "Antrean umum psikolog / konselor"
+          "Antrean umum (belum ada psikolog)"
         )}
       </p>
       {ticket.consultMode && (
         <p style={{ color: "var(--text-secondary)" }}>
-          Mode: {ticket.consultMode === "daring" ? "Daring via WhatsApp" : "Tatap muka"}
+          Mode: {ticket.consultMode === "daring" ? "Online via WhatsApp" : "Tatap muka"}
         </p>
       )}
       {schedule && (
@@ -64,12 +64,12 @@ export function TicketHandlerInfo({ ticket }: { ticket: CaseTicketRecord }) {
           className="btn btn-secondary btn-sm mt-1 inline-flex"
           style={{ backgroundColor: "var(--mint)" }}
         >
-          Hubungi via WhatsApp praktik
+          Chat psikolog di WhatsApp
         </a>
       )}
       {profile?.isSimulasi && ticket.consultMode === "daring" && ticket.status === "DIJADWALKAN" && (
         <p className="text-[0.75rem]" style={{ color: "var(--text-secondary)" }}>
-          Profil simulasi tidak terhubung ke nomor WhatsApp sungguhan.
+          Profil simulasi tidak punya nomor WhatsApp.
         </p>
       )}
     </div>

@@ -59,7 +59,7 @@ export function CounselorPicker({
               onClick={() => onModeChange(m)}
               className="chip-filter btn-sm rounded-full px-3 py-1.5 text-xs"
             >
-              {m === "daring" ? "Daring (lanjut via WhatsApp)" : "Tatap muka"}
+              {m === "daring" ? "Online (WhatsApp)" : "Tatap muka"}
             </button>
           ))}
         </div>
@@ -67,7 +67,7 @@ export function CounselorPicker({
 
       <fieldset className="space-y-2">
         <legend className="mb-1.5 text-xs font-bold text-[#2D2A26]">
-          Pilih psikolog / konselor
+          Pilih psikolog
         </legend>
 
         {matches.map(({ profile, reasons }) => {
@@ -142,16 +142,15 @@ export function CounselorPicker({
             className="mt-1 shrink-0"
           />
           <span className="text-xs text-[#2D2A26]">
-            <strong>Antrean umum</strong> — psikolog / konselor mana pun yang
-            tersedia lebih dulu.
+            <strong>Antrean umum</strong> — psikolog mana pun yang tersedia
+            lebih dulu.
           </span>
         </label>
       </fieldset>
 
       <p className="text-[0.6875rem]" style={{ color: "var(--text-secondary)" }}>
-        Urutan berdasarkan kecocokan topik dan mode, bukan iklan atau bayaran.
-        Ceritamu hanya dibaca psikolog/konselor, bukan admin. Bila ada tanda
-        bahaya, semua psikolog/konselor yang bertugas ikut diberi tahu.
+        Diurutkan berdasarkan kecocokan, bukan iklan. Ceritamu hanya dibaca
+        psikolog, bukan admin.
       </p>
     </div>
   );

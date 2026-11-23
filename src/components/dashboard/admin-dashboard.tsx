@@ -40,7 +40,7 @@ export function AdminDashboard() {
   const [policy, setPolicy] = useState<PolicyConfigRecord | null>(null);
   const [services, setServices] = useState<ServiceEntry[]>([]);
 
-  // Editor Berkas Kebijakan Berversi & Pustaka Langkah Mandiri (PRD F9)
+  // Editor Berkas Kebijakan Berversi & Langkah mandiri (PRD F9)
   const [versionInput, setVersionInput] = useState("");
   const [reviewerInput, setReviewerInput] = useState("");
   const [reviewedAtInput, setReviewedAtInput] = useState("");
@@ -201,7 +201,7 @@ export function AdminDashboard() {
         setNewStepSummary("");
         setNewStepLines("");
         setPolicySavedMsg(
-          `Berkas kebijakan versi ${data.policyConfig.version} (${data.policyConfig.selfCareLibrary.length} langkah mandiri terkurasi) berhasil diperbarui dan tersinkronisasi ke Lapis 0.`,
+          `Tersimpan: versi ${data.policyConfig.version}, ${data.policyConfig.selfCareLibrary.length} langkah mandiri. Kata kunci langsung aktif.`,
         );
       }
     } finally {
@@ -235,7 +235,7 @@ export function AdminDashboard() {
           jam: newSvcHours.trim() || "Senin–Jumat 08.00–15.00 WIB",
           catatan:
             newSvcNotes.trim() ||
-            "Layanan kesehatan mental terverifikasi di wilayah Bandung.",
+            "Layanan kesehatan mental.",
           sumber: newSvcSource.trim() || "Verifikasi Admin",
         }),
       });
@@ -250,7 +250,7 @@ export function AdminDashboard() {
         setNewSvcPhone("");
         setNewSvcNotes("");
         setServiceAddedMsg(
-          `Layanan "${data.service.nama}" berhasil ditambahkan ke Peta Layanan Bandung.`,
+          `"${data.service.nama}" ditambahkan ke daftar layanan.`,
         );
       }
     } finally {
@@ -315,7 +315,7 @@ export function AdminDashboard() {
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
           title="Memuat Dasbor Admin..."
-          description="Menyiapkan ringkasan statistik layanan secara anonim."
+          description="Sebentar ya."
         />
       </div>
     );
@@ -329,10 +329,10 @@ export function AdminDashboard() {
             Khusus Admin
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Halaman Admin Layanan
+            Dasbor admin
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            Halaman ini hanya dapat dibuka oleh akun Admin Pengelola Layanan.
+            Halaman ini hanya untuk akun admin.
           </p>
           <button
             type="button"
@@ -381,8 +381,7 @@ export function AdminDashboard() {
               className="t-body prose-measure mt-1"
               style={{ color: "var(--text-secondary)" }}
             >
-              Statistik agregat anonim tanpa akses ke isi cerita individu
-              pengguna.
+              Statistik anonim. Admin tidak bisa membaca cerita pengguna.
             </p>
           </div>
         </div>
@@ -398,7 +397,7 @@ export function AdminDashboard() {
       {insights && (
         <section aria-labelledby="agregat-heading" className="space-y-5">
           <h2 id="agregat-heading" className="t-h2 font-bold">
-            1. Ringkasan Tren Pengguna (Anonim)
+            1. Ringkasan
           </h2>
 
           <div
@@ -410,7 +409,7 @@ export function AdminDashboard() {
             }}
           >
             <p className="text-xs font-bold tracking-wider uppercase text-[#2D2A26]">
-              Ringkasan Tren Pengguna
+              Ringkasan tren
             </p>
             <p className="mt-1 text-base font-bold text-[#2D2A26]">
               {insights.macroInsightSummary}
@@ -452,7 +451,7 @@ export function AdminDashboard() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="card-elevated space-y-4">
               <h3 className="t-h3 font-bold">
-                Distribusi Level Triase (Agregat)
+                Tingkat urgensi tiket
               </h3>
               <div className="space-y-3">
                 {(
@@ -493,14 +492,14 @@ export function AdminDashboard() {
                 })}
               </div>
               <p className="t-meta">
-                Koreksi Human-in-the-Loop Psikolog / Konselor:{" "}
-                {insights.overriddenCount} tiket disesuaikan dari level awal AI.
+                {insights.overriddenCount} tiket diubah tingkat urgensinya oleh
+                psikolog.
               </p>
             </div>
 
             <div className="card-elevated space-y-4">
               <h3 className="t-h3 font-bold">
-                Tren Pemicu Stres Pengguna
+                Pemicu stres terbanyak
               </h3>
               <div className="space-y-3">
                 {insights.triggerTrends.map((item) => (
@@ -536,10 +535,10 @@ export function AdminDashboard() {
         >
           <div>
             <h2 id="policy-editor-heading" className="t-h2 font-bold">
-              2. Kata Kunci Krisis &amp; Langkah Mandiri
+              2. Kata kunci krisis & langkah mandiri
             </h2>
             <p className="t-meta mt-0.5">
-              Perbarui daftar kata kunci krisis dan intervensi langkah mandiri.
+              Perubahan wajib ditinjau psikolog sebelum disimpan.
             </p>
           </div>
 
@@ -550,7 +549,7 @@ export function AdminDashboard() {
                   htmlFor="pol-version"
                   className="field-label text-[0.875rem]"
                 >
-                  Nomor Versi Kebijakan
+                  Versi
                 </label>
                 <input
                   id="pol-version"
@@ -565,7 +564,7 @@ export function AdminDashboard() {
                   htmlFor="pol-date"
                   className="field-label text-[0.875rem]"
                 >
-                  Tanggal Tinjauan
+                  Tanggal ditinjau
                 </label>
                 <input
                   id="pol-date"
@@ -582,7 +581,7 @@ export function AdminDashboard() {
                 htmlFor="pol-reviewer"
                 className="field-label text-[0.875rem]"
               >
-                Peninjau Psikolog / Konselor
+                Psikolog peninjau
               </label>
               <input
                 id="pol-reviewer"
@@ -598,7 +597,7 @@ export function AdminDashboard() {
                 htmlFor="pol-explicit"
                 className="field-label text-[0.875rem]"
               >
-                Kata Kunci Krisis Eksplisit (1 frasa per baris)
+                Kata kunci krisis jelas (1 per baris)
               </label>
               <textarea
                 id="pol-explicit"
@@ -614,7 +613,7 @@ export function AdminDashboard() {
                 htmlFor="pol-ambiguous"
                 className="field-label text-[0.875rem]"
               >
-                Kata Kunci Krisis Ambigu (1 frasa per baris)
+                Kata kunci yang perlu dicek (1 per baris)
               </label>
               <textarea
                 id="pol-ambiguous"
@@ -709,7 +708,7 @@ export function AdminDashboard() {
               className="btn btn-primary w-full"
             >
               {isSavingPolicy && <LoadingSpinner size={18} />}
-              <span>Simpan Versi Berkas Kebijakan &amp; Pustaka Mandiri</span>
+              <span>Simpan</span>
             </button>
 
             {policySavedMsg && (
@@ -730,11 +729,10 @@ export function AdminDashboard() {
         >
           <div>
             <h2 id="dir-manager-heading" className="t-h2 font-bold">
-              3. Manajemen Direktori Layanan Bandung ({services.length} entri)
+              3. Daftar layanan ({services.length})
             </h2>
             <p className="t-meta mt-0.5">
-              Tambah layanan rujukan baru atau perbarui tanggal verifikasi entri
-              di Peta Layanan agar tidak melewati ambang batas 90 hari.
+              Tambah layanan atau perbarui tanggal cek. Data lebih dari 90 hari ditandai perlu dicek ulang.
             </p>
           </div>
 
@@ -767,7 +765,7 @@ export function AdminDashboard() {
                   className="field min-h-[40px] bg-[#FFFFFF] text-xs"
                 >
                   <option value="konselor_kampus">
-                    Konselor &amp; Psikolog Mitra
+                    Psikolog / konselor
                   </option>
                   <option value="puskesmas">Puskesmas (FKTP)</option>
                   <option value="psikolog">Psikolog / RS</option>
@@ -855,7 +853,7 @@ export function AdminDashboard() {
                 className="btn btn-secondary btn-sm w-full bg-[#BCE3C5] text-xs"
               >
                 {isAddingService && <LoadingSpinner size={14} />}
-                <span>Simpan Entri Layanan Baru</span>
+                <span>Tambah layanan</span>
               </button>
             </form>
           </details>

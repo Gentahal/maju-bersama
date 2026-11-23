@@ -174,7 +174,7 @@ export function SelfCarePanel({
               <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
               <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
             </svg>
-            <span>Ruang Napas &amp; Pengendalian Diri</span>
+            <span>Langkah mandiri</span>
           </div>
 
           <h1
@@ -184,15 +184,15 @@ export function SelfCarePanel({
           >
             {triageResult.kebutuhan === "didengar"
               ? "Terima kasih sudah bercerita"
-              : "Langkah Kecil untuk Dicoba Sekarang"}
+              : "Langkah kecil yang bisa dicoba"}
           </h1>
           <p
             className="t-body prose-measure leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
             {triageResult.kebutuhan === "didengar"
-              ? "Lira merangkum yang kamu ceritakan. Di bawahnya ada beberapa hal yang bisa kamu coba kapan pun kamu mau, tanpa paksaan."
-              : "Lira merangkum ceritamu, lalu memilihkan langkah kecil yang cocok dari pustaka yang sudah dikurasi."}
+              ? "Ini rangkuman ceritamu. Di bawahnya ada hal yang bisa kamu coba kapan saja."
+              : "Ini rangkuman ceritamu dan beberapa langkah yang cocok."}
           </p>
         </div>
 
@@ -223,14 +223,13 @@ export function SelfCarePanel({
         }}
       >
         <h2 className="font-sans text-lg font-bold text-[#2D2A26]">
-          Latihan Pernapasan Kotak (4-4-4-4)
+          Latihan napas 4-4-4-4
         </h2>
         <p
           className="mt-1 mb-5 text-[0.8125rem]"
           style={{ color: "var(--text-secondary)" }}
         >
-          Tarik napas 4 detik • Tahan 4 detik • Buang napas 4 detik • Tahan 4
-          detik
+          Tarik 4 · tahan 4 · hembus 4 · tahan 4
         </p>
 
         <BreathingCircle />
@@ -243,7 +242,7 @@ export function SelfCarePanel({
           className="px-1 text-xs font-bold tracking-wider uppercase"
           style={{ color: "var(--text-secondary)" }}
         >
-          Langkah Pendukung Mandiri
+          Langkah yang bisa dicoba
         </h2>
 
         <ul
@@ -302,8 +301,8 @@ export function SelfCarePanel({
 
       {isPreparing && (
         <LoadingStatusCard
-          title="Sedang merangkum ceritamu..."
-          description="Menyiapkan draf Lembar Pengantar Cerita agar kamu tidak perlu menulis ulang dari awal."
+          title="Menyiapkan lembar cerita..."
+          description="Sebentar ya."
         />
       )}
 
@@ -342,7 +341,7 @@ export function SelfCarePanel({
             <span>
               {isPreparing
                 ? "Menyiapkan lembar cerita..."
-                : "Siapkan cerita untuk konselor / psikolog"}
+                : "Siapkan cerita untuk psikolog"}
             </span>
           </span>
           <svg

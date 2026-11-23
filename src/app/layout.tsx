@@ -34,10 +34,10 @@ import { HelpSheet } from "@/components/safety/help-sheet";
 export const metadata: Metadata = {
   title: {
     default: "LIRA (A Little Light Along the Way)",
-    template: "%s · LIRA (A Little Light Along the Way)",
+    template: "%s · LIRA",
   },
   description:
-    "LIRA (A Little Light Along the Way) — ruang tenang untuk merapikan cerita dan menemukan bantuan yang cocok. Nonklinis, Dual-Mode (Tamu & Terhubung).",
+    "Cerita ke Lira, dapat ringkasan, lalu pilih langkah berikutnya, termasuk ke psikolog. Bukan pengganti psikolog.",
   icons: {
     icon: [
       { url: "/lira/icons/favicon.svg", type: "image/svg+xml" },

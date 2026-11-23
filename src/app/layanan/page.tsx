@@ -4,7 +4,7 @@ import { ServiceDirectory } from "@/components/directory/service-directory";
 export const metadata: Metadata = {
   title: "Layanan",
   description:
-    "Daftar layanan dukungan yang netral, beserta panduan sesi pertama dan alur BPJS.",
+    "Puskesmas, psikolog, dan layanan krisis, plus panduan BPJS.",
 };
 
 export default function LayananPage() {

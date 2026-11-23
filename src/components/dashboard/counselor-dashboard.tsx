@@ -30,27 +30,27 @@ const TRIAGE_BADGE: Record<
   { label: string; bg: string; priorityText: string }
 > = {
   KRISIS: {
-    label: "Prioritas 1 · Krisis Akut",
+    label: "Krisis",
     bg: "var(--warm-peach)",
     priorityText: "Darurat Keselamatan",
   },
   PROFESIONAL: {
-    label: "Prioritas 2 · Perlu Dukungan Profesional",
+    label: "Perlu psikolog",
     bg: "var(--mustard)",
     priorityText: "Konseling Terjadwal",
   },
   RINGAN: {
-    label: "Prioritas 3 · Ringan",
+    label: "Ringan",
     bg: "var(--mint)",
     priorityText: "Pendampingan Ringan",
   },
 };
 
 const STATUS_OPTIONS: Array<{ value: DbTicketStatus; label: string }> = [
-  { value: "BARU", label: "Baru Masuk" },
-  { value: "DITINJAU", label: "Sedang Ditinjau" },
-  { value: "DIJADWALKAN", label: "Sesi Dijadwalkan" },
-  { value: "SELESAI", label: "Selesai Ditangani" },
+  { value: "BARU", label: "Baru" },
+  { value: "DITINJAU", label: "Dibaca" },
+  { value: "DIJADWALKAN", label: "Sesi dijadwalkan" },
+  { value: "SELESAI", label: "Selesai" },
 ];
 
 export function CounselorDashboard() {
@@ -170,7 +170,7 @@ export function CounselorDashboard() {
       const res = await patchTicket({ releaseToPool: true, status: "BARU" });
       if (res.ok) {
         await reloadTickets();
-        setSaveFeedback("Tiket dilepas ke antrean umum agar bisa ditangani psikolog/konselor lain.");
+        setSaveFeedback("Tiket dikembalikan ke antrean umum.");
       }
     } finally {
       setIsSaving(false);
@@ -207,7 +207,7 @@ export function CounselorDashboard() {
           setTickets(ticketData.tickets);
         }
         setSaveFeedback(
-          "Keputusan Human-in-the-Loop, status tiket, dan catatan tindak lanjut berhasil disimpan.",
+          "Perubahan tersimpan.",
         );
       }
     } finally {
@@ -247,7 +247,7 @@ export function CounselorDashboard() {
       <div className="mx-auto max-w-3xl py-8">
         <LoadingStatusCard
           title="Memuat Dasbor Psikolog & Konselor..."
-          description="Menyiapkan antrean tiket berdasarkan prioritas."
+          description="Sebentar ya."
         />
       </div>
     );
@@ -258,14 +258,13 @@ export function CounselorDashboard() {
       <div className="mx-auto max-w-xl space-y-5 py-6">
         <section className="card-elevated space-y-4">
           <span className="chip chip-warning px-3 py-1 text-[0.75rem] font-bold">
-            Khusus Psikolog &amp; Konselor
+            Khusus psikolog
           </span>
           <h1 id="konten-utama" tabIndex={-1} className="t-h1 font-bold">
-            Halaman Psikolog &amp; Konselor Profesional
+            Dasbor psikolog
           </h1>
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
-            Halaman ini hanya dapat dibuka oleh akun Psikolog Klinis atau
-            Konselor Profesional berlisensi.
+            Halaman ini hanya untuk akun psikolog atau konselor.
           </p>
           <button
             type="button"
@@ -324,14 +323,14 @@ export function CounselorDashboard() {
               tabIndex={-1}
               className="t-h1 font-bold tracking-tight"
             >
-              Dasbor Psikolog &amp; Konselor
+              Dasbor psikolog
             </h1>
             <p
               className="t-body prose-measure mt-1"
               style={{ color: "var(--text-secondary)" }}
             >
-              Halo, <strong>{counselor.name}</strong>. Antrean diurutkan mulai
-              dari prioritas tertinggi.
+              Halo, <strong>{counselor.name}</strong>. Tiket paling mendesak ada
+              di atas.
             </p>
           </div>
         </div>
@@ -361,7 +360,7 @@ export function CounselorDashboard() {
             id="antrean-heading"
             className="text-xs font-bold tracking-wider uppercase text-[#5C564E]"
           >
-            Antrean Triase Terurut Prioritas
+            Antrean tiket
           </h2>
 
           <div className="flex flex-wrap gap-2" role="group" aria-label="Saring antrean">
@@ -384,7 +383,7 @@ export function CounselorDashboard() {
             ))}
           </div>
           <p className="text-[0.75rem] text-[#5C564E]">
-            Tiket krisis selalu tampil untuk semua psikolog/konselor yang bertugas.
+            Tiket krisis selalu tampil untuk semua psikolog.
           </p>
 
           <div className="space-y-3">
@@ -421,7 +420,7 @@ export function CounselorDashboard() {
                       {badge.label}
                     </span>
                     <span className="font-mono text-xs font-bold text-[#5C564E]">
-                      {tck.status}
+                      {STATUS_OPTIONS.find((s) => s.value === tck.status)?.label ?? tck.status}
                     </span>
                   </div>
 
@@ -434,7 +433,7 @@ export function CounselorDashboard() {
                       ? `Untuk: ${assigned.nama}${isMine(tck) ? " (kamu)" : ""}`
                       : "Antrean umum"}
                     {tck.consultMode &&
-                      ` • ${tck.consultMode === "daring" ? "Daring (WA)" : "Tatap muka"}`}
+                      ` • ${tck.consultMode === "daring" ? "Online (WA)" : "Tatap muka"}`}
                   </p>
 
                   <p className="mt-2 line-clamp-2 text-[0.875rem] text-[#2D2A26]">
@@ -446,13 +445,13 @@ export function CounselorDashboard() {
                       Gangguan: {tck.storySheetJson.tingkat_gangguan ?? "-"}/5
                     </span>
                     <span>•</span>
-                    <span>AI Awal: {tck.aiTriageLevel}</span>
+                    <span>Saran Lira: {tck.aiTriageLevel.toLowerCase()}</span>
                     {tck.isOverridden && (
                       <span
                         className="chip px-2 py-0 text-[0.7rem] font-bold"
                         style={{ backgroundColor: "var(--soft-blue)" }}
                       >
-                        Dikoreksi Manusia
+                        Diubah psikolog
                       </span>
                     )}
                   </div>
@@ -476,8 +475,7 @@ export function CounselorDashboard() {
               >
                 <div>
                   <span className="font-mono text-xs font-bold text-[#5C564E]">
-                    TIKET #{activeTicket.id} • RINGKASAN SIAP BACA (TANPA LOG
-                    OBROLAN MENTAH)
+                    Tiket #{activeTicket.id}
                   </span>
                   <h2
                     id="detail-tiket-heading"
@@ -495,7 +493,7 @@ export function CounselorDashboard() {
                       "Antrean umum"
                     )}
                     {activeTicket.consultMode &&
-                      ` • ${activeTicket.consultMode === "daring" ? "Daring via WhatsApp" : "Tatap muka"}`}
+                      ` • ${activeTicket.consultMode === "daring" ? "Online via WhatsApp" : "Tatap muka"}`}
                   </p>
                   <p className="t-meta">
                     {activeTicket.studentFaculty || "Pengguna"} • Dikirim{" "}
@@ -519,7 +517,7 @@ export function CounselorDashboard() {
               <div className="space-y-3.5 text-[0.9375rem]">
                 <div>
                   <h3 className="font-bold text-[#2D2A26]">
-                    1. Perasaan yang Dialami
+                    1. Yang dirasakan
                   </h3>
                   <p className="paper-quote mt-1 rounded-xl bg-[#FAF8F3] p-3">
                     &ldquo;{activeTicket.storySheetJson.perasaan}&rdquo;
@@ -529,7 +527,7 @@ export function CounselorDashboard() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-[#2D2A26]/20 bg-[#FAF8F3] p-3">
                     <h3 className="text-[0.8125rem] font-bold text-[#2D2A26]">
-                      2. Sejak Kapan (Durasi)
+                      2. Sejak kapan
                     </h3>
                     <p className="mt-0.5 text-[0.875rem] text-[#5C564E]">
                       {activeTicket.storySheetJson.durasi || "-"}
@@ -537,18 +535,18 @@ export function CounselorDashboard() {
                   </div>
                   <div className="rounded-xl border border-[#2D2A26]/20 bg-[#FAF8F3] p-3">
                     <h3 className="text-[0.8125rem] font-bold text-[#2D2A26]">
-                      3. Skala Gangguan Aktivitas
+                      3. Seberapa mengganggu
                     </h3>
                     <p className="tnum mt-0.5 text-[0.875rem] font-bold text-[#2D2A26]">
                       {activeTicket.storySheetJson.tingkat_gangguan ?? "-"} dari
-                      5 (dinilai mandiri)
+                      5 (menurut pengguna)
                     </p>
                   </div>
                 </div>
 
                 <div>
                   <h3 className="font-bold text-[#2D2A26]">
-                    4. Pemicu yang Disadari
+                    4. Pemicu
                   </h3>
                   <p className="mt-0.5 text-[#5C564E]">
                     {activeTicket.storySheetJson.pemicu || "-"}
@@ -557,7 +555,7 @@ export function CounselorDashboard() {
 
                 <div>
                   <h3 className="font-bold text-[#2D2A26]">
-                    5. Yang Sudah Dicoba Pengguna
+                    5. Yang sudah dicoba
                   </h3>
                   <p className="mt-0.5 text-[#5C564E]">
                     {activeTicket.storySheetJson.yang_sudah_dicoba || "-"}
@@ -566,7 +564,7 @@ export function CounselorDashboard() {
 
                 <div>
                   <h3 className="font-bold text-[#2D2A26]">
-                    6. Pertanyaan / Harapan untuk Psikolog / Konselor
+                    6. Pertanyaan untukmu
                   </h3>
                   <p className="mt-0.5 text-[#5C564E]">
                     {activeTicket.storySheetJson.pertanyaan || "-"}
@@ -576,7 +574,7 @@ export function CounselorDashboard() {
                 {activeTicket.storySheetJson.kalimat_pembuka && (
                   <div className="rounded-xl border border-[#2D2A26] bg-[#FAF8F3] p-3">
                     <h3 className="text-[0.8125rem] font-bold text-[#2D2A26]">
-                      7. Kalimat Pembuka Sesi
+                      7. Kalimat pembuka
                     </h3>
                     <p className="mt-0.5 italic text-[#2D2A26]">
                       &ldquo;{activeTicket.storySheetJson.kalimat_pembuka}
@@ -611,7 +609,7 @@ export function CounselorDashboard() {
                   </details>
                 ) : (
                   <div className="rounded-xl border border-[#2D2A26]/20 bg-[#FAF8F3] px-3 py-2 text-xs text-[#5C564E]">
-                    Log obrolan mentah tidak disertakan oleh pengguna.
+                    Pengguna tidak menyertakan isi percakapan.
                   </div>
                 )}
               </div>
@@ -624,10 +622,10 @@ export function CounselorDashboard() {
             >
               <div>
                 <h3 className="t-h3 font-bold">
-                  Tindak Lanjut Psikolog / Konselor
+                  Tindak lanjut
                 </h3>
                 <p className="t-meta mt-0.5">
-                  Rekomendasi awal sistem:{" "}
+                  Saran awal Lira:{" "}
                   <strong>{activeTicket.aiTriageLevel}</strong>.
                 </p>
               </div>
@@ -638,7 +636,7 @@ export function CounselorDashboard() {
                     htmlFor="override-level"
                     className="field-label text-[0.875rem]"
                   >
-                    Level Triase Akhir (Override)
+                    Tingkat urgensi
                   </label>
                   <select
                     id="override-level"
@@ -648,11 +646,11 @@ export function CounselorDashboard() {
                     }
                     className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
                   >
-                    <option value="KRISIS">KRISIS (Darurat Keselamatan)</option>
+                    <option value="KRISIS">Krisis — darurat keselamatan</option>
                     <option value="PROFESIONAL">
-                      PROFESIONAL (Konseling Terjadwal)
+                      Perlu sesi dengan psikolog
                     </option>
-                    <option value="RINGAN">RINGAN (Pendampingan Ringan)</option>
+                    <option value="RINGAN">Ringan</option>
                   </select>
                 </div>
 
@@ -661,7 +659,7 @@ export function CounselorDashboard() {
                     htmlFor="override-status"
                     className="field-label text-[0.875rem]"
                   >
-                    Status Penanganan Tiket
+                    Status
                   </label>
                   <select
                     id="override-status"
@@ -696,8 +694,8 @@ export function CounselorDashboard() {
                 <div>
                   <label htmlFor="detail-sesi" className="field-label text-[0.875rem]">
                     {activeTicket.consultMode === "luring"
-                      ? "Lokasi tatap muka"
-                      : "Catatan sesi daring"}
+                      ? "Lokasi"
+                      : "Catatan sesi online"}
                   </label>
                   <input
                     id="detail-sesi"
@@ -708,15 +706,14 @@ export function CounselorDashboard() {
                     placeholder={
                       activeTicket.consultMode === "luring"
                         ? "Mis. Klinik X, Jl. Y No. Z, ruang 2"
-                        : "Mis. Pengguna menghubungi via WhatsApp praktik 10 menit sebelum sesi"
+                        : "Mis. hubungi WhatsApp praktik 10 menit sebelum sesi"
                     }
                     className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
                   />
                 </div>
               </div>
               <p className="text-[0.75rem] text-[#5C564E]">
-                Mengisi jadwal otomatis mengubah status menjadi &ldquo;Sesi Dijadwalkan&rdquo;.
-                Untuk sesi daring, pengguna akan melihat tombol WhatsApp ke nomor praktikmu.
+                Status otomatis jadi &ldquo;Sesi dijadwalkan&rdquo; setelah jadwal diisi.
               </p>
 
               <div>
@@ -724,14 +721,14 @@ export function CounselorDashboard() {
                   htmlFor="counselor-notes"
                   className="field-label text-[0.875rem]"
                 >
-                  Catatan Tindak Lanjut &amp; Jadwal Sesi
+                  Catatan untuk pengguna
                 </label>
                 <textarea
                   id="counselor-notes"
                   rows={3}
                   value={counselorNotes}
                   onChange={(e) => setCounselorNotes(e.target.value)}
-                  placeholder="Tuliskan jadwal sesi (daring/tatap muka), tautan pertemuan, atau catatan tindak lanjut profesional..."
+                  placeholder="Catatan ini terlihat oleh pengguna."
                   className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
                 />
               </div>
@@ -745,8 +742,8 @@ export function CounselorDashboard() {
                   {isSaving && <LoadingSpinner size={18} />}
                   <span>
                     {isSaving
-                      ? "Menyimpan Pembaruan..."
-                      : "Simpan Override & Catatan Tindak Lanjut"}
+                      ? "Menyimpan..."
+                      : "Simpan"}
                   </span>
                 </button>
 
@@ -767,7 +764,7 @@ export function CounselorDashboard() {
                   onClick={() => void handleDeleteCurrentTicket()}
                   className="btn btn-secondary btn-sm w-full bg-[#F4BCA9] text-xs sm:w-auto"
                 >
-                  Hapus Tiket dari Antrean
+                  Hapus tiket
                 </button>
               </div>
 

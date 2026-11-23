@@ -364,14 +364,14 @@ export function AppHeader() {
                 onClick={closeMobileMenu}
                 className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
               >
-                Peta Layanan
+                Layanan
               </Link>
               <Link
                 href="/tentang"
                 onClick={closeMobileMenu}
                 className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
               >
-                Tentang &amp; Privasi
+                Tentang &amp; privasi
               </Link>
             </div>
 
@@ -382,7 +382,7 @@ export function AppHeader() {
             >
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-bold tracking-wider uppercase text-[#5C564E]">
-                  Akun Terhubung
+                  Dasbor
                 </span>
                 {connectedUser && (
                   <button
@@ -405,7 +405,7 @@ export function AppHeader() {
                 <Link
                   href="/counselor"
                   onClick={closeMobileMenu}
-                  title="Dasbor Psikolog & Konselor Profesional"
+                  title="Dasbor psikolog"
                   className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
                 >
                   Psikolog

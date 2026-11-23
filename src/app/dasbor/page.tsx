@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { StudentDashboard } from "@/components/dashboard/student-dashboard";
 
 export const metadata: Metadata = {
-  title: "Dasbor Pengguna",
+  title: "Dasbor",
   description:
-    "Check-in harian 60 detik, ringkasan pola mingguan Pattern Agent, pengingat kalender (.ics), dan pantauan tiket konseling.",
+    "Catat suasana hati dan pantau ceritamu ke psikolog.",
 };
 
 export default function DasborPage() {

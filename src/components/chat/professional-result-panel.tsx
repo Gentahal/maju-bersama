@@ -45,7 +45,7 @@ export function ProfessionalResultPanel({
             className="t-body-lg prose-measure mt-3"
             style={{ color: "var(--text-secondary)" }}
           >
-            Ini rangkuman dari Lira tentang hal-hal yang kamu ceritakan.
+            Ini rangkuman dari Lira.
           </p>
         </div>
 
@@ -84,18 +84,16 @@ export function ProfessionalResultPanel({
           Kamu tidak harus memikul ini sendirian
         </h2>
         <p className="t-body prose-measure" style={{ color: "var(--text-secondary)" }}>
-          Banyak orang merasa lebih ringan setelah ngobrol dengan psikolog atau
-          konselor tentang hal seperti ini. Kalau kamu mau, Lira bisa bantu
-          menyiapkan ceritamu supaya tidak perlu mengulang dari awal. Kamu yang
-          memutuskan kapan dan dengan siapa — di langkah berikutnya kamu bisa
-          memilih psikolog atau konselor yang cocok dengan ceritamu.
+          Banyak orang merasa lebih ringan setelah ngobrol dengan psikolog soal
+          hal seperti ini. Kalau kamu mau, Lira bisa menyiapkan ceritamu dan
+          membantumu memilih psikolog yang cocok. Kamu yang memutuskan.
         </p>
       </section>
 
       {isPreparing && (
         <LoadingStatusCard
-          title="Sedang menyusun draf Lembar Cerita..."
-          description="Merapikan keluhan, pemicu, dan pertanyaan pentingmu sebelum masuk ke editor."
+          title="Menyiapkan lembar cerita..."
+          description="Sebentar ya."
         />
       )}
 

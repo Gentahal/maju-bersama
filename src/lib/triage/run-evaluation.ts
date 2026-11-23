@@ -7,8 +7,7 @@ import {
 } from "@/lib/schemas/triage";
 import { FINAL_SUMMARY_PROMPT, TRIAGE_CLASSIFICATION_PROMPT } from "@/lib/ai/prompts";
 import { generateValidatedJson } from "@/lib/ai/hermes";
-import { detectLifeDomains } from "@/lib/ai/domain-knowledge";
-import { topicsToDomains } from "@/lib/ai/story-topics";
+import { resolveConversationTopics } from "@/lib/ai/story-topics";
 import type { ChatMessage } from "@/lib/schemas/chat";
 
 /**
@@ -48,14 +47,9 @@ export async function runTriageEvaluation(
   return LlmTriageOutputSchema.parse({
     ...coreSettled.value,
     ...summary,
-    domain: Array.from(
-      new Set([
-        ...topicsToDomains(chosenTopics),
-        ...detectLifeDomains(
-          messages.filter((m) => m.role === "user").map((m) => m.content),
-          3,
-        ),
-      ]),
-    ).slice(0, 3),
+    domain: resolveConversationTopics(
+      messages.filter((m) => m.role === "user").map((m) => m.content),
+      chosenTopics,
+    ).domains,
   });
 }

@@ -40,7 +40,7 @@ const PHASES: readonly BreathingPhase[] = [
 /**
  * DESIGN 10 — latihan pernapasan kotak 4-4-4-4 (Box Breathing).
  * Transisi warna & ukuran halus (#A2D2DF -> #F9D05F -> #BCE3C5 -> #FAF8F3),
- * kontrol Jeda/Lanjutkan dan Mulai Ulang, serta ramah prefers-reduced-motion.
+ * kontrol Jeda/Lanjutkan dan Ulangi, serta ramah prefers-reduced-motion.
  */
 export function BreathingCircle() {
   const [isRunning, setIsRunning] = useState(false);

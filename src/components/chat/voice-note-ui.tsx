@@ -197,10 +197,10 @@ export function VoiceDraftPreview({
         style={{ color: "var(--text-secondary)" }}
       >
         {hasTranscript
-          ? "Periksa atau ubah transkrip di bawah sebelum menekan Kirim."
+          ? "Cek teksnya dulu, lalu kirim."
           : speechSupported
-            ? "Suara belum terbaca jadi teks. Ketik ringkas apa yang kamu ceritakan di bawah agar bisa dibaca AI."
-            : "Transkrip suara otomatis tidak tersedia di browser ini. Ketik ringkas ceritamu di bawah supaya bisa diproses AI."}
+            ? "Suaramu belum terbaca. Ketik singkat isinya di bawah."
+            : "Browser ini belum bisa mengubah suara jadi teks. Ketik ceritamu di bawah."}
       </p>
     </figure>
   );

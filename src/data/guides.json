@@ -1,6 +1,6 @@
 {
   "sesiPertama": {
-    "judul": "Apa yang terjadi di sesi pertama bersama konselor atau psikolog?",
+    "judul": "Apa yang terjadi di sesi pertama?",
     "ringkasan": "Sesi pertama bukan ujian dan kamu tidak harus langsung punya cerita yang rapi. Tujuannya hanya mengenal situasi kamu dengan aman.",
     "langkah": [
       {
@@ -27,7 +27,7 @@
     ]
   },
   "bpjsFktp": {
-    "judul": "Panduan Alur BPJS Kesehatan ke Layanan Psikolog melalui FKTP",
+    "judul": "Ke psikolog pakai BPJS",
     "statusVerifikasi": "Draf alur umum — wajib diverifikasi ulang ke situs resmi BPJS Kesehatan (bpjs-kesehatan.go.id) atau Pandawa sebelum rilis (PRD Bagian 2 & F5).",
     "ringkasan": "Layanan kesehatan jiwa ditanggung JKN/BPJS Kesehatan melalui sistem rujukan berjenjang dimulai dari Fasilitas Kesehatan Tingkat Pertama (FKTP).",
     "syaratDokumen": [

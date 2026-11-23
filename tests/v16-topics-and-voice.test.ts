@@ -3,6 +3,7 @@ import {
   buildTopicAddendum,
   buildTopicOpening,
   OTHER_TOPIC_ID,
+  resolveConversationTopics,
   STORY_TOPICS,
   topicsToDomains,
 } from "@/lib/ai/story-topics";
@@ -79,5 +80,42 @@ describe("Teks untuk suara Lira", () => {
     expect(out).toContain("banget");
     expect(out).toContain("yang penting");
     expect(out).not.toMatch(/wkwk|😅|\.\.\.|!!/);
+  });
+});
+
+describe("Topik pilihan vs isi cerita (isi cerita yang menang)", () => {
+  it("cerita cinta saat memilih Keluarga → terdeteksi beda topik & disarankan Percintaan", () => {
+    const res = resolveConversationTopics(
+      ["aku lagi galau soal cinta, crush aku nggak bales perasaanku"],
+      ["keluarga"],
+    );
+    expect(res.topicMismatch).toBe(true);
+    expect(res.suggestedTopic).toBe("relasi_romantis");
+    expect(res.domains[0]).toBe("relasi_romantis");
+    expect(res.domains).not.toContain("keluarga");
+  });
+
+  it("topik pilihan dipakai bila cerita belum menyebut domain apa pun", () => {
+    const res = resolveConversationTopics(["dia nggak bales chat aku"], ["keluarga"]);
+    expect(res.topicMismatch).toBe(false);
+    expect(res.domains).toEqual(["keluarga"]);
+  });
+
+  it("cerita yang sesuai topik tidak memunculkan saran ganti", () => {
+    const res = resolveConversationTopics(["mamaku sering marah"], ["keluarga"]);
+    expect(res.topicMismatch).toBe(false);
+    expect(res.domains[0]).toBe("keluarga");
+  });
+
+  it("prompt menyuruh Lira mengikuti cerita dan tidak berasumsi dari topik", () => {
+    const mismatch = resolveConversationTopics(["patah hati sama crush"], ["keluarga"]);
+    const addendum = buildTopicAddendum(["keluarga"], mismatch);
+    expect(addendum).toContain("Percintaan");
+    expect(addendum).toContain("JANGAN mengaitkan");
+    expect(buildTopicAddendum(["keluarga"])).toContain("belum tentu anggota keluarga");
+  });
+
+  it("'susah tidur' tidak lagi dianggap topik kesehatan", () => {
+    expect(detectLifeDomains(["udah seminggu susah tidur"])).not.toContain("kesehatan");
   });
 });
