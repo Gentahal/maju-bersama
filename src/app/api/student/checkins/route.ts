@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
 
   // Satu check-in per hari (WIB), ditegakkan juga di server.
   const existing = await getStudentCheckIns(auth.user.id);
-  if (findTodayCheckIn(existing)) {
+  if (findTodayCheckIn(existing, new Date())) {
     return NextResponse.json(
       {
         errorCode: "ALREADY_CHECKED_IN",

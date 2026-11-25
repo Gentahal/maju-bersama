@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { LoadingSpinner } from "@/components/ui/loading-indicator";
 import {
   getLiraStageMoodInfo,
   LIRA_EMOTION_META,
