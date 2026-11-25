@@ -1,4 +1,4 @@
-# PRD LIRA (A Little Light Along the Way) v1.6 — Hybrid Ecosystem (Pengguna Umum 18+ & Psikolog/Konselor Profesional)
+# PRD LIRA (A Little Light Along the Way) v1.6 — Hybrid Ecosystem (Pengguna Umum & Psikolog/Konselor Profesional)
 
 **Techcomfest 2027 · Web Application Competition · Sub-Tema 3: Smart Lifestyle & Digital Wellbeing · SDG 3**
 
@@ -51,6 +51,14 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
     *   "Daring" diganti "Online", dan tombol penutup percakapan menjadi **"Selesai & lihat ringkasan"**.
     *   Di beranda, bagian "Prinsip" (jargon desain internal) dan contoh chat kedua yang duplikat dihapus. Langkah "Cara kerja" diselaraskan dengan alur baru: pilih topik → bercerita → ringkasan & langkah berikutnya (§11).
 14. **Perbaikan bug topik vs isi cerita:** Lira tidak lagi menyambungkan cerita ke topik awal yang tidak relevan. Isi cerita menentukan domain, dan pengguna diberi saran untuk mengganti topik (F2).
+15. **Autentikasi Wajib, Mode Tamu Dihapus (24 November 2026):**
+    *   Semua pengguna masuk dengan akun. Halaman baru **`/masuk`** dan **`/daftar`**.
+    *   **Daftar** (khusus Pengguna): nama panggilan (boleh samaran), email, kata sandi minimal 8 karakter, centang persetujuan pemrosesan data (tanpa batasan usia sejak item 16). Pesan galat dibuat generik agar email terdaftar tidak bisa ditebak (OWASP), dan dibatasi laju per IP.
+    *   **Masuk/Daftar dengan Google** (OAuth 2.0 + PKCE + `state`). Identitas memakai claim `sub`, email wajib terverifikasi. Email Google yang cocok dengan akun lama (termasuk psikolog) ditautkan. Akun baru lewat Google hanya dibuat bila persetujuan data dicentang di `/daftar`.
+    *   **Psikolog/konselor dan admin tidak mendaftar sendiri**; akunnya dibuat lewat seed/admin.
+    *   `proxy.ts` melindungi `/cerita`, `/dasbor` (Pengguna), `/counselor` (Psikolog), `/admin` (Admin) dan mengarahkan ke beranda sesuai peran. API AI (`triage`, `classify`, `extract`, `agents/evaluate`, `tts`) kini wajib sesi.
+    *   Seed: 4 Pengguna, 4 Psikolog (terhubung ke profil simulasi), 1 Admin, dengan email `@lira.test` (§19).
+16. **Syarat Usia 18+ Dihapus (24 November 2026):** Pendaftaran tidak lagi meminta konfirmasi usia. Kotak centang 18+, jalur "Saya belum 18 tahun", label "18+" di beranda, serta field `ageConfirmed` di `POST /api/auth/register` dihapus. Persetujuan pemrosesan data tetap wajib. Prompt Lira tidak lagi menyebut pengguna dewasa. Catatan risiko: lihat §16 (pengguna anak).
 
 ### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
@@ -59,14 +67,14 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
 4. **Ruang Cerita 2-Kolom Real-Time & Voice Note Kirim Otomatis:** Halaman `/cerita` menyajikan panggung pendamping maskot Lira di kolom kiri yang menyesuaikan ekspresi secara otomatis berdasarkan suasana hati pengguna **setelah pesan dikirim** (*post-submit*), bersebelahan dengan ruang percakapan di kolom kanan yang mendukung rekam suara langsung kirim ala WhatsApp.
 5. **Penguatan Stabilitas Neon PostgreSQL:** Penambahan normalisasi *pooler* Neon, mekanisme *retry* otomatis untuk koneksi *idle* yang tertutup, serta sinkronisasi skema tetap kompatibel ke belakang (*backward-compatible*).
 
-*(Ringkasan fondasi v1.4 yang tetap dipertahankan: Arsitektur Dual-Mode Tamu vs Akun Terhubung, Orkestrasi 4 Agen AI tervalidasi Zod, Lapis 0 Safety Guard deterministik, Human-in-the-Loop Override, serta akun demo multi-peran 1-klik.)*
+*(Ringkasan fondasi v1.4 yang tetap dipertahankan: Arsitektur akun berbasis peran (Mode Tamu dihapus di v1.6), Orkestrasi 4 Agen AI tervalidasi Zod, Lapis 0 Safety Guard deterministik, Human-in-the-Loop Override, serta akun demo multi-peran 1-klik.)*
 
 ---
 
 ## 1. Ringkasan Produk
-**LIRA (A Little Light Along the Way)** adalah platform web pendampingan awal kesehatan mental nonklinis berbasis *Hybrid Dual-Mode* bagi **pengguna umum dewasa (18+)** yang menjembatani jarak antara kebutuhan didengar secara aman dengan layanan **psikolog klinis dan konselor profesional**.
+**LIRA (A Little Light Along the Way)** adalah platform web pendampingan awal kesehatan mental nonklinis berbasis *Hybrid Dual-Mode* bagi **pengguna umum** yang menjembatani jarak antara kebutuhan didengar secara aman dengan layanan **psikolog klinis dan konselor profesional**.
 
-*   **Sebagai Pintu Depan Publik (Mode Tamu):** Siapa pun (18+) dapat bercerita secara anonim tanpa akun bersama maskot AI **Lira**, mendapatkan langkah mandiri terkurasi untuk stres ringan, atau menyusun **Lembar Cerita (PDF / WhatsApp)** siap bawa ke psikolog, konselor, klinik, maupun Puskesmas (BPJS) mana pun.
+*   **Sebagai Pintu Depan Publik:** Siapa pun dapat mendaftar cepat (email atau Google, boleh nama samaran) lalu bercerita bersama maskot AI **Lira**, mendapatkan langkah mandiri terkurasi untuk stres ringan, atau menyusun **Lembar Cerita (PDF / WhatsApp)** siap bawa ke psikolog, konselor, klinik, maupun Puskesmas (BPJS) mana pun.
 *   **Sebagai Ekosistem Layanan Terintegrasi (Mode Terhubung):** Bagi pengguna yang memilih masuk menggunakan **Akun Terhubung**, sistem bekerja secara proaktif melalui orkestrasi empat agen AI yang terhubung langsung ke **Dasbor Pengguna (`/dasbor`)**, **Dasbor Psikolog & Konselor (`/counselor`)**, dan **Dasbor Admin Layanan (`/admin`)** di bawah pengawasan manusia (*Human-in-the-Loop*).
 
 **Metafora Visual & Identitas:** *Warm Editorial & Soft Neo-Brutalism v2* berpadu dengan maskot **Lira** (*"cahaya kecil di sepanjang jalan"*) — menemani pengguna merapikan perasaan pelan-pelan, lalu melangkah mantap menuju dukungan manusia yang tepat.
@@ -75,7 +83,7 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
 | :--- | :--- |
 | **Nama Produk** | **LIRA (A Little Light Along the Way)** |
 | **Platform** | Web App Responsif (Mobile-First, Next.js 16 App Router) |
-| **Target Pengguna** | Pengguna Umum Dewasa (18+), Psikolog Klinis & Konselor Profesional, Admin Layanan |
+| **Target Pengguna** | Pengguna Umum, Psikolog Klinis & Konselor Profesional, Admin Layanan |
 | **Sub-Tema & SDG** | Sub-Tema 3: *Smart Lifestyle & Digital Wellbeing* · SDG 3 |
 | **Wilayah Data Awal** | Bandung Raya & Layanan Nasional Indonesia |
 | **Bahasa** | Bahasa Indonesia |
@@ -84,7 +92,7 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
 
 ## 2. Masalah, Bukti, dan Lanskap
 
-**Pernyataan Masalah:** Banyak orang dewasa (pekerja, dewasa muda, orang tua, maupun pelajar/mahasiswa 18+) yang mengalami tekanan emosional memilih memendam masalah atau curhat ke AI umum alih-alih menghubungi psikolog klinis atau konselor profesional. Hambatan utamanya meliputi kebingungan memulai percakapan, ketakutan dihakimi, kurangnya informasi alur layanan termasuk BPJS/FKTP, serta keterbatasan sistem pendampingan yang masih reaktif (menunggu kondisi menjadi parah).
+**Pernyataan Masalah:** Banyak orang dewasa (pekerja, dewasa muda, orang tua, maupun pelajar/mahasiswa) yang mengalami tekanan emosional memilih memendam masalah atau curhat ke AI umum alih-alih menghubungi psikolog klinis atau konselor profesional. Hambatan utamanya meliputi kebingungan memulai percakapan, ketakutan dihakimi, kurangnya informasi alur layanan termasuk BPJS/FKTP, serta keterbatasan sistem pendampingan yang masih reaktif (menunggu kondisi menjadi parah).
 
 **Bukti Empiris:**
 *   Akses masyarakat terhadap layanan konseling profesional di Indonesia masih sangat rendah dibandingkan prevalensi keluhan kesehatan mental.
@@ -95,7 +103,7 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
 
 | Produk | Keunggulan yang Ada | Celah yang Diisi LIRA |
 | :--- | :--- | :--- |
-| **Aika (UGM-AICare)** | Sistem proaktif kampus dengan arsitektur multi-agen, triase keselamatan, dan keterlibatan konselor/admin institusi. | Membuka cakupan untuk **pengguna umum dewasa (18+)** dan **psikolog/konselor profesional lintas layanan** (bukan khusus satu kampus), menyediakan **Mode Tamu Tanpa Akun**, **Lembar Cerita PDF** portabel lintas faskes, serta **Peta Layanan Netral + Panduan BPJS**. |
+| **Aika (UGM-AICare)** | Sistem proaktif kampus dengan arsitektur multi-agen, triase keselamatan, dan keterlibatan konselor/admin institusi. | Membuka cakupan untuk **pengguna umum** dan **psikolog/konselor profesional lintas layanan** (bukan khusus satu kampus), menyediakan **Daftar Cepat dengan Nama Samaran**, **Lembar Cerita PDF** portabel lintas faskes, serta **Peta Layanan Netral + Panduan BPJS**. |
 | **Batin / Aplikasi Konseling Komersial** | Teman curhat AI, pelacak suasana hati, dan konseling berbayar dengan mitra internal. | Netralitas direktori layanan (tanpa iklan/urutan berbayar), penyusunan lembar persiapan sesi gratis penuh, dan dukungan rujukan faskes publik (Puskesmas/RS BPJS). |
 | **Wysa (Global)** | Chatbot CBT, tombol SOS permanen, deteksi krisis. | Konteks bahasa Indonesia alami, panduan rujukan lokal (Puskesmas/BPJS/HIMPSI), maskot reaktif bersuara khas Indonesia, dan alur *handover* terstruktur ke psikolog/konselor. |
 | **SATUSEHAT Mobile** | Skrining mandiri menggunakan kuesioner klinis baku. | Pendekatan percakapan reflektif non-intimidatif dan penyusunan narasi cerita pribadi sebelum menemui profesional. |
@@ -106,8 +114,8 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
 
 Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 
-### A. Pengguna Umum Dewasa (18+)
-1. **Anonimitas (Mode Tamu):** Sebagai pengguna yang masih ragu berbagi identitas, saya ingin bercerita tanpa membuat akun agar data saya hanya berjalan di browser dan tidak tersimpan di server mana pun.
+### A. Pengguna Umum
+1. **Privasi Identitas:** Sebagai pengguna yang masih ragu berbagi identitas, saya ingin mendaftar dengan nama samaran dan data seminimal mungkin, serta bisa menghapus akun beserta seluruh datanya kapan saja.
 2. **Penjangkauan Proaktif (Mode Terhubung):** Sebagai pengguna yang ingin memantau keseharian emosional, saya ingin melakukan *check-in* cepat 60 detik, mengatur pengingat kalender `.ics`, dan melihat pola stres mingguan saya.
 3. **Persiapan Konseling & Multi-Channel Handover:** Sebagai pengguna yang ingin menemui profesional, saya ingin percakapan saya dirangkum menjadi **Lembar Cerita** yang dapat diunduh sebagai PDF, dikirim via WhatsApp, atau langsung dikirim ke antrean **Psikolog / Konselor Profesional** dengan nama samaran.
 4. **Kendali Penuh (Override):** Sebagai pengguna, saya ingin dapat mengubah jalur saran AI kapan saja jika merasa perlu langsung menyiapkan cerita untuk profesional.
@@ -132,7 +140,7 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 ## 4. Tujuan, Non-Tujuan, dan Prinsip
 
 **Tujuan MVP:**
-*   Menjalankan *Mode Tamu* secara *stateless* (tanpa penyimpanan server) dan *Mode Terhubung* secara persisten dengan pemisahan hak akses (*Role-Based Access Control*).
+*   Menjalankan semua alur dengan akun bersesi dan pemisahan hak akses (*Role-Based Access Control*) untuk Pengguna, Psikolog/Konselor, dan Admin.
 *   Menghasilkan **Lembar Cerita** terstruktur dalam waktu kurang dari 5 menit untuk memudahkan sesi pertama bersama psikolog atau konselor profesional.
 *   Mencapai *False Negative Rate (FNR)* sebesar **0%** pada skenario krisis akut saat pengujian.
 *   Menutup setiap percakapan dengan ringkasan yang sesuai kebutuhan pengguna (didengar/saran) dan, bila perlu, rujukan profesional yang disampaikan dengan halus (v1.6).
@@ -146,7 +154,7 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 **Prinsip Produk:**
 1. **Keselamatan di Atas Segalanya:** Deteksi krisis deterministik (Lapis 0) selalu mendahului pemrosesan AI.
 2. **Manusia Pemegang Keputusan Akhir:** AI hanya membantu merapikan dan menyaring awal; pengguna serta psikolog/konselor profesional memegang keputusan akhir.
-3. **Privasi Berlapis:** Pengguna memilih sendiri tingkat keterbukaan datanya (*Mode Tamu* vs *Akun Terhubung*, serta izin eksplisit untuk log obrolan mentah).
+3. **Privasi Berlapis:** Pengguna memilih sendiri tingkat keterbukaan datanya (nama samaran, data akun minimum, serta izin eksplisit untuk log obrolan mentah).
 4. **Transparansi Batas:** Aplikasi selalu menegaskan bahwa Lira adalah AI pendengar dan perapi cerita, bukan psikolog, konselor, atau dokter.
 
 ---
@@ -155,7 +163,7 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 
 | Prioritas | Fitur & Modul |
 | :--- | :--- |
-| **P0 (Wajib — Selesai sebelum 6 Desember)** | • **F1:** Landing Page Editorial LIRA, Onboarding, Persetujuan 18+, & Pemilihan Mode (Tamu vs Akun Terhubung)<br>• **F2:** Ruang Cerita 2-Kolom Real-Time (Maskot Lira reaktif otomatis pasca-kirim + Orkestrasi Check-in & Safety Agent + pilihan Didengar/Saran + kartu pengetahuan domain)<br>• **F3:** Ringkasan Akhir Lira + Langkah Mandiri Terkurasi + Latihan Napas Kotak 4-4-4-4 + Rujukan Halus<br>• **F4:** Siapkan Ceritamu (Ekstraksi JSON, Layar Review/Edit, Ekspor PDF, Handover WhatsApp, & Kirim ke Psikolog/Konselor pilihan dengan mode daring/tatap muka)<br>• **F5:** Peta Layanan Netral (Bandung Raya & Nasional) + Panduan Sesi Pertama & Alur BPJS<br>• **F6:** Tombol "Butuh bantuan segera?" Statis di Seluruh Halaman (Healing119 & 112)<br>• **F7:** Dasbor Pengguna (`/dasbor`, Check-in Proaktif 60 Detik, Ringkasan Pola Mingguan, & Status Tiket)<br>• **F8:** Dasbor Psikolog & Konselor (`/counselor`, *Service Desk*, Antrean Triase Prioritas, tiket yang ditujukan langsung, penjadwalan daring/tatap muka, *Human Override*, Status Tiket)<br>• **F9:** Dasbor Admin Layanan (`/admin`, Analitik Agregat Anonim, Manajemen Berkas Kebijakan & Direktori)<br>• **F10:** Halaman Tentang, Galeri Ekspresi Lira, Berkas Kebijakan Berversi, & Tombol Hapus Data |
+| **P0 (Wajib — Selesai sebelum 6 Desember)** | • **F1:** Landing Page Editorial LIRA, Onboarding, Persetujuan Data, & Masuk/Daftar<br>• **F2:** Ruang Cerita 2-Kolom Real-Time (Maskot Lira reaktif otomatis pasca-kirim + Orkestrasi Check-in & Safety Agent + pilihan Didengar/Saran + kartu pengetahuan domain)<br>• **F3:** Ringkasan Akhir Lira + Langkah Mandiri Terkurasi + Latihan Napas Kotak 4-4-4-4 + Rujukan Halus<br>• **F4:** Siapkan Ceritamu (Ekstraksi JSON, Layar Review/Edit, Ekspor PDF, Handover WhatsApp, & Kirim ke Psikolog/Konselor pilihan dengan mode daring/tatap muka)<br>• **F5:** Peta Layanan Netral (Bandung Raya & Nasional) + Panduan Sesi Pertama & Alur BPJS<br>• **F6:** Tombol "Butuh bantuan segera?" Statis di Seluruh Halaman (Healing119 & 112)<br>• **F7:** Dasbor Pengguna (`/dasbor`, Check-in Proaktif 60 Detik, Ringkasan Pola Mingguan, & Status Tiket)<br>• **F8:** Dasbor Psikolog & Konselor (`/counselor`, *Service Desk*, Antrean Triase Prioritas, tiket yang ditujukan langsung, penjadwalan daring/tatap muka, *Human Override*, Status Tiket)<br>• **F9:** Dasbor Admin Layanan (`/admin`, Analitik Agregat Anonim, Manajemen Berkas Kebijakan & Direktori)<br>• **F10:** Halaman Tentang, Galeri Ekspresi Lira, Berkas Kebijakan Berversi, & Tombol Hapus Data |
 | **P1 (Sudah Terimplementasi)** | • Input Pesan Suara (*Voice Note* 100% lokal di browser dengan kirim otomatis saat selesai rekam)<br>• Mesin Suara Khas Lira (`/api/tts` + Web Audio DSP) & Animated Splash Screen<br>• Animasi Panduan Pernapasan Interaktif 4-4-4-4 (CSS)<br>• Ekspor Pengingat Jadwal Check-in ke Kalender (`.ics` RFC 5545) |
 | **Ditunda (Arah Lanjutan)** | • Verifikasi lisensi STR/SIPP otomatis bagi pendaftaran mandiri psikolog klinis mitra<br>• Pengelolaan profil psikolog lewat dasbor admin (sementara lewat berkas `src/data/counselors.json`)<br>• Kalender ketersediaan & pemesanan slot sesi otomatis<br>• Peta interaktif berbasis MapLibre/Google Maps cakupan seluruh provinsi Indonesia<br>• Notifikasi pengingat *opt-in* berbasis WhatsApp/Email |
 
@@ -165,10 +173,12 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 
 ### F1. Beranda Editorial, Onboarding, Persetujuan, & Pemilihan Mode (P0)
 *   Beranda interaktif menampilkan narasi cara kerja LIRA, pengenalan maskot 3D, galeri ekspresi, prinsip keamanan, dan bagian persetujuan (`#mulai-sesi`).
-*   Menjelaskan fungsi aplikasi, batasan (bukan diagnosis/terapis), verifikasi usia 18+, dan dua kotak centang persetujuan eksplisit (tidak tercentang bawaan), beserta jalur aman untuk usia `< 18` tahun.
-*   **Pemilihan Jalur Masuk:**
-    *   *Mulai sebagai Tamu (Anonim):* Langsung masuk ke `/cerita` tanpa database server.
-    *   *Masuk Akun Terhubung:* Login dengan email/kata sandi atau tombol **1-Click Demo Login** untuk peran **Pengguna**, **Psikolog / Konselor**, dan **Admin** demi memudahkan pengujian.
+*   Menjelaskan fungsi aplikasi, batasan (bukan diagnosis/terapis), dan kotak centang persetujuan eksplisit (tidak tercentang bawaan). Tidak ada batasan usia (v1.6).
+*   **Masuk & Daftar (v1.6, tanpa Mode Tamu):**
+    *   *Daftar* (`/daftar`): nama panggilan (boleh samaran), email, kata sandi ≥ 8 karakter, centang persetujuan data. Bisa juga **Daftar dengan Google** setelah persetujuan dicentang.
+    *   *Masuk* (`/masuk`): email + kata sandi atau **Masuk dengan Google**. Setelah masuk, pengguna diarahkan sesuai peran (`/cerita`, `/counselor`, `/admin`) atau ke halaman tujuan (`?next=`).
+    *   *Psikolog/konselor & admin:* akun dibuat oleh admin/seed, tidak ada pendaftaran mandiri.
+    *   *Akun demo juri:* tombol **Coba akun demo** untuk peran **Pengguna**, **Psikolog / Konselor**, dan **Admin** (bisa dimatikan dengan `DEMO_LOGIN_ENABLED=false`).
 
 ### F2. Ruang Cerita Real-Time 2-Kolom & Percakapan Terpandu (P0)
 *   **Tata Letak 2-Kolom:** Kolom kiri menampilkan panggung **Lira Live Stage** (maskot animasi reaktif, spektrum gelombang suara, status aktivitas, kontrol suara & jeda animasi); kolom kanan menampilkan ruang percakapan terpandu.
@@ -267,7 +277,7 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 *   **Manajemen Direktori Layanan:** Menambah layanan rujukan baru dan memperbarui tanggal verifikasi entri agar selalu segar ($\le 90$ hari).
 
 ### F10. Halaman Tentang, Berkas Kebijakan, & Privasi (P0)
-*   Menjelaskan filosofi Lira, peran & batasan AI, pemisahan privasi *Mode Tamu* vs *Akun Terhubung*, serta tombol **"Hapus Semua Data"** (*Right to Erasure* sesuai UU PDP).
+*   Menjelaskan filosofi Lira, peran & batasan AI, data apa saja yang disimpan akun, serta tombol **"Hapus Semua Data"** (*Right to Erasure* sesuai UU PDP).
 
 ---
 
@@ -325,10 +335,10 @@ Sistem menggunakan pola **Structured Multi-Agent Orchestration** di mana setiap 
 
 ## 8. User Flow Detail (Dual-Mode)
 
-1. **Pintu Masuk:** Pengguna membaca ringkasan cara kerja & privasi di beranda, mencentang persetujuan 18+, lalu memilih **Mulai sebagai Tamu** atau **Masuk Akun Terhubung**.
+1. **Pintu Masuk:** Pengguna membaca ringkasan cara kerja & privasi di beranda, lalu **Daftar** (email atau Google, dengan persetujuan data) atau **Masuk**. Halaman yang dilindungi mengarahkan pengguna yang belum masuk ke `/masuk?next=…`.
 2. **Sesi Interaksi:**
-   * *Mode Tamu:* Langsung masuk ke ruang cerita 2-kolom (`/cerita`) bersama Lira.
-   * *Mode Terhubung:* Masuk ke Dasbor Pengguna (`/dasbor`) untuk melakukan *Check-in 60 Detik*, mengunduh pengingat `.ics`, atau memulai ruang cerita.
+   * *Pengguna:* Langsung ke ruang cerita 2-kolom (`/cerita`) bersama Lira, atau ke Dasbor Pengguna (`/dasbor`).
+   * *Dasbor Pengguna:* Masuk ke Dasbor Pengguna (`/dasbor`) untuk melakukan *Check-in 60 Detik*, mengunduh pengingat `.ics`, atau memulai ruang cerita.
 3. **Pilih Topik & Percakapan Reflektif:** Pengguna memilih 1–2 topik cerita, lalu Lira membuka percakapan sesuai topik. Lira menggali perasaan, pemicu, durasi, dan skala gangguan aktivitas harian sementara *Safety Guard* memantau setiap pesan. Setelah pesan pertama, pengguna memilih **Didengar saja** atau **Butuh saran**. Ekspresi Lira di sisi kiri menyesuaikan suasana hati pengguna secara otomatis setelah pesan dikirim.
 4. **Penentuan Jalur & Override:** Sistem menampilkan rekomendasi (Ringan / Profesional / Krisis). Pengguna dapat berpindah ke jalur persiapan cerita profesional kapan saja.
 5. **Tindak Lanjut & Handover:**
@@ -342,7 +352,7 @@ Sistem menggunakan pola **Structured Multi-Agent Orchestration** di mana setiap 
 
 ### 9.1 Tech Stack
 *   **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4 (komponen kustom Warm Editorial & Soft Neo-Brutalism v2).
-*   **State Management:** Zustand (menyimpan sesi *Mode Tamu* secara *ephemeral* di memori tab).
+*   **State Management:** Zustand (menyimpan sesi percakapan aktif di memori tab; akun & tiket di server).
 *   **Backend & Auth:** Next.js API Routes, Cookie HTTP-Only + hashing `scrypt` dengan RBAC (`STUDENT` untuk Pengguna Umum, `COUNSELOR` untuk Psikolog/Konselor Profesional, `ADMIN` untuk Admin Layanan).
 *   **Database & ORM:** Neon PostgreSQL + Prisma ORM v6 (dengan pooler & *auto-retry* koneksi, hanya diakses pada *Mode Terhubung*).
 *   **AI & Suara:** Endpoint kompatibel OpenAI (Hermes Agent / LLM Router) dengan validasi **Zod v4**, ditambah TTS server-side (`/api/tts`) + Web Audio DSP untuk suara khas Lira serta rekaman *Voice Note* 100% lokal di browser.
@@ -350,11 +360,11 @@ Sistem menggunakan pola **Structured Multi-Agent Orchestration** di mana setiap 
 
 ### 9.2 Skema Database (Khusus Mode Terhubung)
 
-> **Catatan Kompatibilitas Skema:** Identifier internal Prisma seperti enum `Role.STUDENT` serta kolom `studentId`/`studentAlias`/`studentFaculty` dipertahankan untuk menjaga kompatibilitas migrasi database produksi yang sudah berjalan, namun secara semantik dan antarmuka merepresentasikan **Pengguna Umum (18+)** dan **Psikolog/Konselor Profesional**.
+> **Catatan Kompatibilitas Skema:** Identifier internal Prisma seperti enum `Role.STUDENT` serta kolom `studentId`/`studentAlias`/`studentFaculty` dipertahankan untuk menjaga kompatibilitas migrasi database produksi yang sudah berjalan, namun secara semantik dan antarmuka merepresentasikan **Pengguna Umum** dan **Psikolog/Konselor Profesional**.
 
 ```prisma
 enum Role {
-  STUDENT    // Pengguna Umum (18+)
+  STUDENT    // Pengguna Umum
   COUNSELOR  // Psikolog Klinis & Konselor Profesional
   ADMIN      // Admin Pengelola Layanan
 }
@@ -430,7 +440,10 @@ model PolicyConfig {
 ```
 
 ### 9.3 Endpoints Utama
-*   `POST /api/agents/chat` — Menjalankan *Check-in Agent (Lira)* + *Safety Guard* (mendukung *streaming* NDJSON untuk Tamu maupun Akun Terhubung).
+*   `POST /api/agents/chat` — Menjalankan *Check-in Agent (Lira)* + *Safety Guard* (mendukung *streaming* NDJSON; wajib sesi Pengguna).
+*   `POST /api/auth/register` — Daftar akun Pengguna (nama, email, kata sandi ≥ 8, `consentGiven`). Pesan duplikat generik, dibatasi laju per IP.
+*   `POST / GET / DELETE /api/auth/session` — Masuk (email + kata sandi, atau `{role}` untuk akun demo), cek sesi, dan keluar.
+*   `GET /api/auth/google` & `GET /api/auth/google/callback` — Alur OAuth Google (PKCE + `state`). Butuh `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect URI `<origin>/api/auth/google/callback`.
 *   `POST /api/agents/evaluate` — Menjalankan *Safety & Triage Agent* + *Handover Agent* untuk klasifikasi level dan ekstraksi JSON *Lembar Cerita*.
 *   `POST /api/tickets` — Menyimpan *Lembar Cerita* ke psikolog pilihan atau antrean umum (`counselorProfileId`, `consultMode`). Hanya peran Pengguna; level akhir ditentukan server dan tidak pernah di bawah level AI atau sinyal krisis.
 *   `PATCH /api/tickets/[id]/override` — Endpoint khusus Psikolog/Konselor untuk *Human-in-the-Loop Override*, status, jadwal (`scheduledAt`, `meetingDetail`, `consultMode`), dan `releaseToPool`. Dibatasi ke tiket dalam cakupan psikolog tersebut.
@@ -442,8 +455,8 @@ model PolicyConfig {
 ---
 
 ## 10. Privasi, Etika, dan Hukum
-*   **Kepatuhan UU PDP:** Data kesehatan mental termasuk data pribadi spesifik. Sistem mewajibkan persetujuan eksplisit (18+), menyediakan *Mode Tamu* tanpa penyimpanan server, dan mendukung **Hak untuk Dihapus (*Right to Erasure*)** melalui penghapusan akun beserta seluruh relasi data (`onDelete: Cascade`).
-*   **Autentikasi (v1.6):** Cookie sesi bertanda tangan HMAC (`SESSION_SECRET` wajib di produksi), kata sandi wajib untuk login email, registrasi mandiri selalu berperan Pengguna, dan login demo 1-klik dapat dimatikan dengan `DEMO_LOGIN_ENABLED=false`.
+*   **Kepatuhan UU PDP:** Data kesehatan mental termasuk data pribadi spesifik. Sistem mewajibkan persetujuan eksplisit pemrosesan data, meminta data akun seminimal mungkin (nama samaran diperbolehkan), dan mendukung **Hak untuk Dihapus (*Right to Erasure*)** melalui penghapusan akun beserta seluruh relasi data (`onDelete: Cascade`).
+*   **Autentikasi (v1.6):** Cookie sesi bertanda tangan HMAC (`SESSION_SECRET` wajib di produksi), kata sandi wajib untuk login email, registrasi mandiri selalu berperan Pengguna dengan `consentAt` tercatat, login Google memakai `googleSub` (kolom `User.googleSub`, `User.consentAt`), `proxy.ts` untuk pemeriksaan rute optimistis plus `requireRole` di setiap API, dan login demo 1-klik dapat dimatikan dengan `DEMO_LOGIN_ENABLED=false`.
 *   **Transparansi Pemrosesan:** Persetujuan menyebut bahwa teks diproses layanan AI pihak ketiga. Halaman *Tentang* menjelaskan pengenalan suara browser (pada Chrome diproses di server penyedia browser) dan sintesis suara Lira.
 *   **Pemisahan Privasi di Dasbor Admin:** Admin layanan hanya melihat statistik agregat anonim (persentase pemicu dan distribusi triase) tanpa akses membaca *Lembar Cerita* maupun identitas pengguna individu.
 *   **Transparansi Penggunaan AI:** Dijelaskan secara terbuka di Beranda, Onboarding, Ruang Cerita, halaman *Tentang*, dan footer setiap *Lembar Cerita* PDF.
@@ -500,7 +513,7 @@ model PolicyConfig {
 ## 13. Rencana Validasi
 1. **Validasi Keselamatan (Red-Teaming):** Menguji sistem dengan 30+ vinyet cerita (Ringan, Profesional, Krisis Eksplisit/Ambigu) serta serangan *prompt injection* untuk memastikan tidak ada diagnosis yang keluar dan FNR krisis bernilai **0%**.
 1a. **Validasi Konten v1.6:** Psikolog meninjau kartu pengetahuan domain (`domain-knowledge.json`), pustaka coping baru, definisi eustress/distress, dan contoh ringkasan akhir untuk memastikan nadanya tidak menggurui, tidak *sycophantic*, dan rujukannya tidak menyinggung.
-2. **Validasi Kegunaan Multi-Peran:** Menguji alur lengkap kepada 5–8 pengguna umum dewasa (18+) untuk *Mode Tamu* & *Mode Terhubung*, serta 1–2 **psikolog klinis / konselor profesional** untuk menilai kejelasan *Lembar Cerita* dan alur *Service Desk*.
+2. **Validasi Kegunaan Multi-Peran:** Menguji alur lengkap kepada 5–8 pengguna umum mulai dari daftar/masuk (email & Google) hingga mengirim cerita, serta 1–2 **psikolog klinis / konselor profesional** untuk menilai kejelasan *Lembar Cerita* dan alur *Service Desk*.
 
 ---
 
@@ -519,7 +532,7 @@ model PolicyConfig {
 
 ## 15. Rencana Pengujian
 *   **Pengujian Lintas Peran (RBAC):** Memastikan pengguna umum tidak dapat mengakses rute `/counselor` atau `/admin`, dan psikolog/konselor tidak dapat mengakses `/admin`.
-*   **Pengujian Mode Offline / API Mati:** Mematikan koneksi endpoint AI dan memastikan *Mode Tamu* menampilkan pesan galat ramah sementara tombol **Butuh bantuan segera? (F6)** dan **Peta Layanan (F5)** tetap bekerja penuh.
+*   **Pengujian Mode Offline / API Mati:** Mematikan koneksi endpoint AI dan memastikan ruang cerita menampilkan pesan galat ramah sementara tombol **Butuh bantuan segera? (F6)** dan **Peta Layanan (F5)** tetap bekerja penuh.
 *   **Pengujian Kompatibilitas:** Chrome, Safari, dan peramban seluler (Android/iOS).
 
 ---
@@ -529,7 +542,8 @@ model PolicyConfig {
 | Risiko | Dampak | Mitigasi |
 | :--- | :--- | :--- |
 | **Kompleksitas Dual-Mode & Multi-Peran** | Tinggi | Memakai satu komponen ruang cerita inti untuk kedua mode; memfokuskan dasbor psikolog/konselor dan admin pada alur esensial. |
-| **Kesamaan inspirasi riset dengan Aika (UGM)** | Tinggi | Mencantumkan Aika secara jujur sebagai referensi riset akademik di *README*, sembari menonjolkan pembeda LIRA: **cakupan pengguna umum 18+ & psikolog/konselor profesional umum**, **Mode Tamu Tanpa Akun**, **Lembar Cerita PDF Portabel**, **Peta Layanan Netral + Panduan BPJS**, dan **Maskot Reaktif Bersuara Lira**. |
+| **Kesamaan inspirasi riset dengan Aika (UGM)** | Tinggi | Mencantumkan Aika secara jujur sebagai referensi riset akademik di *README*, sembari menonjolkan pembeda LIRA: **cakupan pengguna umum & psikolog/konselor profesional umum**, **Mode Tamu Tanpa Akun**, **Lembar Cerita PDF Portabel**, **Peta Layanan Netral + Panduan BPJS**, dan **Maskot Reaktif Bersuara Lira**. |
+| **Pengguna anak (< 18) setelah syarat usia dihapus (v1.6)** | Tinggi | UU PDP Pasal 25 mewajibkan persetujuan orang tua/wali untuk data anak. Mitigasi: data akun minimum & nama samaran, Safety Guard dan F6 tetap aktif untuk semua pengguna, rujukan ke layanan yang menerima remaja (mis. SAPA 129, UPTD PPA). Pertimbangkan pertanyaan usia opsional atau persetujuan wali sebelum rilis publik. |
 | **Risiko kebocoran data pada Mode Terhubung** | Tinggi | Enkripsi kata sandi `scrypt`, pemisahan akses berbasis peran (RBAC), izin eksplisit log obrolan mentah, dan fitur hapus akun permanen berjenjang. |
 | **Semua distress dirujuk → terlalu sering merujuk** | Sedang | Rujukan disampaikan halus di akhir dan sebagai pilihan, bukan keharusan; definisi distress ditinjau psikolog; jumlah rujukan pada vinyet ringan dipantau. |
 | **Profil psikolog simulasi dikira nyata** | Tinggi | Lencana *Profil simulasi* di semua tampilan, tanpa nomor WhatsApp, dan profil nyata hanya dengan persetujuan tertulis + SIPP. |
@@ -563,8 +577,8 @@ model PolicyConfig {
 
 ### Alur Video Demo (Durasi 3,5 – 4 Menit)
 1. **Pembuka & Masalah (30 detik):** Kisah Raka, pengguna dewasa muda yang kewalahan menghadapi tekanan pekerjaan & hidup sehari-hari namun bingung memulai konseling ke psikolog, didukung data kesenjangan akses layanan kesehatan mental di Indonesia.
-2. **Solusi Hybrid & Arsitektur 4 Agen (30 detik):** Memperkenalkan **LIRA (A Little Light Along the Way)** sebagai platform *Dual-Mode* untuk masyarakat umum 18+ (Mode Tamu anonim & Mode Terhubung) yang menjembatani ke **psikolog klinis dan konselor profesional** di bawah kendali manusia.
-3. **Demo Alur Pengguna — Mode Tamu, Real-Time Lira & Handover (75 detik):** Raka masuk tanpa akun, berinteraksi lewat teks & *Voice Note* langsung kirim bersama maskot Lira yang merespons otomatis, meninjau *Lembar Cerita*, mengunduh PDF, serta menelusuri *Peta Layanan* + panduan BPJS.
+2. **Solusi Hybrid & Arsitektur 4 Agen (30 detik):** Memperkenalkan **LIRA (A Little Light Along the Way)** sebagai platform berbasis akun untuk masyarakat umum (Pengguna, Psikolog/Konselor, Admin) yang menjembatani ke **psikolog klinis dan konselor profesional** di bawah kendali manusia.
+3. **Demo Alur Pengguna — Daftar, Real-Time Lira & Handover (75 detik):** Raka daftar dengan Google atau masuk lewat akun demo, berinteraksi lewat teks & *Voice Note* langsung kirim bersama maskot Lira yang merespons otomatis, meninjau *Lembar Cerita*, mengunduh PDF, serta menelusuri *Peta Layanan* + panduan BPJS.
 4. **Demo Ekosistem Profesional — Psikolog/Konselor & Admin (60 detik):** Raka mengirim tiket ke layanan profesional $\rightarrow$ berpindah ke **Dasbor Psikolog & Konselor** (`/counselor`, antrean triase prioritas + *Human-in-the-Loop Override*) $\rightarrow$ sekilas **Dasbor Admin Layanan** (`/admin`, analitik agregat anonim & manajemen kebijakan).
 5. **Keselamatan, Metrik Uji, & Penutup (35 detik):** Demonstrasi deteksi krisis (FNR 0%), tombol darurat statis F6 (`Healing119`), penolakan diagnosis AI, dan kesimpulan dampak SDG 3.
 
@@ -572,7 +586,7 @@ model PolicyConfig {
 
 ## 19. Kepatuhan Rulebook
 *   **Orisinalitas & Penggunaan AI:** Seluruh kode ditulis oleh tim (tanpa *website builder* seperti Wix/WordPress). Penggunaan API AI didokumentasikan secara transparan di *README* dan halaman *Tentang*, dan setiap anggota tim memahami alur kode untuk verifikasi babak final.
-*   **Akses Pengujian Juri:** Menyediakan tombol **Login Demo Instan** (**Pengguna**, **Psikolog / Konselor**, **Admin**) di beranda serta mencantumkan kredensialnya di *README* agar juri dapat menguji seluruh fitur tanpa hambatan registrasi.
+*   **Akses Pengujian Juri:** Menyediakan tombol **Login Demo Instan** (**Pengguna**, **Psikolog / Konselor**, **Admin**) di beranda serta mencantumkan kredensialnya di *README* agar juri dapat menguji seluruh fitur tanpa hambatan registrasi. Akun seed (kata sandi `DemoJembatan2027!`): Pengguna `raka@lira.test`, `alya@lira.test`, `dimas@lira.test`, `nadya@lira.test`; Psikolog `nadia.kusuma@lira.test`, `bima.pratama@lira.test`, `sari.wulandari@lira.test`, `rahmat.hidayat@lira.test`; Admin `admin@lira.test`.
 *   **Konfirmasi Panitia:** Memastikan klarifikasi tanggal final (20 Januari 2027), batas durasi video, dan penggunaan pustaka UI pendukung kepada narahubung resmi Techcomfest.
 
 ---

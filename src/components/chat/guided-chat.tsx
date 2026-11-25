@@ -66,7 +66,7 @@ function buildClientFallbackSheet(messages: ReadonlyArray<ChatMessage>): StorySh
 }
 
 export function GuidedChat() {
-  const hasConsented = useSessionStore((s) => s.hasConsented);
+  const connectedUserForGate = useSessionStore((s) => s.connectedUser);
   const stage = useSessionStore((s) => s.stage);
   const messages = useSessionStore((s) => s.messages);
   const sessionToken = useSessionStore((s) => s.sessionToken);
@@ -87,7 +87,7 @@ export function GuidedChat() {
   const setManualFallbackNotice = useSessionStore(
     (s) => s.setManualFallbackNotice,
   );
-  const clearAllData = useSessionStore((s) => s.clearAllData);
+  const resetSession = useSessionStore((s) => s.resetSession);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
 
   const [input, setInput] = useState("");
@@ -368,26 +368,23 @@ export function GuidedChat() {
     sendMessageRef.current = sendMessage;
   });
 
-  if (!hasConsented) {
+  // Tanpa mode tamu: halaman ini dilindungi proxy. Sambil menunggu data akun dimuat oleh header,
+  // tampilkan status singkat (bukan layar persetujuan tamu seperti sebelumnya).
+  if (!connectedUserForGate) {
     return (
-      <div className="stack-6 mx-auto w-full max-w-[680px]">
-        <h1 id="konten-utama" tabIndex={-1} className="t-h1 prose-measure">
-          Setujui dulu sebelum bercerita
-        </h1>
-        <p
-          className="t-body prose-measure"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Centang dua persetujuan di beranda, lalu kembali ke sini.
+      <div className="stack-4 mx-auto w-full max-w-[680px]">
+        <LoadingStatusCard title="Menyiapkan ruang ceritamu..." description="Sebentar ya." />
+        <p className="t-meta">
+          Belum masuk?{" "}
+          <Link href="/masuk?next=/cerita" className="btn-text">
+            Masuk
+          </Link>{" "}
+          atau{" "}
+          <Link href="/daftar?next=/cerita" className="btn-text">
+            daftar gratis
+          </Link>
+          .
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/" className="btn btn-primary">
-            Buka beranda
-          </Link>
-          <Link href="/layanan" className="btn btn-secondary">
-            Lihat layanan
-          </Link>
-        </div>
       </div>
     );
   }
@@ -777,7 +774,7 @@ export function GuidedChat() {
           isPreparing={isAnalyzing}
           onMoveToProfessionalSheet={() => void extractAndOpenReview()}
           onBackToChat={() => setStage("chat")}
-          onResetChat={clearAllData}
+          onResetChat={resetSession}
         />
       )}
 
@@ -787,7 +784,7 @@ export function GuidedChat() {
           isPreparing={isAnalyzing}
           onPrepareStorySheet={() => void extractAndOpenReview()}
           onBackToChat={() => setStage("chat")}
-          onResetChat={clearAllData}
+          onResetChat={resetSession}
         />
       )}
 

@@ -22,7 +22,6 @@ const LoginRequestSchema = z.object({
   password: z.string().max(160).optional(),
   name: z.string().max(120).optional(),
   faculty: z.string().max(120).optional(),
-  anonymous: z.boolean().optional(),
 });
 
 const UpdateProfileSchema = z.object({
@@ -34,7 +33,7 @@ export async function GET(req: NextRequest) {
   const user = await getSessionUserFromRequest(req);
   return NextResponse.json(
     {
-      mode: user ? "CONNECTED" : "GUEST",
+      mode: user ? "CONNECTED" : "SIGNED_OUT",
       user,
       demoAccounts: DEMO_ACCOUNTS,
       defaultDemoPassword: DEFAULT_DEMO_PASSWORD,
@@ -88,14 +87,14 @@ export async function POST(req: NextRequest) {
       );
     }
     user = authResult.user;
-    token = createSessionToken(user.id);
+    token = createSessionToken(user.id, user.role);
   } catch (error) {
     console.error("[auth] Gagal membuat sesi:", error);
     return NextResponse.json(
       {
         errorCode: "SESSION_UNAVAILABLE",
         message:
-          "Mode Terhubung sedang tidak tersedia. Kamu tetap bisa memakai Mode Tamu.",
+          "Layanan akun sedang tidak tersedia. Coba lagi sebentar lagi.",
       },
       { status: 503 },
     );
@@ -164,7 +163,7 @@ export async function DELETE(req: NextRequest) {
 
   const res = NextResponse.json(
     {
-      mode: "GUEST",
+      mode: "SIGNED_OUT",
       user: null,
       erased: erasedSummary,
     },

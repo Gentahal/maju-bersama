@@ -6,6 +6,7 @@ import {
   buildStudentWeeklyPatternSummary,
   createCaseTicket,
   DEFAULT_DEMO_PASSWORD,
+  DEMO_ACCOUNTS,
   deleteCaseTicket,
   deleteConnectedUserAccount,
   deleteManagedService,
@@ -19,6 +20,7 @@ import {
   listCaseTickets,
   loginOrCreateConnectedUser,
   overrideAndUpdateTicket,
+  registerConnectedUser,
   resetConnectedStoreForTests,
   updateActivePolicyConfig,
   updateConnectedUserProfile,
@@ -111,11 +113,13 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
   });
 
   it("enforces UU PDP Right to Erasure (onDelete: Cascade) for connected student accounts", async () => {
-    const tempUser = await loginOrCreateConnectedUser({
-      email: "uji.hapus@contoh.lira.local",
+    const registered = await registerConnectedUser({
+      email: "uji.hapus@contoh.lira.test",
       password: "KataSandiUji2027",
       name: "Pengguna Uji Hapus",
     });
+    if (!registered.ok) throw new Error(registered.message);
+    const tempUser = registered.user;
 
     const updatedProfile = await updateConnectedUserProfile({
       userId: tempUser.id,
@@ -188,13 +192,13 @@ describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service De
     expect(verifyPassword("SalahPassword", hashed)).toBe(false);
 
     const wrongLogin = await authenticateConnectedUser({
-      email: "raka.putra@student.telkomuniversity.ac.id",
+      email: DEMO_ACCOUNTS.STUDENT.email,
       password: "PasswordSalah123",
     });
     expect(wrongLogin.ok).toBe(false);
 
     const validLogin = await authenticateConnectedUser({
-      email: "raka.putra@student.telkomuniversity.ac.id",
+      email: DEMO_ACCOUNTS.STUDENT.email,
       password: DEFAULT_DEMO_PASSWORD,
     });
     expect(validLogin.ok).toBe(true);

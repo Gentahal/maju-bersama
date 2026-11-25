@@ -76,6 +76,8 @@ interface SessionState {
   setConfidenceAfter: (score: number | null) => void;
   setFollowUpIntent7Days: (value: "ya" | "mungkin" | "belum" | null) => void;
   clearAllData: () => void;
+  /** Mulai sesi cerita baru tanpa keluar dari akun. */
+  resetSession: () => void;
 }
 
 function createEphemeralToken(): string {
@@ -239,6 +241,28 @@ export const useSessionStore = create<SessionState>()((set) => ({
   setConfidenceBefore: (confidenceBefore) => set({ confidenceBefore }),
   setConfidenceAfter: (confidenceAfter) => set({ confidenceAfter }),
   setFollowUpIntent7Days: (followUpIntent7Days) => set({ followUpIntent7Days }),
+
+  resetSession: () =>
+    set((state) => {
+      revokeMessageVoiceNotes(state.messages);
+      return {
+        sessionToken: createEphemeralToken(),
+        stage: "chat",
+        messages: [INITIAL_ASSISTANT_GREETING],
+        depthStep: 1,
+        crisisSignal: "none",
+        emergencyDialogOpen: false,
+        triageResult: null,
+        supportNeed: "belum_jelas",
+        selectedTopics: [],
+        storySheet: { ...DEFAULT_STORY_SHEET },
+        storySelection: { ...DEFAULT_STORY_SELECTION },
+        manualFallbackNotice: false,
+        confidenceBefore: null,
+        confidenceAfter: null,
+        followUpIntent7Days: null,
+      };
+    }),
 
   clearAllData: () =>
     set((state) => {

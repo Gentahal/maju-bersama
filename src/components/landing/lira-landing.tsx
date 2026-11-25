@@ -801,12 +801,12 @@ export function LiraLanding({
         <div className="lira-lp-cta-card">
           <div className="min-w-0 space-y-5">
             <span className="lira-lp-chip lira-lp-chip--white">
-              Mulai sekarang · 18+
+              Mulai sekarang · Gratis
             </span>
             <h2>Mulai dari satu langkah kecil.</h2>
             <p className="lira-lp-cta-desc">
-              Bercerita sebagai tamu tanpa akun, atau masuk dengan akun untuk
-              menyimpan riwayat dan mengirim cerita ke psikolog.
+              Daftar gratis dengan email atau Google, boleh pakai nama samaran.
+              Ceritamu bisa langsung kamu kirim ke psikolog pilihanmu.
             </p>
             <div className="hidden pt-2 lg:flex lg:justify-start">
               <div className="lira-lp-bob">

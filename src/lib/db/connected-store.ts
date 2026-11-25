@@ -44,8 +44,10 @@ export interface ConnectedUser {
 }
 
 interface StoredConnectedUser extends ConnectedUser {
-  /** null = akun tanpa kata sandi (akun anonim tamu) yang tidak bisa dimasuki lewat email. */
+  /** null = akun tanpa kata sandi (mis. hanya masuk lewat Google). */
   passwordHash: string | null;
+  googleSub?: string | null;
+  consentAt?: string | null;
 }
 
 export interface CheckInRecord {
@@ -176,7 +178,7 @@ export const DEMO_ACCOUNTS: Record<
 > = {
   STUDENT: {
     id: "usr-demo-student",
-    email: "raka.putra@student.telkomuniversity.ac.id",
+    email: "raka@lira.test",
     name: "Raka Putra",
     role: "STUDENT",
     faculty: "Pengguna Umum",
@@ -184,7 +186,7 @@ export const DEMO_ACCOUNTS: Record<
   },
   COUNSELOR: {
     id: "usr-demo-counselor",
-    email: "nadia.psikolog@telkomuniversity.ac.id",
+    email: "nadia.kusuma@lira.test",
     name: "Nadia Kusuma, M.Psi., Psikolog",
     role: "COUNSELOR",
     faculty: "Praktik Psikolog & Konselor Profesional",
@@ -192,7 +194,7 @@ export const DEMO_ACCOUNTS: Record<
   },
   ADMIN: {
     id: "usr-demo-admin",
-    email: "admin.kemahasiswaan@telkomuniversity.ac.id",
+    email: "admin@lira.test",
     name: "Admin Layanan LIRA",
     role: "ADMIN",
     faculty: "Tim Pengelola Layanan",
@@ -219,7 +221,7 @@ function createInitialState(): ConnectedDatabaseState {
       },
       {
         id: "usr-student-2",
-        email: "alya.sari@student.telkomuniversity.ac.id",
+        email: "alya@lira.test",
         name: "Alya (Nama Panggilan)",
         role: "STUDENT",
         faculty: "Pengguna Umum",
@@ -228,7 +230,7 @@ function createInitialState(): ConnectedDatabaseState {
       },
       {
         id: "usr-student-3",
-        email: "dimas.pradana@student.telkomuniversity.ac.id",
+        email: "dimas@lira.test",
         name: "Dimas (Samaran)",
         role: "STUDENT",
         faculty: "Pengguna Umum",
@@ -243,6 +245,33 @@ function createInitialState(): ConnectedDatabaseState {
         faculty: DEMO_ACCOUNTS.COUNSELOR.faculty,
         passwordHash: demoHash,
         createdAt: daysAgo(30),
+      },
+      {
+        id: "usr-counselor-bima",
+        email: "bima.pratama@lira.test",
+        name: "Bima Pratama, M.Psi., Psikolog",
+        role: "COUNSELOR",
+        faculty: "Psikolog & Konselor Profesional (profil simulasi)",
+        passwordHash: demoHash,
+        createdAt: daysAgo(60),
+      },
+      {
+        id: "usr-counselor-sari",
+        email: "sari.wulandari@lira.test",
+        name: "Sari Wulandari, S.Psi., M.Pd., Konselor",
+        role: "COUNSELOR",
+        faculty: "Psikolog & Konselor Profesional (profil simulasi)",
+        passwordHash: demoHash,
+        createdAt: daysAgo(60),
+      },
+      {
+        id: "usr-counselor-rahmat",
+        email: "rahmat.hidayat@lira.test",
+        name: "Rahmat Hidayat, M.Psi., Psikolog",
+        role: "COUNSELOR",
+        faculty: "Psikolog & Konselor Profesional (profil simulasi)",
+        passwordHash: demoHash,
+        createdAt: daysAgo(60),
       },
       {
         id: DEMO_ACCOUNTS.ADMIN.id,
@@ -572,8 +601,6 @@ function randomUserId(prefix: string): string {
  * Autentikasi & Registrasi Mode Terhubung (Neon PostgreSQL via Prisma + fallback JSON lokal).
  *
  * Aturan keamanan:
- * - `anonymous: true` membuat akun Pengguna (STUDENT) baru yang terisolasi tanpa kata sandi,
- *   dipakai saat tamu mengirim Lembar Cerita. Akun ini tidak bisa dimasuki lewat email.
  * - `role` tanpa `email` = login demo 1-klik ke akun demo bersama (bisa dimatikan via env).
  * - Login email WAJIB menyertakan kata sandi yang benar.
  * - Registrasi baru SELALU berperan STUDENT; peran COUNSELOR/ADMIN tidak bisa dipilih sendiri.
@@ -584,34 +611,8 @@ export async function authenticateConnectedUser(params: {
   password?: string;
   name?: string;
   faculty?: string;
-  anonymous?: boolean;
 }): Promise<AuthLoginResult> {
   const prisma = getActivePrisma();
-
-  // 1) Akun anonim terisolasi untuk tamu
-  if (params.anonymous) {
-    const anonId = randomUserId("usr-anon");
-    const record = {
-      id: anonId,
-      email: `${anonId}@anon.lira.local`,
-      name: params.name?.trim() || "Pengguna (Samaran)",
-      role: "STUDENT" as const,
-      faculty: "Pengguna Umum",
-      passwordHash: null,
-    };
-    if (prisma) {
-      const created = await prisma.user.create({ data: record });
-      return { ok: true, user: toPublicUser(created) };
-    }
-    const store = loadStore();
-    const created: StoredConnectedUser = {
-      ...record,
-      createdAt: new Date().toISOString(),
-    };
-    store.users.push(created);
-    persistStore(store);
-    return { ok: true, user: toPublicUser(created) };
-  }
 
   // 2) Login demo 1-klik
   if (params.role && !params.email) {
@@ -684,36 +685,136 @@ export async function authenticateConnectedUser(params: {
     return { ok: true, user: toPublicUser(found) };
   }
 
+  // Pendaftaran akun baru lewat registerConnectedUser (halaman /daftar), bukan lewat login.
+  return invalid;
+}
+
+/**
+ * Pendaftaran akun Pengguna (selalu peran STUDENT; psikolog/konselor dibuat oleh admin/seed).
+ * Pesan gagal dibuat generik agar tidak membocorkan email mana yang sudah terdaftar (OWASP).
+ */
+export async function registerConnectedUser(params: {
+  email: string;
+  password: string;
+  name: string;
+}): Promise<AuthLoginResult> {
+  const email = params.email.trim().toLowerCase();
+  const password = params.password;
   if (password.trim().length < MIN_PASSWORD_LENGTH) {
     return {
       ok: false,
       errorCode: "WEAK_PASSWORD",
-      message: `Kata sandi akun baru minimal ${MIN_PASSWORD_LENGTH} karakter.`,
+      message: `Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`,
     };
   }
-
-  const newUser = {
+  const generic: AuthLoginResult = {
+    ok: false,
+    errorCode: "INVALID_CREDENTIALS",
+    message: "Akun belum bisa dibuat dengan data ini. Kalau kamu sudah pernah mendaftar, silakan masuk.",
+  };
+  const now = new Date();
+  const record = {
     id: randomUserId("usr"),
-    email: normalizedEmail,
-    name: params.name?.trim() || "Pengguna Terhubung",
+    email,
+    name: params.name.trim() || "Pengguna",
     role: "STUDENT" as const,
-    faculty: params.faculty?.trim() || "Pengguna Umum",
+    faculty: "Pengguna Umum",
     passwordHash: hashPassword(password),
   };
 
+  const prisma = getActivePrisma();
   if (prisma) {
-    const created = await prisma.user.create({ data: newUser });
+    const exists = await prisma.user.findUnique({ where: { email } });
+    if (exists) return generic;
+    const created = await prisma.user.create({ data: { ...record, consentAt: now } });
     return { ok: true, user: toPublicUser(created) };
   }
 
   const store = loadStore();
+  if (store.users.some((u) => u.email.toLowerCase() === email)) return generic;
   const created: StoredConnectedUser = {
-    ...newUser,
-    createdAt: new Date().toISOString(),
+    ...record,
+    consentAt: now.toISOString(),
+    createdAt: now.toISOString(),
   };
   store.users.push(created);
   persistStore(store);
   return { ok: true, user: toPublicUser(created) };
+}
+
+export type GoogleLinkResult =
+  | { ok: true; user: ConnectedUser; created: boolean }
+  | { ok: false; reason: "EMAIL_NOT_VERIFIED" | "NEEDS_CONSENT" };
+
+/**
+ * Masuk/daftar dengan Google. Identitas memakai claim `sub` (bukan email).
+ * - Akun yang sudah terhubung `sub` → masuk.
+ * - Email terverifikasi yang cocok dengan akun yang ada (termasuk psikolog) → ditautkan.
+ * - Belum ada akun → dibuat sebagai Pengguna hanya bila persetujuan data sudah diberikan.
+ */
+export async function findOrCreateGoogleUser(params: {
+  sub: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+  consentGiven: boolean;
+}): Promise<GoogleLinkResult> {
+  if (!params.emailVerified) return { ok: false, reason: "EMAIL_NOT_VERIFIED" };
+  const email = params.email.trim().toLowerCase();
+  const now = new Date();
+
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const bySub = await prisma.user.findUnique({ where: { googleSub: params.sub } });
+    if (bySub) return { ok: true, user: toPublicUser(bySub), created: false };
+    const byEmail = await prisma.user.findUnique({ where: { email } });
+    if (byEmail) {
+      const linked = await prisma.user.update({
+        where: { id: byEmail.id },
+        data: { googleSub: params.sub },
+      });
+      return { ok: true, user: toPublicUser(linked), created: false };
+    }
+    if (!params.consentGiven) return { ok: false, reason: "NEEDS_CONSENT" };
+    const created = await prisma.user.create({
+      data: {
+        id: randomUserId("usr"),
+        email,
+        name: params.name.trim() || "Pengguna",
+        role: "STUDENT",
+        faculty: "Pengguna Umum",
+        passwordHash: null,
+        googleSub: params.sub,
+        consentAt: now,
+      },
+    });
+    return { ok: true, user: toPublicUser(created), created: true };
+  }
+
+  const store = loadStore();
+  const bySub = store.users.find((u) => u.googleSub === params.sub);
+  if (bySub) return { ok: true, user: toPublicUser(bySub), created: false };
+  const byEmail = store.users.find((u) => u.email.toLowerCase() === email);
+  if (byEmail) {
+    byEmail.googleSub = params.sub;
+    persistStore(store);
+    return { ok: true, user: toPublicUser(byEmail), created: false };
+  }
+  if (!params.consentGiven) return { ok: false, reason: "NEEDS_CONSENT" };
+  const created: StoredConnectedUser = {
+    id: randomUserId("usr"),
+    email,
+    name: params.name.trim() || "Pengguna",
+    role: "STUDENT",
+    faculty: "Pengguna Umum",
+    passwordHash: null,
+    googleSub: params.sub,
+    consentAt: now.toISOString(),
+    createdAt: now.toISOString(),
+  };
+  store.users.push(created);
+  persistStore(store);
+  return { ok: true, user: toPublicUser(created), created: true };
 }
 
 export async function loginOrCreateConnectedUser(params: {
@@ -722,7 +823,6 @@ export async function loginOrCreateConnectedUser(params: {
   password?: string;
   name?: string;
   faculty?: string;
-  anonymous?: boolean;
 }): Promise<ConnectedUser> {
   const result = await authenticateConnectedUser(params);
   if (!result.ok) {

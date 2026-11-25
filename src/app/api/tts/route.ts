@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { requireRole } from "@/lib/auth/session";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -312,6 +313,10 @@ function audioResponse(audio: CachedAudio): NextResponse {
 }
 
 export async function POST(req: NextRequest) {
+  // Fitur AI hanya untuk pengguna yang sudah masuk (tidak ada lagi mode tamu).
+  const auth = await requireRole(req, ["STUDENT", "COUNSELOR", "ADMIN"]);
+  if (!auth.ok) return auth.response;
+
   let body: unknown;
   try {
     body = await req.json();

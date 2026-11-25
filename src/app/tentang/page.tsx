@@ -56,7 +56,7 @@ export default function TentangPage() {
           className="t-body-lg prose-measure mt-2"
           style={{ color: "var(--text-secondary)" }}
         >
-          Tempat bercerita untuk usia 18+ sebelum bicara dengan psikolog.
+          Tempat bercerita sebelum bicara dengan psikolog.
         </p>
       </section>
 
@@ -141,10 +141,10 @@ export default function TentangPage() {
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
             style={{ color: "var(--text-secondary)" }}
           >
-            <strong className="mb-1 block text-[#2D2A26]">Mode Tamu</strong>
-            Tanpa akun. Percakapan hilang saat tab ditutup, dan PDF dibuat di
-            perangkatmu. Kalau kamu mengirim cerita ke psikolog, LIRA
-            membuatkan akun anonim khusus untukmu.
+            <strong className="mb-1 block text-[#2D2A26]">Akun</strong>
+            Cukup nama panggilan (boleh samaran), email, dan kata sandi, atau
+            masuk dengan Google. Isi percakapan tidak disimpan di server; yang
+            tersimpan hanya check-in dan cerita yang kamu kirim ke psikolog.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
@@ -155,7 +155,7 @@ export default function TentangPage() {
             </strong>
             Pesanmu dikirim ke layanan AI agar Lira bisa membalas. Pesan suara
             diubah jadi teks oleh browser (di Chrome, lewat server Google). LIRA
-            tidak menyimpan percakapan Mode Tamu.
+            tidak menyimpan isi percakapanmu.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"

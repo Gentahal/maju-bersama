@@ -118,7 +118,7 @@ export function isPostgresConfigured(): boolean {
 
 /**
  * Singleton PrismaClient untuk Mode Terhubung (PRD v1.4 Bagian 9.1 & 9.2).
- * Hanya diinisialisasi saat DATABASE_URL tersedia, sementara Mode Tamu tetap 100% stateless.
+ * Hanya diinisialisasi saat DATABASE_URL tersedia, dengan fallback penyimpanan JSON lokal.
  */
 export function getPrismaClient(): AppPrismaClient | null {
   if (!isPostgresConfigured()) {
