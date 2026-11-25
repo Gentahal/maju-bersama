@@ -471,6 +471,18 @@ export function nextEveningWib(from: Date = new Date()): Date {
 }
 
 /**
+ * Waktu kirim bawaan: 19.00 WIB keesokan harinya. Untuk uji lokal, isi REMINDER_TEST_DELAY_MINUTES
+ * (mis. 1) agar jatuh tempo beberapa menit lagi. Diabaikan di produksi.
+ */
+function defaultFollowUpDueAt(): Date {
+  const minutes = Number(process.env.REMINDER_TEST_DELAY_MINUTES);
+  if (process.env.NODE_ENV !== "production" && Number.isFinite(minutes) && minutes >= 0) {
+    return new Date(Date.now() + minutes * 60 * 1000);
+  }
+  return nextEveningWib();
+}
+
+/**
  * Menjadwalkan satu tindak lanjut (menggantikan yang belum terkirim).
  * Hanya dibuat bila pengguna sudah mengaktifkan pengingat dengan nomor terverifikasi.
  */
@@ -487,7 +499,7 @@ export async function scheduleFollowUp(params: {
   }
   // ID acak 128-bit sekaligus token tautan; hanya pemilik akun yang bisa membukanya.
   const id = randomBytes(16).toString("base64url");
-  const dueAt = params.dueAt ?? nextEveningWib();
+  const dueAt = params.dueAt ?? defaultFollowUpDueAt();
   const data = {
     id,
     userId: params.userId,

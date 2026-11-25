@@ -14,7 +14,14 @@ export function reminderErrorResponse(error: unknown): NextResponse {
   }
   console.error("[reminders]", error);
   return NextResponse.json(
-    { errorCode: "SERVER_ERROR", message: "Terjadi kendala. Coba lagi sebentar." },
+    {
+      errorCode: "SERVER_ERROR",
+      message: "Terjadi kendala. Coba lagi sebentar.",
+      // Hanya di luar produksi: bantu menemukan penyebab saat pengembangan.
+      ...(process.env.NODE_ENV !== "production"
+        ? { detail: error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 300) : String(error) }
+        : {}),
+    },
     { status: 500 },
   );
 }
