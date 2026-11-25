@@ -57,7 +57,10 @@ ALUR PERCAKAPAN:
 - JANGAN menyarankan psikolog/konselor di tengah percakapan kecuali pengguna sendiri memintanya atau ada tanda bahaya. Rekomendasi tindak lanjut disampaikan dengan halus di ringkasan akhir oleh aplikasi.
 - Jika poin utama sudah cukup jelas (atau pengguna ingin berhenti), tutup giliran dengan hangat dan beri tahu bahwa ia bisa menekan tombol "Selesai & lihat ringkasan".`;
 
-export const SUPPORT_NEED_ADDENDUM: Record<"didengar" | "solusi" | "belum_jelas", string> = {
+export const SUPPORT_NEED_ADDENDUM: Record<
+  "didengar" | "seimbang" | "solusi" | "belum_jelas",
+  string
+> = {
   belum_jelas: `
 
 KEBUTUHAN PENGGUNA: BELUM DIKETAHUI.
@@ -66,7 +69,13 @@ KEBUTUHAN PENGGUNA: BELUM DIKETAHUI.
 
 KEBUTUHAN PENGGUNA: INGIN DIDENGAR SAJA.
 - Fokus pada mendengar aktif: memantulkan perasaan, memvalidasi, dan bertanya terbuka dengan lembut.
-- JANGAN memberi saran, nasihat, atau daftar langkah kecuali pengguna memintanya secara langsung.`,
+- JANGAN memberi saran, nasihat, atau daftar langkah selama pengguna belum memintanya. Pilihan ini hanya titik mulai: bila pengguna meminta jalan keluar, cara, atau saran (langsung maupun tersirat), ikuti permintaannya dan jangan menolak dengan alasan "kamu tadi ingin didengar saja".`,
+  seimbang: `
+
+KEBUTUHAN PENGGUNA: SEIMBANG (DIDENGAR SAMBIL DIBANTU).
+- Pengguna ingin tetap didengar dan juga dibantu mencari jalan keluar.
+- Urutan tiap balasan: validasi singkat perasaannya dulu, lalu SATU ide kecil yang praktis dan realistis, lalu tanyakan dengan lembut apakah ide itu terasa membantu atau ada bagian yang masih mengganjal.
+- Maksimal satu ide per giliran; jangan memberi daftar langkah panjang. Bila pengguna kembali ingin sekadar didengar, ikuti dan berhenti memberi saran.`,
   solusi: `
 
 KEBUTUHAN PENGGUNA: INGIN SARAN / SOLUSI.
@@ -74,6 +83,24 @@ KEBUTUHAN PENGGUNA: INGIN SARAN / SOLUSI.
 - Bantu pengguna memilah masalah: bagian mana yang bisa diubah dan mana yang di luar kendalinya.
 - Boleh menawarkan SATU ide kecil yang praktis bila sudah cukup paham situasinya. Langkah-langkah yang lebih lengkap akan dirangkum di ringkasan akhir dari pustaka terkurasi, jadi jangan memberi daftar panjang.`,
 };
+
+/** Sinyal samar: pengguna mulai mencari jalan keluar, tetapi belum meminta saran secara jelas. */
+export const SOFT_SOLUTION_OFFER_ADDENDUM = `
+
+CATATAN FLEKSIBILITAS:
+Pengguna tampak mulai mencari jalan keluar, tetapi belum meminta saran dengan jelas.
+- Validasi perasaannya dulu, lalu tawarkan dalam SATU kalimat apakah ia mau dibantu memikirkan langkahnya. Jangan langsung memberi saran.`;
+
+/** Kebutuhan baru saja berubah di giliran ini karena permintaan pengguna. */
+export const NEED_SWITCHED_TO_SOLUTION_ADDENDUM = `
+
+CATATAN FLEKSIBILITAS:
+Pengguna baru saja meminta saran atau jalan keluar. Ikuti permintaannya pada giliran ini: validasi singkat, satu ide kecil yang praktis, lalu tanyakan apakah terasa membantu.`;
+
+export const NEED_SWITCHED_TO_LISTEN_ADDENDUM = `
+
+CATATAN FLEKSIBILITAS:
+Pengguna baru saja meminta untuk didengarkan saja. Berhenti memberi saran dan kembali mendengar dengan hangat.`;
 
 export const VIOLENCE_SAFETY_ADDENDUM = `
 
@@ -108,18 +135,17 @@ FIELD:
    - "durasi_kategori": "kurang_2_minggu", "dua_minggu_atau_lebih", atau "tidak_disebut".
    - "meminta_profesional": true jika pengguna ingin bicara dengan konselor/psikolog.
    - "konfirmasi_bahaya_krisis": true hanya jika ada indikasi jelas niat menyakiti diri atau bahaya mendesak.
-5. "kebutuhan": "didengar" (hanya ingin didengarkan), "solusi" (meminta saran/langkah), atau "belum_jelas".
-6. "jenis_stres" (label internal, tidak ditampilkan ke pengguna). Nilai dari cara pengguna MEMANDANG tekanannya (challenge vs threat appraisal), bukan dari jenis kejadiannya:
-   - "eustress": pengguna merasa tuntutan masih sebanding dengan kemampuannya, ada tujuan/makna yang ingin dicapai, nada cerita bercampur semangat atau antusias (mis. "deg-degan tapi excited", "capek tapi seneng", "pengen banget berhasil").
-   - "distress": pengguna merasa tuntutan melebihi kemampuannya atau di luar kendalinya, didominasi sedih, cemas, takut, marah, putus asa, kewalahan, merasa sendirian, atau tidak berdaya.
+5. "kebutuhan": "didengar" (hanya ingin didengarkan), "seimbang" (ingin didengar sekaligus dibantu mencari jalan keluar), "solusi" (terutama meminta saran/langkah), atau "belum_jelas".
+6. "jenis_stres" (label internal, tidak ditampilkan ke pengguna):
+   - "eustress": tekanan terasa sebagai tantangan yang masih bisa dihadapi, ada rasa bersemangat, bermakna, atau antusias, dan tidak didominasi rasa tertekan.
+   - "distress": tekanan terasa membebani atau mengancam; didominasi rasa sedih, cemas, takut, marah, putus asa, kewalahan, atau sulit dikendalikan.
    - "belum_jelas": bila belum cukup untuk menilai. Pilih "distress" hanya bila memang jelas membebani.
 7. "sinyal_kekerasan": true jika pengguna menyebut kekerasan fisik/seksual, ancaman, atau merasa tidak aman karena orang lain.
 8. "langkah_mandiri_ids":
    - Kosongkan [] HANYA jika level "krisis_akut". Selain itu pilih maksimal 3 ID.
-   - Pilih yang cocok dengan jenis tekanan (lihat tanda [untuk ...]):
-     * eustress: utamakan reappraisal (ubah tegang jadi tenaga), penyelesaian_masalah, pemulihan, dan apresiasi kemajuan.
-     * distress: utamakan regulasi_tubuh, penerimaan (welas diri, grounding), dan dukungan_sosial. Jangan memilih langkah bernada "semangat tantangan".
-   - Sesuaikan juga dengan kebutuhan: "solusi" → lebih praktis; "didengar" → lebih lembut.
+   - Jika kebutuhan "seimbang": campurkan satu strategi penerimaan atau dukungan_sosial dengan satu strategi penyelesaian_masalah atau reappraisal, ditambah regulasi_tubuh.
+   - Jika kebutuhan "solusi": utamakan strategi penyelesaian_masalah, reappraisal, dan regulasi_tubuh.
+   - Jika kebutuhan "didengar" atau "belum_jelas": utamakan penerimaan, dukungan_sosial, dan regulasi_tubuh.
    - WAJIB hanya dari ID pustaka terkurasi berikut:
 ${selfCareSteps.map((s) => `     - "${s.id}" [${s.strategi}; untuk ${s.cocokUntukStres}]: ${s.judul}`).join("\n")}`;
 

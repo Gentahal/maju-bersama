@@ -6,6 +6,7 @@ import {
   getCounselorProfile,
 } from "@/lib/counselors/directory";
 import { CounselorBadge } from "./counselor-picker";
+import { CounselorAvatar } from "./counselor-avatar";
 
 /**
  * PRD v1.6 — Di Dasbor Pengguna: siapa psikolog/konselor yang menangani, mode sesi, jadwal,
@@ -33,6 +34,7 @@ export function TicketHandlerInfo({ ticket }: { ticket: CaseTicketRecord }) {
       }}
     >
       <p className="flex flex-wrap items-center gap-1.5 text-[#2D2A26]">
+        {profile && <CounselorAvatar profile={profile} size={36} />}
         <strong>Ditangani:</strong>
         {profile ? (
           <>

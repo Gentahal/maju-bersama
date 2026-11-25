@@ -20,6 +20,8 @@ export interface CounselorProfile {
   jadwal: string;
   userId: string | null;
   isSimulasi: boolean;
+  /** Path foto di /public (mis. "/counselors/nadia.jpg"); kosong = tampil inisial. */
+  foto?: string | null;
   persetujuanTampil: { disetujui: boolean; tanggal: string | null; catatan?: string };
   aktif: boolean;
 }

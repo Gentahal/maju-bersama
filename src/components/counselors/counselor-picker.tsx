@@ -5,6 +5,7 @@ import {
   type ConsultMode,
   type CounselorProfile,
 } from "@/lib/counselors/directory";
+import { CounselorAvatar } from "./counselor-avatar";
 
 export function CounselorBadge({ profile }: { profile: CounselorProfile }) {
   return profile.isSimulasi ? (
@@ -89,6 +90,7 @@ export function CounselorPicker({
                 onChange={() => onSelect(profile.id)}
                 className="mt-1 shrink-0"
               />
+              <CounselorAvatar profile={profile} size={52} />
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[0.875rem] font-bold text-[#2D2A26]">

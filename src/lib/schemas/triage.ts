@@ -21,8 +21,16 @@ export const SELF_CARE_STEP_IDS = selfCareSteps.map((s) => s.id) as [
 
 export const SelfCareStepIdSchema = z.enum(SELF_CARE_STEP_IDS);
 
-/** Kebutuhan pengguna: hanya ingin didengar atau butuh saran (dipilih pengguna / ditebak AI). */
-export const SupportNeedSchema = z.enum(["didengar", "solusi", "belum_jelas"]);
+/**
+ * Kebutuhan pengguna (dipilih pengguna / ditebak AI): didengar saja, butuh saran,
+ * atau "seimbang" = didengar sambil dibantu mencari jalan keluar.
+ */
+export const SupportNeedSchema = z.enum([
+  "didengar",
+  "seimbang",
+  "solusi",
+  "belum_jelas",
+]);
 
 /**
  * Jenis stres (internal, TIDAK pernah ditampilkan sebagai label ke pengguna):

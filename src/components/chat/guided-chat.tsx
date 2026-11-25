@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
 import { detectViolenceSignal } from "@/lib/ai/domain-knowledge";
 import { ViolenceSafetyCard } from "@/components/safety/violence-safety-card";
 import { SupportNeedPicker } from "./support-need-picker";
+import { SupportModeSwitch } from "./support-mode-switch";
+import { resolveEffectiveNeed } from "@/lib/ai/support-intent";
 import { TopicPicker } from "./topic-picker";
 import { getStoryTopic, resolveConversationTopics } from "@/lib/ai/story-topics";
 import { TopicShiftHint } from "./topic-shift-hint";
@@ -45,7 +47,12 @@ import {
   type LiraEmotionState,
 } from "../mascot/lira-mascot";
 import { LiraLiveStage } from "./lira-live-stage";
+import { ChatModeSwitch, type ChatMode } from "./chat-mode-switch";
 import { useLiraVoice } from "@/lib/audio/lira-voice";
+import {
+  resumeFollowUpFromLink,
+  scheduleFollowUpIfEnabled,
+} from "@/lib/reminders/client";
 
 const _UNLIMITED_TURNS = true;
 void _UNLIMITED_TURNS;
@@ -75,6 +82,12 @@ export function GuidedChat() {
   const selectedTopics = useSessionStore((s) => s.selectedTopics);
   const setSelectedTopics = useSessionStore((s) => s.setSelectedTopics);
   const setSupportNeed = useSessionStore((s) => s.setSupportNeed);
+  const announceSupportNeed = useSessionStore((s) => s.announceSupportNeed);
+  const autoSwitchSupportNeed = useSessionStore((s) => s.autoSwitchSupportNeed);
+  const needAutoSwitchedFrom = useSessionStore((s) => s.needAutoSwitchedFrom);
+  const choiceBubbles = useSessionStore((s) => s.choiceBubbles);
+  const followUpActive = useSessionStore((s) => s.followUpActive);
+  const startFollowUpSession = useSessionStore((s) => s.startFollowUpSession);
 
   const setStage = useSessionStore((s) => s.setStage);
   const addMessage = useSessionStore((s) => s.addMessage);
@@ -103,6 +116,13 @@ export function GuidedChat() {
   const logRef = useRef<HTMLDivElement>(null);
   const lastCompositionEndRef = useRef<number | null>(null);
   const prevStageRef = useRef(stage);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const sendMessageRef = useRef<
     (
       textToSend: string,
@@ -145,6 +165,10 @@ export function GuidedChat() {
   const userTurnCount = messages.filter((m) => m.role === "user").length;
   const [needPickerDismissed, setNeedPickerDismissed] = useState(false);
   const [editingTopics, setEditingTopics] = useState(false);
+  // Sinyal samar bahwa pengguna mulai mencari jalan keluar: tawarkan bantuan, jangan langsung memberi saran.
+  const [solutionOfferOpen, setSolutionOfferOpen] = useState(false);
+  // Hanya berlaku di layar kecil: null = belum memilih, "vn" = suara, "text" = ketik.
+  const [chatMode, setChatMode] = useState<ChatMode | null>(null);
   const showTopicPicker = selectedTopics.length === 0 || editingTopics;
   const [dismissedTopicSuggestion, setDismissedTopicSuggestion] = useState<
     string | null
@@ -168,6 +192,10 @@ export function GuidedChat() {
     !voice.isRecording &&
     !isStreaming &&
     !isAnalyzing;
+
+  // Mode voice note (mobile): kolom ketik disembunyikan, kecuali suara belum terbaca dan perlu dilengkapi.
+  const vnOnlyMobile =
+    chatMode === "vn" && !voice.draft && !transcriptRequiredError;
 
   // textarea tumbuh otomatis sampai 5 baris (DESIGN 9.3)
   useEffect(() => {
@@ -269,6 +297,15 @@ export function GuidedChat() {
       setInput("");
     }
 
+    // Pilihan awal hanya titik mulai: permintaan saran / didengar saja menggeser mode Lira.
+    const effective = resolveEffectiveNeed(supportNeed, trimmed);
+    if (effective.switched) {
+      autoSwitchSupportNeed(effective.need, supportNeed);
+      setSolutionOfferOpen(false);
+    } else if (effective.intent === "soft" && supportNeed === "didengar") {
+      setSolutionOfferOpen(true);
+    }
+
     setIsStreaming(true);
 
     try {
@@ -278,7 +315,7 @@ export function GuidedChat() {
         body: JSON.stringify({
           messages: toApiChatMessages(updatedHistory),
           sessionToken,
-          kebutuhan: supportNeed,
+          kebutuhan: effective.need,
           topik: selectedTopics,
         }),
       });
@@ -338,7 +375,12 @@ export function GuidedChat() {
             if (event.signal === "ambiguous") {
               setCrisisSignal("ambiguous");
             }
-            if (liraVoice.autoSpeakEnabled && accumulated.trim()) {
+            // Jangan bicara jika pengguna sudah pindah halaman saat balasan masih mengalir.
+            if (
+              mountedRef.current &&
+              liraVoice.autoSpeakEnabled &&
+              accumulated.trim()
+            ) {
               const replyEmotion = inferLiraEmotionFromText(
                 trimmed,
                 "listening",
@@ -369,6 +411,19 @@ export function GuidedChat() {
   useEffect(() => {
     sendMessageRef.current = sendMessage;
   });
+
+  // Tautan pengingat WhatsApp (?lanjut=...): buka chat yang sudah memahami konteks ceritanya.
+  const followUpHandledRef = useRef(false);
+  useEffect(() => {
+    if (!connectedUserForGate || followUpHandledRef.current) return;
+    const token = new URLSearchParams(window.location.search).get("lanjut");
+    if (!token) return;
+    followUpHandledRef.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    void resumeFollowUpFromLink(token).then((ctx) => {
+      if (ctx) startFollowUpSession(ctx);
+    });
+  }, [connectedUserForGate, startFollowUpSession]);
 
   // Tanpa mode tamu: halaman ini dilindungi proxy. Sambil menunggu data akun dimuat oleh header,
   // tampilkan status singkat (bukan layar persetujuan tamu seperti sebelumnya).
@@ -476,6 +531,14 @@ export function GuidedChat() {
 
       setManualFallbackNotice(false);
       setTriageResult(parsedClassify.data);
+      // Tindak lanjut WhatsApp esok hari (hanya bila pengguna mengaktifkannya; tidak untuk krisis akut).
+      if (parsedClassify.data.level !== "krisis_akut") {
+        void scheduleFollowUpIfEnabled({
+          topics: selectedTopics,
+          supportNeed: parsedClassify.data.kebutuhan,
+          contextNote: parsedClassify.data.ringkasan_satu_kalimat,
+        });
+      }
     } catch {
       await extractAndOpenReview(true);
     } finally {
@@ -809,10 +872,15 @@ export function GuidedChat() {
             onToggleAutoSpeak={liraVoice.toggleAutoSpeak}
             onMascotSpeakToggle={handleMascotSpeakToggle}
             onStopSpeaking={liraVoice.stop}
+            modeSlot={<ChatModeSwitch mode={chatMode} onChange={setChatMode} />}
           />
 
           {/* Kolom Kanan: Panel Percakapan Real-Time */}
-          <div className="lira-chat-panel">
+          <div
+            className={`lira-chat-panel ${
+              !showTopicPicker && chatMode === null ? "max-md:hidden" : ""
+            }`}
+          >
             {/* Header Chat Panel */}
             <div
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
@@ -844,6 +912,7 @@ export function GuidedChat() {
                     <button
                       type="button"
                       className="btn-text text-xs"
+                      disabled={isStreaming || isAnalyzing}
                       onClick={() => setEditingTopics(true)}
                     >
                       Ubah
@@ -851,20 +920,18 @@ export function GuidedChat() {
                   </p>
                 )}
                 {supportNeed !== "belum_jelas" && (
-                  <p className="mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                    {supportNeed === "didengar" ? "Didengar saja" : "Butuh saran"}
-                    {" · "}
-                    <button
-                      type="button"
-                      className="btn-text text-xs"
-                      onClick={() => {
-                        setSupportNeed("belum_jelas");
-                        setNeedPickerDismissed(false);
-                      }}
-                    >
-                      Ubah
-                    </button>
-                  </p>
+                  <SupportModeSwitch
+                    value={supportNeed}
+                    autoSwitchedFrom={needAutoSwitchedFrom}
+                    disabled={isStreaming || isAnalyzing}
+                    onChange={(next) => {
+                      setSupportNeed(next);
+                      setSolutionOfferOpen(false);
+                    }}
+                    onUndo={() => {
+                      if (needAutoSwitchedFrom) setSupportNeed(needAutoSwitchedFrom);
+                    }}
+                  />
                 )}
               </div>
 
@@ -888,7 +955,7 @@ export function GuidedChat() {
               role="log"
               aria-live="polite"
               aria-busy={isStreaming}
-              className="lira-chat-log"
+              className={`lira-chat-log ${chatMode !== "text" ? "max-md:hidden" : ""}`}
               style={{
                 ...(viewportLogHeight
                   ? { maxHeight: `${viewportLogHeight}px` }
@@ -913,8 +980,18 @@ export function GuidedChat() {
                   liraVoice.speakingMessageId === msgId;
 
                 return (
+                  <Fragment key={msgId}>
+                  {choiceBubbles
+                    .filter((c) => c.beforeIndex === idx)
+                    .map((c) => (
+                      <div
+                        key={c.id}
+                        className="flex items-end justify-end gap-2.5"
+                      >
+                        <div className="bubble bubble-user">{c.content}</div>
+                      </div>
+                    ))}
                   <div
-                    key={msgId}
                     className={`flex items-end gap-2.5 ${
                       isUser ? "justify-end" : "justify-start"
                     }`}
@@ -1012,8 +1089,16 @@ export function GuidedChat() {
                       </div>
                     )}
                   </div>
+                  </Fragment>
                 );
               })}
+              {choiceBubbles
+                .filter((c) => c.beforeIndex >= messages.length)
+                .map((c) => (
+                  <div key={c.id} className="flex items-end justify-end gap-2.5">
+                    <div className="bubble bubble-user">{c.content}</div>
+                  </div>
+                ))}
             </div>
 
             {/* Area Notifikasi Galat / Loading & Composer Bawah */}
@@ -1043,13 +1128,82 @@ export function GuidedChat() {
                 />
               )}
 
+              {solutionOfferOpen && supportNeed === "didengar" && (
+                <div
+                  role="group"
+                  aria-label="Tawaran bantuan mencari jalan keluar"
+                  className="rounded-2xl p-3.5"
+                  style={{
+                    backgroundColor: "var(--bg-light)",
+                    border: "1.5px solid var(--border-dark)",
+                  }}
+                >
+                  <p className="text-sm font-semibold text-[#2D2A26]">
+                    Mau Lira bantu pikirin langkahnya juga?
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSupportNeed("seimbang");
+                        setSolutionOfferOpen(false);
+                      }}
+                      className="btn btn-secondary btn-sm rounded-full"
+                    >
+                      Iya, bantu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSolutionOfferOpen(false)}
+                      className="btn-text text-sm"
+                    >
+                      Dengerin aja dulu
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {followUpActive && userTurnCount === 0 && (
+                <div
+                  role="group"
+                  aria-label="Pilih kabarmu hari ini"
+                  className="rounded-2xl p-3.5"
+                  style={{
+                    backgroundColor: "var(--bg-light)",
+                    border: "1.5px solid var(--border-dark)",
+                  }}
+                >
+                  <p className="text-sm font-semibold text-[#2D2A26]">
+                    Gimana kabarmu sekarang?
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {["Sudah lebih baik", "Masih bingung", "Masih sama saja"].map(
+                      (label) => (
+                        <button
+                          key={label}
+                          type="button"
+                          disabled={isStreaming || isAnalyzing}
+                          onClick={() => void sendMessage(label)}
+                          className="btn btn-secondary btn-sm rounded-full"
+                        >
+                          {label}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
+
               {userTurnCount >= 1 &&
                 !showTopicPicker &&
                 supportNeed === "belum_jelas" &&
                 !needPickerDismissed && (
                 <SupportNeedPicker
-                  onSelect={setSupportNeed}
-                  onDismiss={() => setNeedPickerDismissed(true)}
+                  onSelect={announceSupportNeed}
+                  onDismiss={() => {
+                    announceSupportNeed("belum_jelas");
+                    setNeedPickerDismissed(true);
+                  }}
                   disabled={isStreaming || isAnalyzing}
                 />
               )}
@@ -1170,7 +1324,20 @@ export function GuidedChat() {
                   </p>
                 )}
 
-                <div className="flex items-end gap-2 sm:gap-2.5">
+                {chatMode === "vn" && !voice.isRecording && vnOnlyMobile && (
+                  <p
+                    className="t-meta text-center md:hidden"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    Tekan mikrofon untuk mulai merekam. Tekan lagi untuk mengirim.
+                  </p>
+                )}
+
+                <div
+                  className={`flex items-end gap-2 sm:gap-2.5 ${
+                    vnOnlyMobile ? "max-md:justify-center" : ""
+                  }`}
+                >
                   <textarea
                     ref={inputRef}
                     id="chat-input"
@@ -1213,7 +1380,9 @@ export function GuidedChat() {
                         ? "Lira sedang mendengarkan suaramu..."
                         : "Tulis ceritamu di sini..."
                     }
-                    className="input-chat min-w-0 flex-1"
+                    className={`input-chat min-w-0 flex-1 ${
+                      vnOnlyMobile ? "max-md:hidden" : ""
+                    }`}
                   />
                   <VoiceRecordButton
                     isRecording={voice.isRecording}
@@ -1242,7 +1411,9 @@ export function GuidedChat() {
                         ? "Sedang memproses..."
                         : "Kirim pesan"
                     }
-                    className="btn btn-primary shrink-0"
+                    className={`btn btn-primary shrink-0 ${
+                      vnOnlyMobile ? "max-md:hidden" : ""
+                    }`}
                     style={{ width: 48, padding: 0 }}
                   >
                     {isStreaming || isAnalyzing ? (
@@ -1266,7 +1437,10 @@ export function GuidedChat() {
                   </button>
                 </div>
 
-                <p id="chat-hint" className="t-meta">
+                <p
+                  id="chat-hint"
+                  className={`t-meta ${vnOnlyMobile ? "max-md:hidden" : ""}`}
+                >
                   Enter untuk kirim · Shift+Enter untuk baris baru
                 </p>
               </form>

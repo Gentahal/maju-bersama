@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { LoadingSpinner } from "@/components/ui/loading-indicator";
+import { useState, type ReactNode } from "react";
 import {
   getLiraStageMoodInfo,
   LIRA_EMOTION_META,
@@ -26,6 +25,8 @@ interface LiraLiveStageProps {
   onToggleAutoSpeak: () => void;
   onMascotSpeakToggle: () => void;
   onStopSpeaking: () => void;
+  /** Slot di dasar kartu (mis. pilihan mode ngobrol di mobile). */
+  modeSlot?: ReactNode;
 }
 
 /**
@@ -47,6 +48,7 @@ export function LiraLiveStage({
   onToggleAutoSpeak,
   onMascotSpeakToggle,
   onStopSpeaking,
+  modeSlot,
 }: LiraLiveStageProps) {
   const [motionPaused, setMotionPaused] = useState(false);
   // Gelombang "ancang-ancang bicara" saat suara disiapkan: denyut berjalan dari kiri ke kanan.
@@ -320,6 +322,7 @@ export function LiraLiveStage({
           </button>
         )}
       </div>
+      {modeSlot}
     </aside>
   );
 }

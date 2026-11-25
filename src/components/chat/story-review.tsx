@@ -672,12 +672,6 @@ export function StoryReview() {
                     >
                       Lihat status di dasbor
                     </Link>
-                    <Link
-                      href="/counselor"
-                      className="btn btn-secondary btn-sm bg-[#FFFFFF] text-xs"
-                    >
-                      Dasbor psikolog (demo)
-                    </Link>
                   </div>
                 </div>
               )}

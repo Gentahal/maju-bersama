@@ -5,6 +5,7 @@ import crisisKeywordsData from "@/data/crisis-keywords.json";
 import selfCareStepsData from "@/data/self-care-steps.json";
 import servicesData from "@/data/services.json";
 import { getPrismaClient } from "@/lib/db/prisma";
+import { deleteReminderDataForUser } from "@/lib/reminders/store";
 import type { StorySheet } from "@/lib/schemas/story";
 import type {
   ServiceCost,
@@ -879,6 +880,7 @@ export async function deleteConnectedUserAccount(userId: string): Promise<{
       prisma.checkIn.deleteMany({ where: { userId } }),
       prisma.caseTicket.deleteMany({ where: { studentId: userId } }),
     ]);
+    await deleteReminderDataForUser(userId);
     await prisma.user.deleteMany({ where: { id: userId } });
     return {
       deletedCheckIns: deletedCheckIns.count,
@@ -895,6 +897,7 @@ export async function deleteConnectedUserAccount(userId: string): Promise<{
   store.users = store.users.filter((u) => u.id !== userId);
 
   persistStore(store);
+  await deleteReminderDataForUser(userId);
 
   return {
     deletedCheckIns: beforeCheckIns - store.checkIns.length,
