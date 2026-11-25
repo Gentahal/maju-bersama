@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requireRole } from "@/lib/auth/session";
 import { ChatHistoryRequestSchema } from "@/lib/schemas/chat";
 import type { TriageResult } from "@/lib/schemas/triage";
 import {
@@ -44,6 +45,10 @@ function buildFallbackStory(
  * - Agen 3: Handover & Care Agent (Memilih maks. 3 Langkah Mandiri atau mengekstrak JSON Lembar Cerita)
  */
 export async function POST(req: NextRequest) {
+  // Fitur AI hanya untuk pengguna yang sudah masuk (tidak ada lagi mode tamu).
+  const auth = await requireRole(req, ["STUDENT"]);
+  if (!auth.ok) return auth.response;
+
   let body: unknown;
   try {
     body = await req.json();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { homePathForRole } from "@/lib/auth/paths";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -46,9 +47,9 @@ const ROLE_DASHBOARD_LINK: Record<
 export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const hasConsented = useSessionStore((s) => s.hasConsented);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
   const connectedUser = useSessionStore((s) => s.connectedUser);
+  const clearAllData = useSessionStore((s) => s.clearAllData);
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
 
   const [openForPath, setOpenForPath] = useState<string | null>(null);
@@ -85,7 +86,8 @@ export function AppHeader() {
     await fetch("/api/auth/session?action=logout", { method: "DELETE" }).catch(
       () => undefined,
     );
-    setConnectedUser(null);
+    // Bersihkan juga isi percakapan di memori tab saat keluar.
+    clearAllData();
     router.push("/");
   };
 
@@ -106,18 +108,8 @@ export function AppHeader() {
 
   const handleStartStory = () => {
     closeMobileMenu();
-    if (hasConsented) {
-      router.push("/cerita");
-      return;
-    }
-    if (pathname === "/") {
-      const target = document.getElementById("mulai-sesi");
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-        return;
-      }
-    }
-    router.push("/#mulai-sesi");
+    // Tanpa mode tamu: /cerita dilindungi proxy (belum masuk → /masuk, psikolog/admin → dasbornya).
+    router.push(connectedUser ? homePathForRole(connectedUser.role) : "/daftar");
   };
 
   useEffect(() => {
@@ -206,6 +198,11 @@ export function AppHeader() {
               {item.label}
             </Link>
           ))}
+          {!connectedUser && (
+            <Link href="/masuk" className="nav-section-link shrink-0 whitespace-nowrap">
+              Masuk
+            </Link>
+          )}
           {connectedUser && roleNav && (
             <>
               <Link

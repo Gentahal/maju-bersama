@@ -5,7 +5,9 @@ import {
   createCaseTicket,
   DEFAULT_DEMO_PASSWORD,
   DEMO_ACCOUNTS,
+  findOrCreateGoogleUser,
   listCaseTickets,
+  registerConnectedUser,
   resetConnectedStoreForTests,
 } from "@/lib/db/connected-store";
 import {
@@ -31,11 +33,16 @@ describe("K1 — sesi bertanda tangan", () => {
   beforeEach(() => resetConnectedStoreForTests());
 
   it("menerima token valid dan menolak token yang diubah atau kedaluwarsa", () => {
-    const token = createSessionToken("usr-demo-student");
-    expect(verifySessionToken(token)).toBe("usr-demo-student");
+    const token = createSessionToken("usr-demo-student", "STUDENT");
+    expect(verifySessionToken(token)).toEqual({
+      userId: "usr-demo-student",
+      role: "STUDENT",
+    });
 
     const forged = token.replace("usr-demo-student", "usr-demo-admin");
     expect(verifySessionToken(forged)).toBeNull();
+    // Peran di token tidak bisa dinaikkan tanpa merusak tanda tangan
+    expect(verifySessionToken(token.replace(".STUDENT.", ".ADMIN."))).toBeNull();
     expect(verifySessionToken("usr-demo-admin")).toBeNull();
 
     const expiredAt = Date.now() + (SESSION_MAX_AGE_SECONDS + 1) * 1000;
@@ -55,7 +62,7 @@ describe("K1 — sesi bertanda tangan", () => {
 
     // Pastikan akun demo admin ada, lalu cookie bertanda tangan diterima
     await authenticateConnectedUser({ role: "ADMIN" });
-    const signed = createSessionToken(adminId);
+    const signed = createSessionToken(adminId, "ADMIN");
     const user = await getSessionUserFromRequest(
       requestWith({ cookie: `${SESSION_COOKIE_NAME}=${signed}` }),
     );
@@ -78,34 +85,61 @@ describe("K2 & K3 — login email & pembatasan peran", () => {
     ).toBe(true);
   });
 
-  it("registrasi baru selalu STUDENT walau klien meminta ADMIN, dan wajib kata sandi kuat", async () => {
-    const weak = await authenticateConnectedUser({
-      email: "baru@contoh.lira.local",
-      password: "123",
-    });
-    expect(weak.ok).toBe(false);
-
-    const created = await authenticateConnectedUser({
-      email: "penyusup@contoh.lira.local",
+  it("email yang belum terdaftar tidak otomatis dibuatkan akun saat login", async () => {
+    const result = await authenticateConnectedUser({
+      email: "belum.ada@contoh.lira.test",
       password: "KataSandiPanjang1",
-      role: "ADMIN",
     });
-    expect(created.ok && created.user.role).toBe("STUDENT");
+    expect(result.ok).toBe(false);
   });
 });
 
-describe("K4 — akun anonim tamu terisolasi", () => {
+describe("Registrasi & Google — tanpa mode tamu", () => {
   beforeEach(() => resetConnectedStoreForTests());
 
-  it("setiap tamu mendapat akun berbeda dan tidak saling melihat tiket", async () => {
-    const a = await authenticateConnectedUser({ anonymous: true });
-    const b = await authenticateConnectedUser({ anonymous: true });
-    if (!a.ok || !b.ok) throw new Error("akun anonim gagal dibuat");
+  it("registrasi selalu membuat Pengguna, menolak sandi lemah, dan pesan duplikat generik", async () => {
+    const weak = await registerConnectedUser({
+      email: "baru@contoh.lira.test",
+      password: "123",
+      name: "Baru",
+    });
+    expect(weak.ok).toBe(false);
 
+    const created = await registerConnectedUser({
+      email: "Penyusup@Contoh.lira.test",
+      password: "KataSandiPanjang1",
+      name: "Samaran",
+    });
+    expect(created.ok && created.user.role).toBe("STUDENT");
+
+    const dup = await registerConnectedUser({
+      email: DEMO_ACCOUNTS.COUNSELOR.email,
+      password: "KataSandiPanjang1",
+      name: "Coba",
+    });
+    expect(dup.ok).toBe(false);
+    if (!dup.ok) expect(dup.message).not.toMatch(/psikolog|konselor|sudah dipakai/i);
+
+    const login = await authenticateConnectedUser({
+      email: "penyusup@contoh.lira.test",
+      password: "KataSandiPanjang1",
+    });
+    expect(login.ok).toBe(true);
+  });
+
+  it("akun pengguna terisolasi: tidak saling melihat tiket", async () => {
+    const a = await registerConnectedUser({
+      email: "a@contoh.lira.test",
+      password: "KataSandiPanjang1",
+      name: "A",
+    });
+    const b = await registerConnectedUser({
+      email: "b@contoh.lira.test",
+      password: "KataSandiPanjang1",
+      name: "B",
+    });
+    if (!a.ok || !b.ok) throw new Error("registrasi gagal");
     expect(a.user.id).not.toBe(b.user.id);
-    expect(a.user.id).not.toBe(DEMO_ACCOUNTS.STUDENT.id);
-    expect(a.user.role).toBe("STUDENT");
-    expect(a.user.hasPassword).toBe(false);
 
     await createCaseTicket({
       studentId: a.user.id,
@@ -114,13 +148,43 @@ describe("K4 — akun anonim tamu terisolasi", () => {
     });
     expect(await listCaseTickets({ studentId: b.user.id })).toHaveLength(0);
     expect(await listCaseTickets({ studentId: a.user.id })).toHaveLength(1);
+  });
 
-    // Akun anonim tidak bisa dimasuki lewat email + kata sandi demo
-    const hijack = await authenticateConnectedUser({
-      email: a.user.email,
-      password: DEFAULT_DEMO_PASSWORD,
+  it("Google: tolak email belum terverifikasi, minta persetujuan untuk akun baru, tautkan akun lama", async () => {
+    const base = { sub: "g-123", email: "baru.google@contoh.lira.test", name: "G" };
+    expect(
+      await findOrCreateGoogleUser({ ...base, emailVerified: false, consentGiven: true }),
+    ).toEqual({ ok: false, reason: "EMAIL_NOT_VERIFIED" });
+    expect(
+      await findOrCreateGoogleUser({ ...base, emailVerified: true, consentGiven: false }),
+    ).toEqual({ ok: false, reason: "NEEDS_CONSENT" });
+
+    const created = await findOrCreateGoogleUser({
+      ...base,
+      emailVerified: true,
+      consentGiven: true,
     });
-    expect(hijack.ok).toBe(false);
+    expect(created.ok && created.created).toBe(true);
+    expect(created.ok && created.user.role).toBe("STUDENT");
+
+    // Login berikutnya lewat sub yang sama tanpa perlu persetujuan ulang
+    const again = await findOrCreateGoogleUser({
+      ...base,
+      emailVerified: true,
+      consentGiven: false,
+    });
+    expect(again.ok && again.user.id).toBe(created.ok && created.user.id);
+
+    // Psikolog dengan email terdaftar ditautkan, perannya tetap
+    const counselor = await findOrCreateGoogleUser({
+      sub: "g-counselor",
+      email: DEMO_ACCOUNTS.COUNSELOR.email,
+      emailVerified: true,
+      name: "Nadia",
+      consentGiven: false,
+    });
+    expect(counselor.ok && counselor.user.role).toBe("COUNSELOR");
+    expect(counselor.ok && counselor.created).toBe(false);
   });
 });
 

@@ -52,52 +52,50 @@ async function main() {
     new Date(now.getTime() - d * 24 * 60 * 60 * 1000);
   const demoHash = hashPassword(DEFAULT_DEMO_PASSWORD, DEMO_FIXED_SALT);
 
-  // 1. Seed Users (Pengguna Umum, Psikolog/Konselor Profesional, Admin Layanan)
+  // 1. Seed Users — tanpa mode tamu: semua akses lewat akun.
+  //    Email memakai domain cadangan .test (RFC 2606) agar tidak mengenai email sungguhan.
+  //    Kata sandi semua akun demo: DEFAULT_DEMO_PASSWORD (dicantumkan di README untuk juri).
+  const student = (id: string, email: string, name: string, createdDaysAgo: number) => ({
+    id,
+    email,
+    name,
+    role: "STUDENT" as const,
+    faculty: "Pengguna Umum",
+    passwordHash: demoHash,
+    consentAt: daysAgo(createdDaysAgo),
+    createdAt: daysAgo(createdDaysAgo),
+  });
+  const counselor = (id: string, email: string, name: string) => ({
+    id,
+    email,
+    name,
+    role: "COUNSELOR" as const,
+    faculty: "Psikolog & Konselor Profesional (profil simulasi)",
+    passwordHash: demoHash,
+    consentAt: null,
+    createdAt: daysAgo(60),
+  });
   const users = [
-    {
-      id: "usr-demo-student",
-      email: "raka.putra@student.telkomuniversity.ac.id",
-      name: "Raka Putra",
-      role: "STUDENT" as const,
-      faculty: "Pengguna Umum",
-      passwordHash: demoHash,
-      createdAt: daysAgo(14),
-    },
-    {
-      id: "usr-student-2",
-      email: "alya.sari@student.telkomuniversity.ac.id",
-      name: "Alya (Nama Panggilan)",
-      role: "STUDENT" as const,
-      faculty: "Pengguna Umum",
-      passwordHash: demoHash,
-      createdAt: daysAgo(10),
-    },
-    {
-      id: "usr-student-3",
-      email: "dimas.pradana@student.telkomuniversity.ac.id",
-      name: "Dimas (Samaran)",
-      role: "STUDENT" as const,
-      faculty: "Pengguna Umum",
-      passwordHash: demoHash,
-      createdAt: daysAgo(8),
-    },
-    {
-      id: "usr-demo-counselor",
-      email: "nadia.psikolog@telkomuniversity.ac.id",
-      name: "Nadia Kusuma, M.Psi., Psikolog",
-      role: "COUNSELOR" as const,
-      faculty: "Praktik Psikolog & Konselor Profesional",
-      passwordHash: demoHash,
-      createdAt: daysAgo(30),
-    },
+    // Pengguna (STUDENT)
+    student("usr-demo-student", "raka@lira.test", "Raka Putra", 30),
+    student("usr-student-2", "alya@lira.test", "Alya (Nama Panggilan)", 21),
+    student("usr-student-3", "dimas@lira.test", "Dimas (Samaran)", 14),
+    student("usr-student-4", "nadya@lira.test", "Nadya", 7),
+    // Psikolog/Konselor — terhubung ke profil di src/data/counselors.json (userId)
+    counselor("usr-demo-counselor", "nadia.kusuma@lira.test", "Nadia Kusuma, M.Psi., Psikolog"),
+    counselor("usr-counselor-bima", "bima.pratama@lira.test", "Bima Pratama, M.Psi., Psikolog"),
+    counselor("usr-counselor-sari", "sari.wulandari@lira.test", "Sari Wulandari, S.Psi., M.Pd., Konselor"),
+    counselor("usr-counselor-rahmat", "rahmat.hidayat@lira.test", "Rahmat Hidayat, M.Psi., Psikolog"),
+    // Admin layanan
     {
       id: "usr-demo-admin",
-      email: "admin.kemahasiswaan@telkomuniversity.ac.id",
+      email: "admin@lira.test",
       name: "Admin Layanan LIRA",
       role: "ADMIN" as const,
       faculty: "Tim Pengelola Layanan",
       passwordHash: demoHash,
-      createdAt: daysAgo(30),
+      consentAt: null,
+      createdAt: daysAgo(90),
     },
   ];
 
@@ -110,11 +108,13 @@ async function main() {
         role: u.role,
         faculty: u.faculty,
         passwordHash: u.passwordHash,
+        consentAt: u.consentAt,
       },
       create: u,
     });
   }
-  console.log(`✔ ${users.length} akun pengguna (Pengguna, Psikolog/Konselor, Admin) di-seed.`);
+  console.log(`✔ ${users.length} akun di-seed (4 pengguna, 4 psikolog/konselor, 1 admin).`);
+  console.log(`  Kata sandi demo: ${DEFAULT_DEMO_PASSWORD}`);
 
   // 2. Seed CheckIns
   const checkIns = [
@@ -205,6 +205,8 @@ async function main() {
       studentAlias: "Dimas (Samaran)",
       studentFaculty: "Pengguna Umum",
       counselorId: "usr-demo-counselor",
+      counselorProfileId: "sim-nadia-kusuma",
+      consultMode: "daring",
       aiTriageLevel: "KRISIS" as const,
       finalTriageLevel: "KRISIS" as const,
       isOverridden: false,
@@ -248,9 +250,11 @@ async function main() {
     {
       id: "TCK-2026-0102",
       studentId: "usr-demo-student",
-      studentAlias: "Raka Putra",
+      studentAlias: "Raka (Samaran)",
       studentFaculty: "Pengguna Umum",
       counselorId: "usr-demo-counselor",
+      counselorProfileId: "sim-nadia-kusuma",
+      consultMode: "luring",
       aiTriageLevel: "PROFESIONAL" as const,
       finalTriageLevel: "PROFESIONAL" as const,
       isOverridden: false,
@@ -281,6 +285,8 @@ async function main() {
       studentAlias: "Alya (Nama Panggilan)",
       studentFaculty: "Pengguna Umum",
       counselorId: null,
+      counselorProfileId: null,
+      consultMode: "daring",
       aiTriageLevel: "RINGAN" as const,
       finalTriageLevel: "PROFESIONAL" as const,
       isOverridden: true,
@@ -320,6 +326,8 @@ async function main() {
         rawTranscriptJson: t.rawTranscriptJson,
         status: t.status,
         counselorNotes: t.counselorNotes,
+        counselorProfileId: t.counselorProfileId,
+        consultMode: t.consultMode,
       },
       create: t,
     });

@@ -7,7 +7,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -34,6 +35,8 @@ model User {
   email        String       @unique
   name         String       // Dapat menggunakan nama panggilan / samaran
   passwordHash String?      // Hash kata sandi terenkripsi (scrypt / bcrypt) untuk Mode Terhubung
+  googleSub    String?      @unique // ID akun Google (claim `sub`), bukan email
+  consentAt    DateTime?    // Waktu pengguna menyetujui 18+ & pemrosesan data saat mendaftar
   role         Role         @default(STUDENT)
   faculty      String?      // Opsional untuk agregasi tren kampus
   checkIns     CheckIn[]

@@ -88,7 +88,7 @@
       "infoBiaya": "Simulasi — tidak ada transaksi",
       "whatsappPraktik": null,
       "jadwal": "Selasa–Sabtu, 13.00–20.00 WIB",
-      "userId": null,
+      "userId": "usr-counselor-bima",
       "isSimulasi": true,
       "persetujuanTampil": {
         "disetujui": false,
@@ -122,7 +122,7 @@
       "infoBiaya": "Simulasi — tidak ada transaksi",
       "whatsappPraktik": null,
       "jadwal": "Senin–Kamis, 08.00–15.00 WIB",
-      "userId": null,
+      "userId": "usr-counselor-sari",
       "isSimulasi": true,
       "persetujuanTampil": {
         "disetujui": false,
@@ -153,7 +153,7 @@
       "infoBiaya": "Simulasi — alur rujukan BPJS melalui FKTP",
       "whatsappPraktik": null,
       "jadwal": "Rabu–Sabtu, 09.00–14.00 WIB",
-      "userId": null,
+      "userId": "usr-counselor-rahmat",
       "isSimulasi": true,
       "persetujuanTampil": {
         "disetujui": false,

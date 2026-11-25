@@ -256,10 +256,10 @@ export function StudentDashboard() {
               <span>Masuk Akun Demo Pengguna</span>
             </button>
             <Link
-              href="/cerita"
+              href="/masuk?next=%2Fdasbor"
               className="btn btn-secondary w-full sm:w-auto"
             >
-              Mulai sebagai Tamu
+              Masuk dengan akunmu
             </Link>
           </div>
         </section>

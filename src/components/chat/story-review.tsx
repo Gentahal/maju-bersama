@@ -138,7 +138,6 @@ export function StoryReview() {
 
   // Handover ke Konselor (PRD v1.4 F4 Opsi 3 & F8)
   const connectedUser = useSessionStore((s) => s.connectedUser);
-  const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
   const triageResult = useSessionStore((s) => s.triageResult);
   const crisisSignal = useSessionStore((s) => s.crisisSignal);
   const messages = useSessionStore((s) => s.messages);
@@ -183,28 +182,12 @@ export function StoryReview() {
     setIsSendingTicket(true);
     setTicketError(null);
     try {
-      // Mode Tamu: buat akun anonim PRIBADI yang terisolasi (bukan akun demo bersama),
-      // sehingga cerita tamu lain tidak pernah terlihat satu sama lain.
+      // Tanpa mode tamu: pengirim selalu pengguna yang sudah masuk.
       if (!connectedUser) {
-        const loginRes = await fetch("/api/auth/session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            anonymous: true,
-            name: studentAlias.trim() || "Pengguna (Samaran)",
-          }),
-        });
-        if (!loginRes.ok) {
-          setTicketError(
-            "Belum bisa mengirim sekarang. Kamu tetap bisa unduh PDF atau kirim lewat WhatsApp.",
-          );
-          return;
-        }
-        const loginData = (await loginRes.json()) as {
-          user: NonNullable<typeof connectedUser>;
-        };
-        setConnectedUser(loginData.user);
-      } else if (connectedUser.role !== "STUDENT") {
+        setTicketError("Sesi berakhir. Masuk lagi untuk mengirim cerita.");
+        return;
+      }
+      if (connectedUser.role !== "STUDENT") {
         setTicketError(
           "Kamu sedang masuk sebagai psikolog atau admin. Keluar dulu untuk mengirim cerita.",
         );

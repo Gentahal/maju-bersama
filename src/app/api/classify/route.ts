@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requireRole } from "@/lib/auth/session";
 import { ChatHistoryRequestSchema } from "@/lib/schemas/chat";
 import { scanConversationForCrisis } from "@/lib/safety/crisis-detector";
 import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
@@ -13,6 +14,10 @@ import { AiServiceError } from "@/lib/ai/hermes";
 export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
+  // Fitur AI hanya untuk pengguna yang sudah masuk (tidak ada lagi mode tamu).
+  const auth = await requireRole(req, ["STUDENT"]);
+  if (!auth.ok) return auth.response;
+
   let body: unknown;
   try {
     body = await req.json();
