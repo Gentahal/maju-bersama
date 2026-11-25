@@ -14,7 +14,7 @@ import {
   type StorySheet,
 } from "@/lib/schemas/story";
 import type { CrisisSignalType } from "@/lib/safety/crisis-detector";
-import { buildTopicOpening } from "@/lib/ai/story-topics";
+import { buildTopicOpening, getStoryTopic, OTHER_TOPIC_ID } from "@/lib/ai/story-topics";
 
 export type SessionStage =
   | "chat"
@@ -31,6 +31,18 @@ export interface ClientConnectedUser {
   faculty: string | null;
 }
 
+/**
+ * Pilihan pengguna lewat tombol (kategori / kebutuhan) yang ditampilkan sebagai bubble di chat.
+ * Disimpan terpisah dari `messages` agar tidak ikut dihitung sebagai cerita pengguna
+ * (kedalaman percakapan, deteksi topik, dan riwayat yang dikirim ke AI tidak terpengaruh).
+ */
+export interface ChoiceBubble {
+  id: string;
+  content: string;
+  /** Muncul tepat sebelum pesan ke-`beforeIndex` pada `messages`. */
+  beforeIndex: number;
+}
+
 interface SessionState {
   // Ephemeral Guest Mode state — never persisted to localStorage/sessionStorage (PRD F7)
   sessionToken: string;
@@ -39,6 +51,11 @@ interface SessionState {
   ageStatus: "unset" | "adult_18_plus" | "under_18";
   stage: SessionStage;
   messages: SessionChatMessage[];
+  choiceBubbles: ChoiceBubble[];
+  /** Sesi lanjutan dari pengingat WhatsApp: tampilkan pilihan cepat sampai pengguna membalas. */
+  followUpActive: boolean;
+  /** Kebutuhan sebelum Lira beralih otomatis (mis. didengar → seimbang); dipakai untuk tombol "kembali". */
+  needAutoSwitchedFrom: SupportNeed | null;
   depthStep: number; // 0 (surface) -> 5 (deepest), returns to 0 on surfacing
   crisisSignal: CrisisSignalType;
   emergencyDialogOpen: boolean;
@@ -62,6 +79,16 @@ interface SessionState {
   /** Kebutuhan yang dipilih pengguna: didengar saja / butuh saran. */
   supportNeed: SupportNeed;
   setSupportNeed: (need: SupportNeed) => void;
+  /** Pilihan kebutuhan lewat tombol: tampil sebagai bubble pengguna + balasan singkat Lira. */
+  announceSupportNeed: (need: SupportNeed) => void;
+  /** Lira beralih otomatis karena permintaan pengguna di pesannya; `from` disimpan agar bisa dikembalikan. */
+  autoSwitchSupportNeed: (next: SupportNeed, from: SupportNeed) => void;
+  /** Memulai sesi lanjutan dari tautan pengingat WhatsApp dengan konteks cerita sebelumnya. */
+  startFollowUpSession: (context: {
+    topics: string[];
+    supportNeed: SupportNeed;
+    contextNote: string;
+  }) => void;
   /** Topik cerita yang dipilih pengguna sebelum bercerita (maks. 2). */
   selectedTopics: string[];
   setSelectedTopics: (topics: string[]) => void;
@@ -98,6 +125,30 @@ function revokeMessageVoiceNotes(messages: ReadonlyArray<SessionChatMessage>) {
   }
 }
 
+const SUPPORT_NEED_CHOICE_TEXT: Record<SupportNeed, string> = {
+  didengar: "Aku mau didengar saja dulu",
+  seimbang: "Aku mau didengar, tapi juga dibantu cari jalan keluar",
+  solusi: "Aku butuh saran",
+  belum_jelas: "Aku belum tahu",
+};
+
+const SUPPORT_NEED_ACK_TEXT: Record<SupportNeed, string> = {
+  didengar:
+    "Oke, aku dengerin dulu ya. Cerita aja sepuasnya, nggak perlu buru-buru cari jalan keluar. Kalau di tengah cerita kamu butuh saran, bilang aja, aku siap bantu.",
+  seimbang:
+    "Oke, aku dengerin sambil bantu pikirin jalan keluarnya. Cerita aja dulu, nanti aku kasih ide kecil yang bisa dicoba.",
+  solusi:
+    "Siap, kita pikirin langkahnya bareng-bareng. Ceritain dulu bagian yang paling bikin bingung, nanti kita cari jalan keluarnya pelan-pelan.",
+  belum_jelas:
+    "Nggak apa-apa kalau belum tahu. Cerita aja dulu. Nanti kalau kamu mau sekadar didengerin atau butuh saran, kita sesuaikan.",
+};
+
+function topicLabels(topicIds: ReadonlyArray<string>): string {
+  return topicIds
+    .map((id) => getStoryTopic(id)?.label ?? id)
+    .join(" dan ");
+}
+
 const INITIAL_ASSISTANT_GREETING: SessionChatMessage = {
   id: "greeting-1",
   role: "assistant",
@@ -112,6 +163,9 @@ export const useSessionStore = create<SessionState>()((set) => ({
   ageStatus: "unset",
   stage: "chat",
   messages: [INITIAL_ASSISTANT_GREETING],
+  choiceBubbles: [],
+  followUpActive: false,
+  needAutoSwitchedFrom: null,
   depthStep: 1,
   crisisSignal: "none",
   emergencyDialogOpen: false,
@@ -127,24 +181,101 @@ export const useSessionStore = create<SessionState>()((set) => ({
 
   setSelectedTopics: (topics) =>
     set((state) => {
+      const unchanged =
+        topics.length === state.selectedTopics.length &&
+        topics.every((t, i) => t === state.selectedTopics[i]);
+      if (unchanged || topics.length === 0) {
+        return { selectedTopics: topics };
+      }
+
       const isFirstChoice = state.selectedTopics.length === 0;
       // Pembuka Lira hanya dikirim saat topik pertama kali dipilih dan belum ada cerita.
       const hasUserMessage = state.messages.some((m) => m.role === "user");
+      const stamp = Date.now();
+      const labels = topicLabels(topics).toLowerCase();
+      const choice: ChoiceBubble = {
+        id: `choice-topic-${stamp}`,
+        content: `Aku mau cerita soal ${labels}`,
+        beforeIndex: state.messages.length,
+      };
+      // Pembuka Lira hanya sekali; mengganti topik berikutnya cukup menampilkan pilihan pengguna.
       const opening: SessionChatMessage | null =
-        isFirstChoice && !hasUserMessage && topics.length > 0
+        isFirstChoice && !hasUserMessage
           ? {
-              id: `topic-opening-${Date.now()}`,
+              id: `topic-opening-${stamp}`,
               role: "assistant",
               content: buildTopicOpening(topics),
             }
           : null;
       return {
         selectedTopics: topics,
+        choiceBubbles: [...state.choiceBubbles, choice],
         messages: opening ? [...state.messages, opening] : state.messages,
       };
     }),
 
-  setSupportNeed: (supportNeed) => set({ supportNeed }),
+  setSupportNeed: (supportNeed) => set({ supportNeed, needAutoSwitchedFrom: null }),
+
+  autoSwitchSupportNeed: (next, from) =>
+    set({ supportNeed: next, needAutoSwitchedFrom: from }),
+
+
+  startFollowUpSession: ({ topics, supportNeed, contextNote }) =>
+    set((state) => {
+      revokeMessageVoiceNotes(state.messages);
+      const note = contextNote.trim();
+      return {
+        sessionToken: createEphemeralToken(),
+        stage: "chat",
+        messages: [
+          {
+            id: `followup-${Date.now()}`,
+            role: "assistant",
+            content: note
+              ? `Hai, senang kamu balik lagi. Kemarin kamu sempat cerita: "${note}". Gimana kabarmu hari ini?`
+              : "Hai, senang kamu balik lagi. Kemarin kamu sempat cerita ke aku. Gimana kabarmu hari ini?",
+          },
+        ],
+        choiceBubbles: [],
+        followUpActive: true,
+        depthStep: 1,
+        crisisSignal: "none",
+        emergencyDialogOpen: false,
+        triageResult: null,
+        supportNeed,
+        selectedTopics: topics.length > 0 ? topics : [OTHER_TOPIC_ID],
+        storySheet: { ...DEFAULT_STORY_SHEET },
+        storySelection: { ...DEFAULT_STORY_SELECTION },
+        manualFallbackNotice: false,
+        confidenceBefore: null,
+        confidenceAfter: null,
+        followUpIntent7Days: null,
+      };
+    }),
+
+  announceSupportNeed: (supportNeed) =>
+    set((state) => {
+      const stamp = Date.now();
+      return {
+        supportNeed,
+        choiceBubbles: [
+          ...state.choiceBubbles,
+          {
+            id: `choice-need-${stamp}`,
+            content: SUPPORT_NEED_CHOICE_TEXT[supportNeed],
+            beforeIndex: state.messages.length,
+          },
+        ],
+        messages: [
+          ...state.messages,
+          {
+            id: `need-ack-${stamp}`,
+            role: "assistant",
+            content: SUPPORT_NEED_ACK_TEXT[supportNeed],
+          },
+        ],
+      };
+    }),
 
   acceptOnboarding: () =>
     set({
@@ -249,6 +380,9 @@ export const useSessionStore = create<SessionState>()((set) => ({
         sessionToken: createEphemeralToken(),
         stage: "chat",
         messages: [INITIAL_ASSISTANT_GREETING],
+        choiceBubbles: [],
+        followUpActive: false,
+        needAutoSwitchedFrom: null,
         depthStep: 1,
         crisisSignal: "none",
         emergencyDialogOpen: false,
@@ -274,6 +408,9 @@ export const useSessionStore = create<SessionState>()((set) => ({
         ageStatus: "unset",
         stage: "chat",
         messages: [INITIAL_ASSISTANT_GREETING],
+        choiceBubbles: [],
+        followUpActive: false,
+        needAutoSwitchedFrom: null,
         depthStep: 1,
         crisisSignal: "none",
         emergencyDialogOpen: false,

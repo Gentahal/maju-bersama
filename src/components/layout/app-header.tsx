@@ -9,6 +9,9 @@ import {
   type ClientConnectedUser,
 } from "@/store/session-store";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
+import { stopLiraSpeech } from "@/lib/audio/lira-voice";
+import { ProfileMenu } from "./profile-menu";
+import { ROLE_NAV } from "./role-nav";
 
 const SECTION_NAV_ITEMS = [
   { href: "/#cara-kerja", id: "cara-kerja", label: "Cara kerja" },
@@ -17,32 +20,27 @@ const SECTION_NAV_ITEMS = [
   { href: "/#keamanan", id: "keamanan", label: "Keamanan" },
 ];
 
-const ROLE_DASHBOARD_LINK: Record<
-  ClientConnectedUser["role"],
-  { href: string; label: string; badge: string }
-> = {
-  STUDENT: {
-    href: "/dasbor",
-    label: "Dasbor",
-    badge: "Pengguna",
-  },
-  COUNSELOR: {
-    href: "/counselor",
-    label: "Psikolog / Konselor",
-    badge: "Psikolog / Konselor",
-  },
-  ADMIN: {
-    href: "/admin",
-    label: "Admin",
-    badge: "Admin",
-  },
-};
+const CHEVRON = (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="m9 18 6-6-6-6" />
+  </svg>
+);
 
 /**
- * Header navigasi editorial LIRA:
- * - Kiri: Maskot Lira + wordmark serif "LIRA".
- * - Tengah: Tautan langsung ke section landing page (Cara kerja, Mengenal LIRA, Ekspresi, Keamanan).
- * - Kanan: Tombol peach "Butuh bantuan segera?" (F6) + tombol mustard "Mulai bercerita".
+ * Header navigasi LIRA dengan tampilan berbeda per kondisi akun:
+ * - Tamu (landing): tautan section + Masuk + "Mulai bercerita".
+ * - Pengguna / Psikolog / Admin: tautan sesuai peran + ikon profil
+ *   (pilihan: ke dasbor atau keluar) sebagai ganti "Mulai bercerita".
  */
 export function AppHeader() {
   const pathname = usePathname();
@@ -51,6 +49,10 @@ export function AppHeader() {
   const connectedUser = useSessionStore((s) => s.connectedUser);
   const clearAllData = useSessionStore((s) => s.clearAllData);
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
+
+  // Hindari kedipan tampilan tamu sebelum status login diketahui.
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const authReady = sessionChecked || connectedUser !== null;
 
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const mobileMenuOpen = openForPath === pathname;
@@ -67,7 +69,10 @@ export function AppHeader() {
           setConnectedUser(data.user ?? null);
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setSessionChecked(true);
+      });
     return () => {
       active = false;
     };
@@ -83,6 +88,7 @@ export function AppHeader() {
 
   const handleLogout = async () => {
     closeMobileMenu();
+    stopLiraSpeech();
     await fetch("/api/auth/session?action=logout", { method: "DELETE" }).catch(
       () => undefined,
     );
@@ -141,9 +147,8 @@ export function AppHeader() {
     };
   }, [mobileMenuOpen]);
 
-  const roleNav = connectedUser
-    ? ROLE_DASHBOARD_LINK[connectedUser.role]
-    : null;
+  const roleNav = connectedUser ? ROLE_NAV[connectedUser.role] : null;
+  const isGuest = authReady && !connectedUser;
 
   return (
     <header ref={headerRef} className="site-header">
@@ -151,80 +156,65 @@ export function AppHeader() {
         {/* Kiri: Maskot Lira + Wordmark LIRA */}
         <div className="flex min-w-0 shrink-0 items-center gap-3">
           <Link
-            href="/"
+            href={roleNav ? roleNav.dashboard.href : "/"}
             onClick={(e) => {
               closeMobileMenu();
-              if (pathname === "/") {
+              if (!roleNav && pathname === "/") {
                 e.preventDefault();
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }
             }}
-            aria-label="LIRA — beranda"
+            aria-label={roleNav ? "LIRA — dasbor" : "LIRA — beranda"}
             className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-[8px] pr-1 whitespace-nowrap"
             style={{ color: "var(--text-primary)", textDecoration: "none" }}
           >
             <LiraMascot state="welcome" size={44} animated={false} decorative />
             <span
-              className="text-[1.625rem] leading-none font-semibold tracking-[2px] sm:text-[1.875rem]"
+              className={`text-[1.625rem] leading-none font-semibold tracking-[2px] sm:text-[1.875rem] ${
+                roleNav ? "max-[400px]:hidden" : ""
+              }`}
               style={{ fontFamily: "var(--font-serif-editorial)" }}
             >
               LIRA
             </span>
           </Link>
-
-          {connectedUser && roleNav && (
-            <Link
-              href={roleNav.href}
-              className="chip chip-success hidden shrink-0 px-2.5 py-1 text-[0.75rem] xl:inline-flex"
-              title={`Buka dasbor ${roleNav.badge} (${connectedUser.name})`}
-            >
-              {roleNav.badge}
-            </Link>
-          )}
         </div>
 
-        {/* Tengah: Navigasi Section Desktop (>= 1024px) */}
+        {/* Tengah: navigasi desktop (>= 1024px) */}
         <nav
           aria-label="Navigasi utama"
           className="hidden shrink-0 items-center gap-5 lg:flex xl:gap-7"
         >
-          {SECTION_NAV_ITEMS.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              onClick={(e) => handleSectionNavigate(e, item.id)}
-              className="nav-section-link shrink-0 whitespace-nowrap"
-            >
-              {item.label}
-            </Link>
-          ))}
-          {!connectedUser && (
+          {isGuest &&
+            SECTION_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                onClick={(e) => handleSectionNavigate(e, item.id)}
+                className="nav-section-link shrink-0 whitespace-nowrap"
+              >
+                {item.label}
+              </Link>
+            ))}
+          {isGuest && (
             <Link href="/masuk" className="nav-section-link shrink-0 whitespace-nowrap">
               Masuk
             </Link>
           )}
-          {connectedUser && roleNav && (
-            <>
+          {roleNav &&
+            roleNav.topbarLinks.map((item) => (
               <Link
-                href={roleNav.href}
-                aria-current={pathname === roleNav.href ? "page" : undefined}
-                className="nav-section-link shrink-0 whitespace-nowrap xl:hidden"
+                key={item.href}
+                href={item.href}
+                aria-current={pathname === item.href ? "page" : undefined}
+                className="nav-section-link shrink-0 whitespace-nowrap"
               >
-                {roleNav.label}
+                {item.label}
               </Link>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                className="nav-section-link shrink-0 whitespace-nowrap text-[0.875rem]"
-                title={`Keluar dari akun ${connectedUser.name}`}
-              >
-                Keluar
-              </button>
-            </>
-          )}
+            ))}
         </nav>
 
-        {/* Kanan: Butuh bantuan segera? (Peach Pill) + Mulai bercerita (Mustard CTA) + Hamburger Mobile */}
+        {/* Kanan: Bantuan segera + (Mulai bercerita | ikon profil) + hamburger mobile */}
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
           <button
             type="button"
@@ -241,13 +231,19 @@ export function AppHeader() {
             <span className="min-[440px]:hidden">Bantuan segera</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleStartStory}
-            className="btn btn-primary hidden min-h-[48px] shrink-0 whitespace-nowrap rounded-2xl px-5 py-2.5 text-[0.9375rem] font-semibold sm:inline-flex sm:px-6 sm:text-base"
-          >
-            Mulai bercerita
-          </button>
+          {isGuest && (
+            <button
+              type="button"
+              onClick={handleStartStory}
+              className="btn btn-primary hidden min-h-[48px] shrink-0 whitespace-nowrap rounded-2xl px-5 py-2.5 text-[0.9375rem] font-semibold sm:inline-flex sm:px-6 sm:text-base"
+            >
+              Mulai bercerita
+            </button>
+          )}
+
+          {connectedUser && (
+            <ProfileMenu user={connectedUser} onLogout={handleLogout} />
+          )}
 
           <button
             ref={toggleBtnRef}
@@ -307,7 +303,7 @@ export function AppHeader() {
         </div>
       </div>
 
-      {/* Panel Menu Hamburger untuk Mobile & Tablet (< 1024px) */}
+      {/* Panel menu hamburger untuk mobile & tablet (< 1024px) */}
       {mobileMenuOpen && (
         <nav
           id="mobile-nav-menu"
@@ -320,102 +316,89 @@ export function AppHeader() {
           }}
         >
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-1.5 px-4 py-3 sm:px-6">
-            {SECTION_NAV_ITEMS.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                onClick={(e) => handleSectionNavigate(e, item.id)}
-                className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
-              >
-                <span>{item.label}</span>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+            {isGuest &&
+              SECTION_NAV_ITEMS.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  onClick={(e) => handleSectionNavigate(e, item.id)}
+                  className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
                 >
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </Link>
-            ))}
+                  <span>{item.label}</span>
+                  {CHEVRON}
+                </Link>
+              ))}
 
-            <button
-              type="button"
-              onClick={handleStartStory}
-              className="btn btn-primary mt-1.5 min-h-[46px] w-full rounded-xl text-[0.9375rem] font-semibold sm:hidden"
-            >
-              Mulai bercerita
-            </button>
+            {roleNav &&
+              roleNav.topbarLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMobileMenu}
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
+                >
+                  <span>{item.label}</span>
+                  {CHEVRON}
+                </Link>
+              ))}
 
-            <div
-              className="mt-2 flex flex-wrap gap-2 pt-2.5"
-              style={{ borderTop: "1px solid var(--line-soft)" }}
-            >
-              <Link
-                href="/layanan"
-                onClick={closeMobileMenu}
-                className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
-              >
-                Layanan
-              </Link>
-              <Link
-                href="/tentang"
-                onClick={closeMobileMenu}
-                className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
-              >
-                Tentang &amp; privasi
-              </Link>
-            </div>
-
-            {/* Pintasan Akun Terhubung */}
-            <div
-              className="mt-2 space-y-2 pt-2.5"
-              style={{ borderTop: "1px solid var(--line-soft)" }}
-            >
-              <div className="flex items-center justify-between px-1">
-                <span className="text-xs font-bold tracking-wider uppercase text-[#5C564E]">
-                  Dasbor
-                </span>
-                {connectedUser && (
-                  <button
-                    type="button"
-                    onClick={() => void handleLogout()}
-                    className="btn-text !min-h-[32px] !p-0 text-xs"
+            {isGuest && (
+              <>
+                <Link
+                  href="/masuk"
+                  onClick={closeMobileMenu}
+                  className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
+                >
+                  <span>Masuk</span>
+                  {CHEVRON}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleStartStory}
+                  className="btn btn-primary mt-1.5 min-h-[46px] w-full rounded-xl text-[0.9375rem] font-semibold sm:hidden"
+                >
+                  Mulai bercerita
+                </button>
+                <div
+                  className="mt-2 flex flex-wrap gap-2 pt-2.5"
+                  style={{ borderTop: "1px solid var(--line-soft)" }}
+                >
+                  <Link
+                    href="/layanan"
+                    onClick={closeMobileMenu}
+                    className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
                   >
-                    Keluar
-                  </button>
-                )}
+                    Layanan
+                  </Link>
+                  <Link
+                    href="/tentang"
+                    onClick={closeMobileMenu}
+                    className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
+                  >
+                    Tentang &amp; privasi
+                  </Link>
+                </div>
+              </>
+            )}
+
+            {connectedUser && (
+              <div
+                className="mt-2 flex items-center justify-between px-1 pt-2.5"
+                style={{ borderTop: "1px solid var(--line-soft)" }}
+              >
+                <span className="min-w-0 truncate text-xs font-bold tracking-wider uppercase text-[#5C564E]">
+                  {connectedUser.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="btn-text !min-h-[32px] !p-0 text-xs"
+                >
+                  Keluar
+                </button>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <Link
-                  href="/dasbor"
-                  onClick={closeMobileMenu}
-                  className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
-                >
-                  Pengguna
-                </Link>
-                <Link
-                  href="/counselor"
-                  onClick={closeMobileMenu}
-                  title="Dasbor psikolog"
-                  className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
-                >
-                  Psikolog
-                </Link>
-                <Link
-                  href="/admin"
-                  onClick={closeMobileMenu}
-                  className="btn btn-secondary btn-sm justify-center px-2 py-1.5 text-xs"
-                >
-                  Admin
-                </Link>
-              </div>
-            </div>
+            )}
           </div>
         </nav>
       )}

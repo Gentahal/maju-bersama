@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   getLiraStageMoodInfo,
   LIRA_EMOTION_META,
@@ -23,6 +23,8 @@ interface LiraLiveStageProps {
   onToggleAutoSpeak: () => void;
   onMascotSpeakToggle: () => void;
   onStopSpeaking: () => void;
+  /** Slot di dasar kartu (mis. pilihan mode ngobrol di mobile). */
+  modeSlot?: ReactNode;
 }
 
 /**
@@ -43,6 +45,7 @@ export function LiraLiveStage({
   onToggleAutoSpeak,
   onMascotSpeakToggle,
   onStopSpeaking,
+  modeSlot,
 }: LiraLiveStageProps) {
   const [motionPaused, setMotionPaused] = useState(false);
 
@@ -282,6 +285,7 @@ export function LiraLiveStage({
           </button>
         )}
       </div>
+      {modeSlot}
     </aside>
   );
 }

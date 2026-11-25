@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/session";
+import { findTodayCheckIn } from "@/lib/checkin/today";
 import {
   addStudentCheckIn,
   buildStudentWeeklyPatternSummary,
@@ -73,6 +74,18 @@ export async function POST(req: NextRequest) {
         message: "Pastikan skor suasana hati dan energi bernilai 1 sampai 5.",
       },
       { status: 400 },
+    );
+  }
+
+  // Satu check-in per hari (WIB), ditegakkan juga di server.
+  const existing = await getStudentCheckIns(auth.user.id);
+  if (findTodayCheckIn(existing)) {
+    return NextResponse.json(
+      {
+        errorCode: "ALREADY_CHECKED_IN",
+        message: "Kamu sudah check-in hari ini. Check-in berikutnya bisa besok.",
+      },
+      { status: 409 },
     );
   }
 

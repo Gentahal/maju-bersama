@@ -14,6 +14,7 @@ const PROTECTED: Array<{ prefix: string; roles: SessionRole[] }> = [
   { prefix: "/cerita", roles: ["STUDENT"] },
   { prefix: "/dasbor", roles: ["STUDENT"] },
   { prefix: "/mahasiswa", roles: ["STUDENT"] },
+  { prefix: "/notifikasi", roles: ["STUDENT"] },
   { prefix: "/counselor", roles: ["COUNSELOR"] },
   { prefix: "/admin", roles: ["ADMIN"] },
 ];
@@ -51,6 +52,7 @@ export const config = {
     "/cerita/:path*",
     "/dasbor/:path*",
     "/mahasiswa/:path*",
+    "/notifikasi/:path*",
     "/counselor/:path*",
     "/admin/:path*",
     "/masuk",

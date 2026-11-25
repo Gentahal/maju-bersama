@@ -11,6 +11,9 @@ import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
 import {
   AMBIGUOUS_CRISIS_ADDENDUM,
   GUIDED_CHAT_SYSTEM_PROMPT,
+  NEED_SWITCHED_TO_LISTEN_ADDENDUM,
+  NEED_SWITCHED_TO_SOLUTION_ADDENDUM,
+  SOFT_SOLUTION_OFFER_ADDENDUM,
   SUPPORT_NEED_ADDENDUM,
   VIOLENCE_SAFETY_ADDENDUM,
 } from "@/lib/ai/prompts";
@@ -23,6 +26,7 @@ import {
   resolveConversationTopics,
 } from "@/lib/ai/story-topics";
 import { AiServiceError, streamGuidedChatReply } from "@/lib/ai/hermes";
+import { resolveEffectiveNeed } from "@/lib/ai/support-intent";
 
 export const maxDuration = 30;
 
@@ -129,6 +133,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Konteks tambahan: kebutuhan pengguna, kartu pengetahuan domain, dan sinyal keselamatan
+  // Pilihan awal hanya titik mulai: permintaan saran / didengar saja di pesan terakhir menyesuaikan Lira.
+  const effectiveNeed = resolveEffectiveNeed(kebutuhan, latestUserMsg);
   const violenceDetected = scanConversationForViolence(messages);
   const topicResolution = resolveConversationTopics(
     messages.filter((m) => m.role === "user").map((m) => m.content),
@@ -137,7 +143,16 @@ export async function POST(req: NextRequest) {
   const detectedDomains = topicResolution.domains;
   const systemInstruction = [
     GUIDED_CHAT_SYSTEM_PROMPT,
-    SUPPORT_NEED_ADDENDUM[kebutuhan ?? "belum_jelas"],
+    SUPPORT_NEED_ADDENDUM[effectiveNeed.need],
+    effectiveNeed.switched && effectiveNeed.need === "seimbang"
+      ? NEED_SWITCHED_TO_SOLUTION_ADDENDUM
+      : "",
+    effectiveNeed.switched && effectiveNeed.need === "didengar"
+      ? NEED_SWITCHED_TO_LISTEN_ADDENDUM
+      : "",
+    effectiveNeed.intent === "soft" && effectiveNeed.need === "didengar"
+      ? SOFT_SOLUTION_OFFER_ADDENDUM
+      : "",
     buildTopicAddendum(topik ?? [], topicResolution),
     buildDomainKnowledgeAddendum(detectedDomains),
     preScan.signal === "ambiguous" ? AMBIGUOUS_CRISIS_ADDENDUM : "",

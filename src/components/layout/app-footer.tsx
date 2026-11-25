@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Logo } from "./logo";
 import { useSessionStore } from "@/store/session-store";
+import { ROLE_NAV } from "./role-nav";
 
 /**
  * Kaki halaman Warm Editorial LIRA — ringkas, jujur tentang batas AI,
@@ -10,6 +11,71 @@ import { useSessionStore } from "@/store/session-store";
  */
 export function AppFooter() {
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
+  const connectedUser = useSessionStore((s) => s.connectedUser);
+
+  // Setelah masuk, footer diganti versi ringkas sesuai peran (bukan footer landing).
+  if (connectedUser) {
+    const nav = ROLE_NAV[connectedUser.role];
+    return (
+      <footer
+        className="mt-auto"
+        style={{
+          borderTop: "1.5px solid var(--border-dark)",
+          backgroundColor: "var(--bg-light)",
+        }}
+      >
+        <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-5 px-4 py-7 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <Link
+              href={nav.dashboard.href}
+              className="inline-flex items-center gap-2.5"
+              style={{ color: "var(--text-primary)", textDecoration: "none" }}
+            >
+              <Logo size={28} />
+              <span
+                className="text-xl font-semibold tracking-[2px]"
+                style={{ fontFamily: "var(--font-serif-editorial)" }}
+              >
+                LIRA
+              </span>
+              <span className="chip chip-success px-2 py-0.5 text-[0.6875rem]">
+                {nav.badge}
+              </span>
+            </Link>
+            <ul
+              className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium"
+              role="list"
+            >
+              {nav.footerLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="btn-text">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              {connectedUser.role === "STUDENT" && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setHelpOpen(true)}
+                    className="btn-text"
+                  >
+                    Bantuan segera (119)
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+          <p
+            className="text-[0.8125rem] leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {nav.footerNote} · © 2026 LIRA
+          </p>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer

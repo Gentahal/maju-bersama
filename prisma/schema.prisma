@@ -42,6 +42,8 @@ model User {
   checkIns     CheckIn[]
   tickets      CaseTicket[] @relation("StudentTickets")
   handledCases CaseTicket[] @relation("CounselorTickets")
+  reminderPref ReminderPreference?
+  followUps    FollowUp[]
   createdAt    DateTime     @default(now())
 }
 
@@ -112,3 +114,46 @@ model ServiceDirectoryEntry {
   updatedAt         DateTime @updatedAt
 }
 
+
+// Pengingat WhatsApp dari Lira (opt-in). Nomor hanya dipakai untuk pengingat; pengguna bisa mematikan atau menghapusnya kapan saja.
+model ReminderPreference {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone           String?   // Format internasional tanpa "+", mis. 628123456789
+  phoneVerifiedAt DateTime? // Terisi setelah kode OTP WhatsApp benar
+  enabled         Boolean   @default(false)
+  consentAt       DateTime? // Waktu pengguna menyetujui menerima pengingat
+  decidedAt       DateTime? // Pengguna sudah memilih (aktifkan / lewati) pada onboarding
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+// Kode OTP verifikasi nomor (disimpan sebagai hash, kedaluwarsa singkat).
+model PhoneVerification {
+  id        String   @id @default(cuid())
+  userId    String
+  phone     String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Tindak lanjut esok hari setelah sesi selesai. Hanya berisi catatan konteks singkat yang disetujui pengguna.
+model FollowUp {
+  id          String    @id // Acak 128-bit; dipakai sebagai token tautan WhatsApp (hanya bisa dibuka pemiliknya)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topics      String[]
+  supportNeed String    // "didengar" | "solusi" | "belum_jelas"
+  contextNote String    // Catatan konteks singkat (tanpa isi percakapan mentah)
+  dueAt       DateTime
+  sentAt      DateTime?
+  openedAt    DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([dueAt, sentAt])
+  @@index([userId])
+}

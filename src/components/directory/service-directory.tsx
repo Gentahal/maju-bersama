@@ -77,6 +77,57 @@ function CheckIcon() {
   );
 }
 
+function FilterGroup<T extends string>({
+  id,
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="min-w-0">
+      <p
+        id={id}
+        className="mb-2 text-[0.75rem] font-bold tracking-wider uppercase"
+        style={{ color: "var(--text-secondary)" }}
+      >
+        {label}
+      </p>
+      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+        {options.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(opt.value)}
+              className="chip-filter min-h-[40px] px-3.5 py-1.5 text-[0.8125rem]"
+              style={
+                active
+                  ? {
+                      backgroundColor: "var(--mustard)",
+                      boxShadow: "var(--shadow-xs)",
+                    }
+                  : { backgroundColor: "var(--bg-light)" }
+              }
+            >
+              {active && <CheckIcon />}
+              <span>{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function getCostChipBackground(biaya: string, jenis: string): string {
   if (jenis === "layanan_krisis") return "var(--warm-peach)";
   if (biaya === "gratis") return "var(--mint)";
@@ -159,410 +210,98 @@ export function ServiceDirectory() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
-      {/* Header Judul & Bilah Filter Soft Neo-Brutalism */}
-      <section className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-          <div
-            className="flex shrink-0 items-center justify-center self-start rounded-2xl p-2 sm:self-center"
-            style={{
-              backgroundColor: "var(--bg-light)",
-              border: "1.5px solid var(--border-dark)",
-              boxShadow: "var(--shadow-sm)",
-            }}
-          >
-            <LiraMascot state="curious" size={72} showBadge />
-          </div>
-
-          <div className="min-w-0">
-            <div
-              className="chip chip-ai mb-3 px-3.5 py-1.5 text-[0.8125rem] font-bold"
-              style={{ boxShadow: "var(--shadow-xs)" }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="shrink-0"
-                aria-hidden="true"
-              >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-              <span>Tanpa iklan</span>
-            </div>
-
-            <h1
-              id="konten-utama"
-              tabIndex={-1}
-              className="t-h1 prose-measure mb-2 font-bold tracking-tight"
-            >
-              Layanan yang bisa kamu hubungi
-            </h1>
-            <p
-              className="t-body prose-measure"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Puskesmas (BPJS), psikolog, dan layanan krisis 24 jam di{" "}
-              {meta.wilayah_awal}.
-            </p>
-          </div>
-        </div>
-
-        {/* Bilah Filter Terpadu (Kebutuhan, Biaya, Mode) */}
+      {/* Judul */}
+      <section className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
         <div
-          aria-labelledby="filter-heading"
-          className="w-full shrink-0 rounded-2xl p-4 lg:w-auto lg:max-w-[540px]"
+          className="flex shrink-0 items-center justify-center self-start rounded-2xl p-2 sm:self-center"
           style={{
-            backgroundColor: "var(--surface)",
+            backgroundColor: "var(--bg-light)",
             border: "1.5px solid var(--border-dark)",
-            boxShadow: "var(--shadow-sm)",
+            boxShadow: "var(--shadow-xs)",
           }}
         >
-          <h2 id="filter-heading" className="visually-hidden">
-            Filter layanan
-          </h2>
+          <LiraMascot state="curious" size={72} showBadge />
+        </div>
 
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-              <span
-                id="label-biaya"
-                className="min-w-[66px] text-[0.8125rem] font-bold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Biaya:
-              </span>
-              <div
-                role="group"
-                aria-labelledby="label-biaya"
-                className="flex flex-wrap gap-1.5"
-              >
-                {BIAYA_OPTIONS.map((opt) => {
-                  const active = biaya === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setBiaya(opt.value)}
-                      className="chip-filter min-h-[44px] px-3.5 py-1.5 text-[0.8125rem]"
-                      style={
-                        active
-                          ? {
-                              backgroundColor: "var(--mustard)",
-                              boxShadow: "var(--shadow-xs)",
-                            }
-                          : { backgroundColor: "var(--bg-light)" }
-                      }
-                    >
-                      {active && <CheckIcon />}
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div
-              className="flex flex-col items-start gap-1.5 pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2"
-              style={{ borderTop: "1px solid var(--line-soft)" }}
+        <div className="min-w-0">
+          <div
+            className="chip chip-ai mb-2.5 px-3 py-1 text-[0.75rem] font-bold"
+            style={{ boxShadow: "var(--shadow-xs)" }}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="shrink-0"
+              aria-hidden="true"
             >
-              <span
-                id="label-kebutuhan"
-                className="min-w-[66px] text-[0.8125rem] font-bold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Tujuan:
-              </span>
-              <div
-                role="group"
-                aria-labelledby="label-kebutuhan"
-                className="flex flex-wrap gap-1.5"
-              >
-                {KEBUTUHAN_OPTIONS.map((opt) => {
-                  const active = kebutuhan === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setKebutuhan(opt.value)}
-                      className="chip-filter min-h-[44px] px-3.5 py-1.5 text-[0.8125rem]"
-                      style={
-                        active
-                          ? {
-                              backgroundColor: "var(--mustard)",
-                              boxShadow: "var(--shadow-xs)",
-                            }
-                          : { backgroundColor: "var(--bg-light)" }
-                      }
-                    >
-                      {active && <CheckIcon />}
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div
-              className="flex flex-col items-start gap-1.5 pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2"
-              style={{ borderTop: "1px solid var(--line-soft)" }}
-            >
-              <span
-                id="label-mode"
-                className="min-w-[66px] text-[0.8125rem] font-bold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Mode:
-              </span>
-              <div
-                role="group"
-                aria-labelledby="label-mode"
-                className="flex flex-wrap gap-1.5"
-              >
-                {MODE_OPTIONS.map((opt) => {
-                  const active = mode === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setMode(opt.value)}
-                      className="chip-filter min-h-[44px] px-3.5 py-1.5 text-[0.8125rem]"
-                      style={
-                        active
-                          ? {
-                              backgroundColor: "var(--mustard)",
-                              boxShadow: "var(--shadow-xs)",
-                            }
-                          : { backgroundColor: "var(--bg-light)" }
-                      }
-                    >
-                      {active && <CheckIcon />}
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>Tanpa iklan</span>
           </div>
+
+          <h1
+            id="konten-utama"
+            tabIndex={-1}
+            className="t-h1 prose-measure mb-1.5 font-bold tracking-tight"
+          >
+            Layanan yang bisa kamu hubungi
+          </h1>
+          <p
+            className="t-body prose-measure"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Puskesmas (BPJS), psikolog, dan layanan krisis 24 jam di{" "}
+            {meta.wilayah_awal}.
+          </p>
         </div>
       </section>
 
-      {/* Edukasi Alur Layanan & BPJS (Dua Kolom) */}
+      {/* Filter: tiga kelompok sejajar, ringkas */}
       <section
-        aria-labelledby="panduan-heading"
-        className="grid grid-cols-1 gap-6 md:grid-cols-2"
+        aria-labelledby="filter-heading"
+        className="rounded-2xl p-4 sm:p-5"
+        style={{
+          backgroundColor: "var(--surface)",
+          border: "1.5px solid var(--border-dark)",
+          boxShadow: "var(--shadow-xs)",
+        }}
       >
-        <h2 id="panduan-heading" className="visually-hidden">
-          Sebelum berangkat
+        <h2 id="filter-heading" className="visually-hidden">
+          Filter layanan
         </h2>
-
-        <article
-          className="flex flex-col justify-between gap-3 rounded-3xl p-6"
-          style={{
-            backgroundColor: "var(--bg-light)",
-            border: "1.5px solid var(--border-dark)",
-            boxShadow: "3.5px 3.5px 0px #2d2a26",
-          }}
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2.5">
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                style={{
-                  backgroundColor: "var(--soft-blue)",
-                  border: "1.5px solid var(--border-dark)",
-                }}
-              >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                  <path d="M12 17h.01" />
-                </svg>
-              </div>
-              <h3 className="text-base font-bold leading-snug">
-                {guidesData.sesiPertama.judul}
-              </h3>
-            </div>
-            <p
-              className="text-[0.875rem] leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              {guidesData.sesiPertama.ringkasan}
-            </p>
-          </div>
-
-          <details className="group pt-1">
-            <summary
-              className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[0.875rem] font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden"
-              style={{ color: "var(--link-ink)" }}
-            >
-              <span>Lihat langkah sesi pertama &amp; tips persiapan</span>
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="shrink-0 transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <div
-              className="mt-3 space-y-3 pt-3"
-              style={{ borderTop: "1px solid var(--line-soft)" }}
-            >
-              <ol className="space-y-2.5 text-[0.875rem]">
-                {guidesData.sesiPertama.langkah.map((step) => (
-                  <li key={step.tahap}>
-                    <p className="font-semibold">{step.tahap}</p>
-                    <p style={{ color: "var(--text-secondary)" }}>
-                      {step.penjelasan}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-              <div>
-                <p className="font-semibold text-[0.875rem]">
-                  Yang bisa dibawa atau diucapkan:
-                </p>
-                <ul
-                  className="mt-1 list-disc space-y-1 pl-5 text-[0.875rem]"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {guidesData.sesiPertama.tipsBawa.map((tip) => (
-                    <li key={tip}>{tip}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </details>
-        </article>
-
-        <article
-          className="flex flex-col justify-between gap-3 rounded-3xl p-6"
-          style={{
-            backgroundColor: "var(--bg-light)",
-            border: "1.5px solid var(--border-dark)",
-            boxShadow: "3.5px 3.5px 0px #2d2a26",
-          }}
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2.5">
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                style={{
-                  backgroundColor: "var(--mint)",
-                  border: "1.5px solid var(--border-dark)",
-                }}
-              >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 6v12" />
-                  <path d="M6 12h12" />
-                  <rect x="3" y="3" width="18" height="18" rx="4" />
-                </svg>
-              </div>
-              <h3 className="text-base font-bold leading-snug">
-                {guidesData.bpjsFktp.judul}
-              </h3>
-            </div>
-            <p
-              className="text-[0.875rem] leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              {guidesData.bpjsFktp.ringkasan}
-            </p>
-            <p className="text-[0.8125rem]" style={{ color: "var(--text-secondary)" }}>
-              Alurnya bisa sedikit berbeda di tiap daerah. Cek juga aplikasi
-              Mobile JKN.
-            </p>
-          </div>
-
-          <details className="group pt-1">
-            <summary
-              className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[0.875rem] font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden"
-              style={{ color: "var(--link-ink)" }}
-            >
-              <span>Lihat syarat dokumen &amp; langkah rujukan FKTP</span>
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="shrink-0 transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <div
-              className="mt-3 space-y-3 pt-3"
-              style={{ borderTop: "1px solid var(--line-soft)" }}
-            >
-              <div>
-                <p className="font-semibold text-[0.875rem]">
-                  Dokumen yang perlu disiapkan:
-                </p>
-                <ul
-                  className="mt-1 list-disc space-y-1 pl-5 text-[0.875rem]"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {guidesData.bpjsFktp.syaratDokumen.map((doc) => (
-                    <li key={doc}>{doc}</li>
-                  ))}
-                </ul>
-              </div>
-              <ol className="space-y-2.5 text-[0.875rem]">
-                {guidesData.bpjsFktp.alur.map((step) => (
-                  <li key={step.langkah}>
-                    <p className="font-semibold">{step.langkah}</p>
-                    <p style={{ color: "var(--text-secondary)" }}>
-                      {step.detail}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </details>
-        </article>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+          <FilterGroup
+            id="label-kebutuhan"
+            label="Tujuan"
+            options={KEBUTUHAN_OPTIONS}
+            value={kebutuhan}
+            onChange={setKebutuhan}
+          />
+          <FilterGroup
+            id="label-biaya"
+            label="Biaya"
+            options={BIAYA_OPTIONS}
+            value={biaya}
+            onChange={setBiaya}
+          />
+          <FilterGroup
+            id="label-mode"
+            label="Mode"
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={setMode}
+          />
+        </div>
       </section>
 
-      {/* Direktori Layanan Terstruktur Grid (1 -> 2 -> 3 Kolom) */}
+      {/* Direktori Layanan Terstruktur Grid (1 -> 2 Kolom) */}
       <section aria-label="Daftar layanan" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p
@@ -597,7 +336,7 @@ export function ServiceDirectory() {
         ) : (
           <ul
             role="list"
-            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-5 md:grid-cols-2"
             style={{ listStyle: "none", padding: 0, margin: 0 }}
           >
             {filteredServices.map((item) => {
@@ -610,11 +349,11 @@ export function ServiceDirectory() {
               return (
                 <li
                   key={item.id}
-                  className="flex flex-col justify-between gap-5 rounded-3xl p-6"
+                  className="flex flex-col justify-between gap-5 rounded-3xl p-5 sm:p-6"
                   style={{
                     backgroundColor: "var(--surface)",
                     border: "1.5px solid var(--border-dark)",
-                    boxShadow: "var(--shadow-lg)",
+                    boxShadow: "var(--shadow-sm)",
                     overflowWrap: "anywhere",
                   }}
                 >
@@ -739,13 +478,13 @@ export function ServiceDirectory() {
                   </div>
 
                   <div className="space-y-3">
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       {waUrl && (
                         <a
                           href={waUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn btn-primary min-h-[44px] flex-1 rounded-xl px-4 py-2 text-[0.875rem]"
+                          className="btn btn-primary col-span-2 min-h-[44px] rounded-xl px-4 py-2 text-[0.875rem]"
                         >
                           <svg
                             width="16"
@@ -768,19 +507,10 @@ export function ServiceDirectory() {
                       {item.kontak && (
                         <a
                           href={`tel:${item.kontak.replace(/[^0-9+]/g, "")}`}
-                          aria-label={
-                            waUrl
-                              ? `Telepon ${item.nama}`
-                              : `Telepon Sekarang ${item.nama}`
-                          }
-                          title={waUrl ? `Telepon ${item.nama}` : undefined}
-                          className={`btn min-h-[44px] rounded-xl text-[0.875rem] ${
-                            !waUrl && isCrisis
-                              ? "btn-help flex-1 rounded-xl px-4 py-2"
-                              : waUrl
-                                ? "btn-secondary px-3.5 py-2"
-                                : "btn-secondary flex-1 px-4 py-2"
-                          }`}
+                          aria-label={`Telepon ${item.nama}`}
+                          className={`btn min-h-[44px] whitespace-nowrap rounded-xl px-3 py-2 text-[0.875rem] sm:px-4 ${
+                            item.url ? "" : "col-span-2"
+                          } ${isCrisis ? "btn-help" : "btn-secondary"}`}
                           style={
                             !waUrl && isCrisis
                               ? { borderRadius: "12px" }
@@ -801,11 +531,7 @@ export function ServiceDirectory() {
                           >
                             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                           </svg>
-                          {!waUrl && (
-                            <span>
-                              {isCrisis ? "Telepon Sekarang" : "Telepon"}
-                            </span>
-                          )}
+                          <span>{isCrisis ? "Telepon sekarang" : "Telepon"}</span>
                         </a>
                       )}
 
@@ -814,10 +540,12 @@ export function ServiceDirectory() {
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn btn-secondary min-h-[44px] flex-1 rounded-xl px-4 py-2 text-[0.875rem]"
+                          className={`btn btn-secondary min-h-[44px] whitespace-nowrap rounded-xl px-3 py-2 text-[0.875rem] sm:px-4 ${
+                            item.kontak ? "" : "col-span-2"
+                          }`}
                           style={{ backgroundColor: "var(--bg-light)" }}
                         >
-                          <span>Situs Resmi</span>
+                          <span>Situs resmi</span>
                           <svg
                             width="15"
                             height="15"
@@ -888,6 +616,218 @@ export function ServiceDirectory() {
             })}
           </ul>
         )}
+      </section>
+
+      {/* Edukasi Alur Layanan & BPJS (Dua Kolom) */}
+      <section
+        aria-labelledby="panduan-heading"
+        className="grid grid-cols-1 gap-6 md:grid-cols-2"
+      >
+        <h2
+          id="panduan-heading"
+          className="text-xs font-bold tracking-wider uppercase md:col-span-2"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Sebelum berangkat
+        </h2>
+
+        <article
+          className="flex flex-col justify-between gap-3 rounded-3xl p-6"
+          style={{
+            backgroundColor: "var(--bg-light)",
+            border: "1.5px solid var(--border-dark)",
+            boxShadow: "var(--shadow-xs)",
+          }}
+        >
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                style={{
+                  backgroundColor: "var(--soft-blue)",
+                  border: "1.5px solid var(--border-dark)",
+                }}
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <path d="M12 17h.01" />
+                </svg>
+              </div>
+              <h3 className="text-base font-bold leading-snug">
+                {guidesData.sesiPertama.judul}
+              </h3>
+            </div>
+            <p
+              className="text-[0.875rem] leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {guidesData.sesiPertama.ringkasan}
+            </p>
+          </div>
+
+          <details className="group pt-1">
+            <summary
+              className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[0.875rem] font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden"
+              style={{ color: "var(--link-ink)" }}
+            >
+              <span>Lihat langkah sesi pertama &amp; tips persiapan</span>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0 transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <div
+              className="mt-3 space-y-3 pt-3"
+              style={{ borderTop: "1px solid var(--line-soft)" }}
+            >
+              <ol className="space-y-2.5 text-[0.875rem]">
+                {guidesData.sesiPertama.langkah.map((step) => (
+                  <li key={step.tahap}>
+                    <p className="font-semibold">{step.tahap}</p>
+                    <p style={{ color: "var(--text-secondary)" }}>
+                      {step.penjelasan}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              <div>
+                <p className="font-semibold text-[0.875rem]">
+                  Yang bisa dibawa atau diucapkan:
+                </p>
+                <ul
+                  className="mt-1 list-disc space-y-1 pl-5 text-[0.875rem]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {guidesData.sesiPertama.tipsBawa.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </details>
+        </article>
+
+        <article
+          className="flex flex-col justify-between gap-3 rounded-3xl p-6"
+          style={{
+            backgroundColor: "var(--bg-light)",
+            border: "1.5px solid var(--border-dark)",
+            boxShadow: "var(--shadow-xs)",
+          }}
+        >
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                style={{
+                  backgroundColor: "var(--mint)",
+                  border: "1.5px solid var(--border-dark)",
+                }}
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 6v12" />
+                  <path d="M6 12h12" />
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                </svg>
+              </div>
+              <h3 className="text-base font-bold leading-snug">
+                {guidesData.bpjsFktp.judul}
+              </h3>
+            </div>
+            <p
+              className="text-[0.875rem] leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {guidesData.bpjsFktp.ringkasan}
+            </p>
+            <p className="text-[0.8125rem]" style={{ color: "var(--text-secondary)" }}>
+              Alurnya bisa sedikit berbeda di tiap daerah. Cek juga aplikasi
+              Mobile JKN.
+            </p>
+          </div>
+
+          <details className="group pt-1">
+            <summary
+              className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[0.875rem] font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden"
+              style={{ color: "var(--link-ink)" }}
+            >
+              <span>Lihat syarat dokumen &amp; langkah rujukan FKTP</span>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0 transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <div
+              className="mt-3 space-y-3 pt-3"
+              style={{ borderTop: "1px solid var(--line-soft)" }}
+            >
+              <div>
+                <p className="font-semibold text-[0.875rem]">
+                  Dokumen yang perlu disiapkan:
+                </p>
+                <ul
+                  className="mt-1 list-disc space-y-1 pl-5 text-[0.875rem]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {guidesData.bpjsFktp.syaratDokumen.map((doc) => (
+                    <li key={doc}>{doc}</li>
+                  ))}
+                </ul>
+              </div>
+              <ol className="space-y-2.5 text-[0.875rem]">
+                {guidesData.bpjsFktp.alur.map((step) => (
+                  <li key={step.langkah}>
+                    <p className="font-semibold">{step.langkah}</p>
+                    <p style={{ color: "var(--text-secondary)" }}>
+                      {step.detail}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </details>
+        </article>
       </section>
     </div>
   );

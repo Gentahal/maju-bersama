@@ -29,6 +29,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppFooter } from "@/components/layout/app-footer";
 import { DepthSync } from "@/components/layout/depth-sync";
 import { SplashScreen } from "@/components/layout/splash-screen";
+import { VoiceRouteGuard } from "@/components/layout/voice-route-guard";
 import { HelpSheet } from "@/components/safety/help-sheet";
 
 export const metadata: Metadata = {
@@ -82,6 +83,7 @@ export default function RootLayout({
 
         <DepthSync />
         <SplashScreen />
+        <VoiceRouteGuard />
         <AppHeader />
 
         <main className="relative z-[1] mx-auto w-full max-w-[1140px] flex-1 px-4 py-8 sm:px-6 sm:py-10">

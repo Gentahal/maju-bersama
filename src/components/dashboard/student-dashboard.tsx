@@ -4,10 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { TicketHandlerInfo } from "@/components/counselors/ticket-handler-info";
-import {
-  downloadCheckInIcsFile,
-  type WeekdayCode,
-} from "@/lib/calendar/ics";
+import { ReminderSettingsCard } from "@/components/reminders/reminder-settings-card";
+import { findTodayCheckIn } from "@/lib/checkin/today";
 import type {
   CaseTicketRecord,
   CheckInRecord,
@@ -30,16 +28,6 @@ const TRIGGER_TAGS = [
   "Relasi",
   "Keluarga",
 ] as const;
-
-const WEEKDAYS: Array<{ code: WeekdayCode; label: string }> = [
-  { code: "MO", label: "Senin" },
-  { code: "TU", label: "Selasa" },
-  { code: "WE", label: "Rabu" },
-  { code: "TH", label: "Kamis" },
-  { code: "FR", label: "Jumat" },
-  { code: "SA", label: "Sabtu" },
-  { code: "SU", label: "Minggu" },
-];
 
 const STATUS_BADGE: Record<
   CaseTicketRecord["status"],
@@ -82,10 +70,8 @@ export function StudentDashboard() {
     null,
   );
 
-  // Pengingat Proaktif (.ics)
-  const [reminderDay, setReminderDay] = useState<WeekdayCode>("WE");
-  const [reminderTime, setReminderTime] = useState("19:30");
-  const [icsDownloaded, setIcsDownloaded] = useState(false);
+  // Satu check-in per hari: bila sudah ada hari ini, form diganti pemberitahuan.
+  const todayCheckIn = findTodayCheckIn(checkIns);
   const liraVoice = useLiraVoice();
 
   const loadDashboard = useCallback(async () => {
@@ -179,19 +165,6 @@ export function StudentDashboard() {
     } finally {
       setIsSubmittingCheckIn(false);
     }
-  };
-
-  const handleDownloadIcs = () => {
-    const [hStr, mStr] = reminderTime.split(":");
-    const hour = Number.isNaN(Number(hStr)) ? 19 : Number(hStr);
-    const minute = Number.isNaN(Number(mStr)) ? 30 : Number(mStr);
-    downloadCheckInIcsFile({
-      day: reminderDay,
-      hour,
-      minute,
-      studentName: user?.name ?? "Pengguna",
-    });
-    setIcsDownloaded(true);
   };
 
   const handleDeleteCheckIn = async (checkInId: string) => {
@@ -385,106 +358,126 @@ export function StudentDashboard() {
             );
           })()}
 
-          <form onSubmit={handleSubmitCheckIn} className="space-y-4">
-            <div>
-              <p className="field-label mb-2">
-                1. Suasana hati hari ini (1 = sangat berat, 5 = cukup tenang)
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {[1, 2, 3, 4, 5].map((score) => (
-                  <button
-                    key={`mood-${score}`}
-                    type="button"
-                    aria-pressed={moodScore === score}
-                    onClick={() => setMoodScore(score)}
-                    className="chip-filter tnum min-w-[48px] justify-center"
-                  >
-                    {score}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="field-label mb-2">
-                2. Energi hari ini (1 = sangat lelah, 5 = bugar)
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {[1, 2, 3, 4, 5].map((score) => (
-                  <button
-                    key={`energy-${score}`}
-                    type="button"
-                    aria-pressed={energyScore === score}
-                    onClick={() => setEnergyScore(score)}
-                    className="chip-filter tnum min-w-[48px] justify-center"
-                  >
-                    {score}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="field-label mb-2">
-                3. Yang paling memengaruhi
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {TRIGGER_TAGS.map((tag) => {
-                  const active = selectedTriggers.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleTrigger(tag)}
-                      className="chip-filter text-[0.875rem]"
-                    >
-                      {tag}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="checkin-note" className="field-label">
-                4. Catatan singkat (opsional)
-              </label>
-              <input
-                id="checkin-note"
-                type="text"
-                value={shortNote}
-                onChange={(e) => setShortNote(e.target.value)}
-                placeholder="Misalnya: tidur larut karena kerjaan."
-                className="field bg-[#FAF8F3] text-base sm:text-[0.9375rem]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmittingCheckIn}
-              className="btn btn-primary w-full"
+          {todayCheckIn ? (
+            <div
+              role="status"
+              className="status-note status-note--success space-y-1 text-[0.9375rem]"
             >
-              {isSubmittingCheckIn && <LoadingSpinner size={18} />}
-              <span>
-                {isSubmittingCheckIn
-                  ? "Menyimpan Check-in..."
-                  : "Simpan Check-in 60 Detik"}
-              </span>
-            </button>
-
-            {checkInSavedMessage && (
-              <div
-                role="status"
-                className="status-note status-note--success text-[0.875rem]"
-              >
-                {checkInSavedMessage}
+              <p className="font-bold">Kamu sudah check-in hari ini.</p>
+              <p className="t-meta">
+                Tercatat pukul{" "}
+                {new Intl.DateTimeFormat("id-ID", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: "Asia/Jakarta",
+                }).format(new Date(todayCheckIn.createdAt))}{" "}
+                WIB (suasana hati {todayCheckIn.moodScore}/5, energi{" "}
+                {todayCheckIn.energyScore}/5). Check-in berikutnya bisa diisi
+                besok.
+              </p>
+            </div>
+          ) : (
+          <form onSubmit={handleSubmitCheckIn} className="space-y-4">
+              <div>
+                <p className="field-label mb-2">
+                  1. Suasana hati hari ini (1 = sangat berat, 5 = cukup tenang)
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {[1, 2, 3, 4, 5].map((score) => (
+                    <button
+                      key={`mood-${score}`}
+                      type="button"
+                      aria-pressed={moodScore === score}
+                      onClick={() => setMoodScore(score)}
+                      className="chip-filter tnum min-w-[48px] justify-center"
+                    >
+                      {score}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-          </form>
+  
+              <div>
+                <p className="field-label mb-2">
+                  2. Energi hari ini (1 = sangat lelah, 5 = bugar)
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {[1, 2, 3, 4, 5].map((score) => (
+                    <button
+                      key={`energy-${score}`}
+                      type="button"
+                      aria-pressed={energyScore === score}
+                      onClick={() => setEnergyScore(score)}
+                      className="chip-filter tnum min-w-[48px] justify-center"
+                    >
+                      {score}
+                    </button>
+                  ))}
+                </div>
+              </div>
+  
+              <div>
+                <p className="field-label mb-2">
+                  3. Yang paling memengaruhi
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {TRIGGER_TAGS.map((tag) => {
+                    const active = selectedTriggers.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => toggleTrigger(tag)}
+                        className="chip-filter text-[0.875rem]"
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+  
+              <div>
+                <label htmlFor="checkin-note" className="field-label">
+                  4. Catatan singkat (opsional)
+                </label>
+                <input
+                  id="checkin-note"
+                  type="text"
+                  value={shortNote}
+                  onChange={(e) => setShortNote(e.target.value)}
+                  placeholder="Misalnya: tidur larut karena kerjaan."
+                  className="field bg-[#FAF8F3] text-base sm:text-[0.9375rem]"
+                />
+              </div>
+  
+              <button
+                type="submit"
+                disabled={isSubmittingCheckIn}
+                className="btn btn-primary w-full"
+              >
+                {isSubmittingCheckIn && <LoadingSpinner size={18} />}
+                <span>
+                  {isSubmittingCheckIn
+                    ? "Menyimpan Check-in..."
+                    : "Simpan Check-in 60 Detik"}
+                </span>
+              </button>
+  
+              {checkInSavedMessage && (
+                <div
+                  role="status"
+                  className="status-note status-note--success text-[0.875rem]"
+                >
+                  {checkInSavedMessage}
+                </div>
+              )}
+            </form>
+          )}
         </section>
 
-        {/* Kolom Kanan (6 Kolom): Ringkasan Pola Mingguan & Pengingat Kalender (.ics) */}
+        {/* Kolom Kanan (6 Kolom): Ringkasan Pola Mingguan */}
         <div className="space-y-6 lg:col-span-6">
           <section
             aria-labelledby="pola-heading"
@@ -625,71 +618,7 @@ export function StudentDashboard() {
             </div>
           </section>
 
-          {/* Pengaturan Pengingat Proaktif (.ics) */}
-          <section
-            aria-labelledby="ics-heading"
-            className="card space-y-4 bg-[#FAF8F3]"
-          >
-            <div>
-              <h2 id="ics-heading" className="t-h3 font-bold">
-                Pengingat mingguan
-              </h2>
-              <p className="t-meta mt-0.5">
-                Tambahkan pengingat check-in ke kalendermu.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ics-day" className="field-label text-[0.875rem]">
-                  Hari
-                </label>
-                <select
-                  id="ics-day"
-                  value={reminderDay}
-                  onChange={(e) =>
-                    setReminderDay(e.target.value as WeekdayCode)
-                  }
-                  className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
-                >
-                  {WEEKDAYS.map((d) => (
-                    <option key={d.code} value={d.code}>
-                      Setiap {d.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="ics-time"
-                  className="field-label text-[0.875rem]"
-                >
-                  Jam (WIB)
-                </label>
-                <input
-                  id="ics-time"
-                  type="time"
-                  value={reminderTime}
-                  onChange={(e) => setReminderTime(e.target.value)}
-                  className="field bg-[#FFFFFF] text-base sm:text-[0.9375rem]"
-                />
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleDownloadIcs}
-              className="btn btn-secondary w-full bg-[#FFFFFF]"
-            >
-              Tambah ke kalender
-            </button>
-
-            {icsDownloaded && (
-              <p className="t-meta font-semibold text-[#2D2A26]">
-                Berkas kalender terunduh. Buka untuk menambahkannya.
-              </p>
-            )}
-          </section>
+          <ReminderSettingsCard />
         </div>
       </div>
 
