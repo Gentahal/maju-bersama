@@ -59,6 +59,11 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
     *   `proxy.ts` melindungi `/cerita`, `/dasbor` (Pengguna), `/counselor` (Psikolog), `/admin` (Admin) dan mengarahkan ke beranda sesuai peran. API AI (`triage`, `classify`, `extract`, `agents/evaluate`, `tts`) kini wajib sesi.
     *   Seed: 4 Pengguna, 4 Psikolog (terhubung ke profil simulasi), 1 Admin, dengan email `@lira.test` (§19).
 16. **Syarat Usia 18+ Dihapus (24 November 2026):** Pendaftaran tidak lagi meminta konfirmasi usia. Kotak centang 18+, jalur "Saya belum 18 tahun", label "18+" di beranda, serta field `ageConfirmed` di `POST /api/auth/register` dihapus. Persetujuan pemrosesan data tetap wajib. Prompt Lira tidak lagi menyebut pengguna dewasa. Catatan risiko: lihat §16 (pengguna anak).
+17. **Suara Lira Stabil & Tanpa Biaya (26 November 2026):** Suara tidak lagi turun ke suara sistem yang datar saat kuota ElevenLabs habis.
+    *   Rantai mesin suara dibuat berurutan lewat `TTS_ENGINE_ORDER` (default: Azure Speech → Google Cloud TTS → ElevenLabs → OpenAI-compatible → suara sistem). Azure `id-ID-GadisNeural` (500 ribu karakter neural gratis/bulan) dan Google WaveNet (4 juta karakter gratis/bulan) dipilih karena resmi, berbahasa Indonesia, dan punya kuota gratis.
+    *   **Anggaran karakter bulanan sendiri** (`AZURE_TTS_MONTHLY_CHAR_LIMIT`, `GOOGLE_TTS_MONTHLY_CHAR_LIMIT`) di bawah kuota gratis, sehingga tidak pernah ada tagihan.
+    *   **Cache audio permanen di disk**: kalimat yang sama (sapaan, penutup) tidak memakai kuota lagi dan tetap bersuara sama meski kuota habis.
+    *   **Pemutus sirkuit**: mesin yang kuotanya habis dilewati beberapa waktu, sehingga tidak ada jeda ±1 detik tambahan di tiap permintaan.
 
 ### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
@@ -450,7 +455,7 @@ model PolicyConfig {
 
 > **Catatan Migrasi v1.6:** Kolom baru `CaseTicket` bersifat *nullable* dan aditif. Jalankan `pnpm db:push`, lalu **restart dev server** (Prisma client di-cache di memori proses).
 *   `GET / PATCH /api/admin/insights` — Mengambil analitik agregat anonim serta mengelola `PolicyConfig` dan direktori layanan (`ADMIN` only).
-*   `POST /api/tts` — Sintesis suara khas Lira berbahasa Indonesia.
+*   `POST /api/tts` — Sintesis suara khas Lira berbahasa Indonesia. Memakai cache disk dan rantai mesin gratis (§0 butir 17); wajib sesi.
 
 ---
 

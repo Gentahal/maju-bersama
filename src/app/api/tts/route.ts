@@ -7,6 +7,18 @@ import { promisify } from "node:util";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prepareTextForSpeech } from "@/lib/audio/speech-text";
+import {
+  blockEngine,
+  cacheKeyFor,
+  getEngineOrder,
+  isEngineBlocked,
+  logEngineFailure,
+  readDiskCache,
+  synthesizeWithAzure,
+  synthesizeWithGoogleTts,
+  writeDiskCache,
+  type VoiceEngine,
+} from "@/lib/audio/tts-engines";
 
 const execFileAsync = promisify(execFile);
 
@@ -17,7 +29,7 @@ const TtsRequestSchema = z.object({
   emotion: z.string().max(40).optional(),
 });
 
-type LiraVoiceEngine = "elevenlabs" | "openai" | "system";
+type LiraVoiceEngine = VoiceEngine;
 
 interface CachedAudio {
   buffer: Buffer;
@@ -131,7 +143,7 @@ async function synthesizeWithElevenLabs(
 ): Promise<Buffer | null> {
   const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
   const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim();
-  if (!apiKey || !voiceId) return null;
+  if (!apiKey || !voiceId || isEngineBlocked("elevenlabs")) return null;
 
   const model =
     process.env.ELEVENLABS_MODEL?.trim() || "eleven_multilingual_v2";
@@ -160,10 +172,19 @@ async function synthesizeWithElevenLabs(
         signal: AbortSignal.timeout(20000),
       },
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      logEngineFailure("elevenlabs", res.status, detail);
+      // Kuota habis / kunci ditolak: lewati ElevenLabs agar tidak membuang waktu tiap permintaan.
+      if (res.status === 401 || res.status === 402 || res.status === 429) {
+        blockEngine("elevenlabs", 6 * 60 * 60_000, `HTTP ${res.status}`);
+      }
+      return null;
+    }
     const buf = Buffer.from(await res.arrayBuffer());
     return buf.length > 1000 ? buf : null;
-  } catch {
+  } catch (error) {
+    logEngineFailure("elevenlabs", "jaringan", String(error));
     return null;
   }
 }
@@ -348,26 +369,42 @@ export async function POST(req: NextRequest) {
   const cached = audioMemoryCache.get(cacheKey);
   if (cached) return audioResponse(cached);
 
+  // Cache permanen di disk: kalimat yang pernah dibuat tidak memakai kuota lagi.
+  const diskKey = cacheKeyFor(emotion, cleanedText);
+  const onDisk = readDiskCache(diskKey);
+  if (onDisk) {
+    const hit: CachedAudio = {
+      buffer: onDisk.buffer,
+      mimeType: "audio/mpeg",
+      engine: onDisk.engine,
+    };
+    audioMemoryCache.set(cacheKey, hit);
+    return audioResponse(hit);
+  }
+
   const style = getLiraVoiceStyle(emotion);
 
   let result: CachedAudio | null = null;
 
-  const eleven = await synthesizeWithElevenLabs(cleanedText, style);
-  if (eleven) {
-    result = { buffer: eleven, mimeType: "audio/mpeg", engine: "elevenlabs" };
-  }
-
-  if (!result) {
-    const openai = await synthesizeWithOpenAiCompatible(cleanedText, style);
-    if (openai) {
-      result = { buffer: openai, mimeType: "audio/mpeg", engine: "openai" };
+  // Urutan dari TTS_ENGINE_ORDER (default: Azure -> Google -> ElevenLabs -> OpenAI -> sistem).
+  for (const engine of getEngineOrder()) {
+    let audio: Buffer | null = null;
+    let mimeType = "audio/mpeg";
+    if (engine === "azure") {
+      audio = await synthesizeWithAzure(cleanedText, style);
+    } else if (engine === "google") {
+      audio = await synthesizeWithGoogleTts(cleanedText, style);
+    } else if (engine === "elevenlabs") {
+      audio = await synthesizeWithElevenLabs(cleanedText, style);
+    } else if (engine === "openai") {
+      audio = await synthesizeWithOpenAiCompatible(cleanedText, style);
+    } else {
+      audio = await synthesizeWithMacSay(cleanedText, style);
+      mimeType = "audio/wav";
     }
-  }
-
-  if (!result) {
-    const wav = await synthesizeWithMacSay(cleanedText, style);
-    if (wav) {
-      result = { buffer: wav, mimeType: "audio/wav", engine: "system" };
+    if (audio) {
+      result = { buffer: audio, mimeType, engine };
+      break;
     }
   }
 
@@ -377,6 +414,7 @@ export async function POST(req: NextRequest) {
       if (firstKey) audioMemoryCache.delete(firstKey);
     }
     audioMemoryCache.set(cacheKey, result);
+    writeDiskCache(diskKey, result.engine, result.buffer);
     return audioResponse(result);
   }
 
