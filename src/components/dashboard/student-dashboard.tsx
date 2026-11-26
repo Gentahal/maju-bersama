@@ -6,7 +6,6 @@ import { useSessionStore } from "@/store/session-store";
 import { TicketHandlerInfo } from "@/components/counselors/ticket-handler-info";
 import { ReminderSettingsCard } from "@/components/reminders/reminder-settings-card";
 import { findTodayCheckIn } from "@/lib/checkin/today";
-import { useIsHydrated } from "@/lib/hooks/client-only";
 import type {
   CaseTicketRecord,
   CheckInRecord,
@@ -72,9 +71,9 @@ export function StudentDashboard() {
   );
 
   // Satu check-in per hari: bila sudah ada hari ini, form diganti pemberitahuan.
-  // Jam dibaca hanya di klien setelah hidrasi agar prerender tidak memakai waktu build.
-  const hydrated = useIsHydrated();
-  const todayCheckIn = hydrated ? findTodayCheckIn(checkIns, new Date()) : undefined;
+  // `new Date()` tidak boleh dibaca saat render (prerender Next.js): waktu diambil saat data dimuat.
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const todayCheckIn = loadedAt ? findTodayCheckIn(checkIns, loadedAt) : undefined;
   const liraVoice = useLiraVoice();
 
   const loadDashboard = useCallback(async () => {
@@ -100,6 +99,7 @@ export function StudentDashboard() {
           tickets: CaseTicketRecord[];
         };
         setAccessDeniedRole(null);
+        setLoadedAt(new Date());
         setUser(data.user);
         setConnectedUser(data.user);
         setCheckIns(data.checkIns);

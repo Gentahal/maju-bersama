@@ -436,7 +436,7 @@ export async function speakAsLira(
     // Suara neural (ElevenLabs / OpenAI) sudah ekspresif & natural: jangan diubah nadanya.
     // Suara sistem lokal yang datar diberi lengkung intonasi & lilt agar terdengar ceria.
     const engine = res.headers.get("x-lira-voice-engine") || "system";
-    const isNeural = engine === "elevenlabs" || engine === "openai";
+    const isNeural = ["elevenlabs", "openai", "azure", "google"].includes(engine);
     if (!isNeural) {
       applyLiraIntonation(ctx, source, emotion);
     }
