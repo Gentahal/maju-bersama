@@ -71,7 +71,9 @@ export function StudentDashboard() {
   );
 
   // Satu check-in per hari: bila sudah ada hari ini, form diganti pemberitahuan.
-  const todayCheckIn = findTodayCheckIn(checkIns);
+  // `new Date()` tidak boleh dibaca saat render (prerender Next.js): waktu diambil saat data dimuat.
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const todayCheckIn = loadedAt ? findTodayCheckIn(checkIns, loadedAt) : undefined;
   const liraVoice = useLiraVoice();
 
   const loadDashboard = useCallback(async () => {
@@ -97,6 +99,7 @@ export function StudentDashboard() {
           tickets: CaseTicketRecord[];
         };
         setAccessDeniedRole(null);
+        setLoadedAt(new Date());
         setUser(data.user);
         setConnectedUser(data.user);
         setCheckIns(data.checkIns);
