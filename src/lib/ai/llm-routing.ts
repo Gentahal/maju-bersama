@@ -17,6 +17,7 @@ export interface LlmTarget {
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:8642/v1";
 const DEFAULT_MODEL = "hermes-agent";
+const MAX_EXTRA_PROVIDERS = 5;
 
 export function normalizeBaseUrl(raw: string): string {
   return raw
@@ -55,13 +56,33 @@ export function getLlmTargets(env: NodeJS.ProcessEnv = process.env): LlmTarget[]
     });
   }
 
+  // Penyedia cloud tambahan (mis. Groq, Gemini, OpenRouter) agar bisa jalan tanpa Hermes/9Router lokal.
+  for (let n = 1; n <= MAX_EXTRA_PROVIDERS; n += 1) {
+    const base = env[`LLM_PROVIDER_${n}_BASE_URL`]?.trim();
+    const models = parseModelList(env[`LLM_PROVIDER_${n}_MODELS`]);
+    if (!base || models.length === 0) continue;
+    const baseUrl = normalizeBaseUrl(base);
+    const apiKey = env[`LLM_PROVIDER_${n}_API_KEY`]?.trim() ?? "";
+    for (const model of models) {
+      targets.push({ baseUrl, apiKey, model, isLocal: isLocalEndpointUrl(baseUrl) });
+    }
+  }
+
   const seen = new Set<string>();
-  return targets.filter((t) => {
+  const unique = targets.filter((t) => {
     const key = targetKey(t);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+
+  // Di Vercel, 127.0.0.1 menunjuk ke server Vercel sendiri, bukan laptop kamu: lewati endpoint lokal
+  // (selama masih ada endpoint cloud) agar tidak ada percobaan sia-sia.
+  if (env.VERCEL) {
+    const remote = unique.filter((t) => !t.isLocal);
+    if (remote.length > 0) return remote;
+  }
+  return unique;
 }
 
 export function targetKey(t: Pick<LlmTarget, "baseUrl" | "model">): string {

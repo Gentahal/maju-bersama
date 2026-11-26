@@ -36,6 +36,40 @@ describe("Fallback antar model (Hermes → 9Router)", () => {
     expect(targets[0].apiKey).toBe("hermes-key");
   });
 
+  it("menambahkan penyedia cloud bernomor setelah cadangan 9Router", () => {
+    const targets = getLlmTargets({
+      ...ENV,
+      LLM_PROVIDER_1_BASE_URL: "https://api.groq.com/openai/v1/",
+      LLM_PROVIDER_1_API_KEY: "groq-key",
+      LLM_PROVIDER_1_MODELS: "openai/gpt-oss-120b",
+      LLM_PROVIDER_2_BASE_URL: "https://openrouter.ai/api/v1",
+      LLM_PROVIDER_2_MODELS: "meta-llama/llama-3.3-70b-instruct:free",
+    } as unknown as NodeJS.ProcessEnv);
+    const cloud = targets.filter((t) => !t.isLocal);
+    expect(cloud.map((t) => t.model)).toEqual([
+      "openai/gpt-oss-120b",
+      "meta-llama/llama-3.3-70b-instruct:free",
+    ]);
+    expect(cloud[0].baseUrl).toBe("https://api.groq.com/openai/v1");
+    expect(cloud[0].apiKey).toBe("groq-key");
+  });
+
+  it("di Vercel endpoint lokal dilewati selama ada endpoint cloud", () => {
+    const withCloud = getLlmTargets({
+      ...ENV,
+      VERCEL: "1",
+      LLM_PROVIDER_1_BASE_URL: "https://api.groq.com/openai/v1",
+      LLM_PROVIDER_1_API_KEY: "k",
+      LLM_PROVIDER_1_MODELS: "openai/gpt-oss-120b",
+    } as unknown as NodeJS.ProcessEnv);
+    expect(withCloud.every((t) => !t.isLocal)).toBe(true);
+    expect(withCloud).toHaveLength(1);
+
+    // Tanpa endpoint cloud sama sekali, konfigurasi lokal tetap dikembalikan (galatnya jelas di log).
+    const onlyLocal = getLlmTargets({ ...ENV, VERCEL: "1" } as unknown as NodeJS.ProcessEnv);
+    expect(onlyLocal.length).toBeGreaterThan(0);
+  });
+
   it("tanpa LLM_FALLBACK_MODELS hanya memakai model utama", () => {
     const targets = getLlmTargets({ HERMES_MODEL: "x" } as unknown as NodeJS.ProcessEnv);
     expect(targets).toHaveLength(1);

@@ -74,6 +74,10 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
     *   **Anggaran karakter bulanan sendiri** (`AZURE_TTS_MONTHLY_CHAR_LIMIT`, `GOOGLE_TTS_MONTHLY_CHAR_LIMIT`) di bawah kuota gratis, sehingga tidak pernah ada tagihan.
     *   **Cache audio permanen di disk**: kalimat yang sama (sapaan, penutup) tidak memakai kuota lagi dan tetap bersuara sama meski kuota habis.
     *   **Pemutus sirkuit**: mesin yang kuotanya habis dilewati beberapa waktu, sehingga tidak ada jeda ±1 detik tambahan di tiap permintaan.
+22. **Persiapan Deploy Vercel (26 November 2026):**
+    *   Endpoint lokal (`127.0.0.1`) tidak bisa dijangkau dari Vercel. Model AI di produksi memakai penyedia cloud yang kompatibel OpenAI (Groq, Google AI Studio, OpenRouter) lewat `HERMES_*` untuk model utama dan `LLM_PROVIDER_1..5_*` untuk cadangan bernomor. Endpoint lokal otomatis dilewati di Vercel selama ada endpoint cloud, dan fallback berurutan antar model tetap berlaku.
+    *   `vercel.json`: fungsi dipasang di region `sin1` (Singapura) agar dekat dengan database Neon (`ap-southeast-1`), dan cron pengingat WhatsApp harian tetap aktif (`CRON_SECRET` wajib).
+    *   Produksi wajib `SESSION_SECRET` baru (≥ 32 karakter), `DATABASE_URL`, `APP_URL`, dan URL callback Google yang didaftarkan di Google Cloud Console.
 
 ### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
