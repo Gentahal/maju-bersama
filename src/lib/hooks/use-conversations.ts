@@ -1,17 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type {
   ConversationDetail,
   ConversationPayload,
   ConversationSummary,
 } from "@/lib/schemas/conversation";
 
-export type SaveState = "idle" | "saving" | "saved" | "error";
 export type ListState = "idle" | "loading" | "ready" | "error";
 
 function sortByRecent(items: ConversationSummary[]): ConversationSummary[] {
   return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+let saveQueue: Promise<void> = Promise.resolve();
+
+/** Menyimpan percakapan (buat/perbarui). Diurutkan satu per satu agar versi lama tidak menimpa yang baru. */
+export function saveConversationRequest(
+  id: string,
+  payload: ConversationPayload,
+): Promise<boolean> {
+  const job = saveQueue.then(async () => {
+    try {
+      const res = await fetch("/api/student/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...payload }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  });
+  saveQueue = job.then(() => undefined);
+  return job;
+}
+
+/** Mengambil isi lengkap satu percakapan; null bila tidak ada atau gagal. */
+export async function fetchConversation(id: string): Promise<ConversationDetail | null> {
+  try {
+    const res = await fetch(`/api/student/conversations/${encodeURIComponent(id)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { conversation: ConversationDetail };
+    return data.conversation;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -21,10 +57,8 @@ function sortByRecent(items: ConversationSummary[]): ConversationSummary[] {
 export function useConversations(enabled: boolean) {
   const [items, setItems] = useState<ConversationSummary[]>([]);
   const [listState, setListState] = useState<ListState>("idle");
-  const [saveState, setSaveState] = useState<SaveState>("idle");
   /** Waktu acuan pengelompokan (Hari ini/Kemarin), diisi saat data dimuat, bukan saat render. */
   const [asOf, setAsOf] = useState<Date | null>(null);
-  const savingRef = useRef(Promise.resolve());
 
   const refresh = useCallback(async () => {
     try {
@@ -68,47 +102,6 @@ export function useConversations(enabled: boolean) {
     void refresh();
   }, [refresh]);
 
-  /** Penyimpanan diurutkan satu per satu agar versi lama tidak menimpa yang baru. */
-  const save = useCallback((id: string, payload: ConversationPayload) => {
-    const job = savingRef.current.then(async () => {
-      setSaveState("saving");
-      try {
-        const res = await fetch("/api/student/conversations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, ...payload }),
-        });
-        if (!res.ok) throw new Error(String(res.status));
-        const data = (await res.json()) as { conversation: ConversationSummary };
-        setItems((prev) =>
-          sortByRecent([data.conversation, ...prev.filter((c) => c.id !== id)]),
-        );
-        setAsOf(new Date());
-        setSaveState("saved");
-      } catch {
-        setSaveState("error");
-      }
-    });
-    savingRef.current = job;
-    return job;
-  }, []);
-
-  const open = useCallback(
-    async (id: string): Promise<ConversationDetail | null> => {
-      try {
-        const res = await fetch(`/api/student/conversations/${encodeURIComponent(id)}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return null;
-        const data = (await res.json()) as { conversation: ConversationDetail };
-        return data.conversation;
-      } catch {
-        return null;
-      }
-    },
-    [],
-  );
-
   const rename = useCallback(async (id: string, title: string): Promise<boolean> => {
     try {
       const res = await fetch(`/api/student/conversations/${encodeURIComponent(id)}`, {
@@ -149,7 +142,7 @@ export function useConversations(enabled: boolean) {
     }
   }, []);
 
-  return { items, asOf, listState, saveState, refresh, retry, save, open, rename, remove, removeAll };
+  return { items, asOf, listState, refresh, retry, rename, remove, removeAll };
 }
 
 export type ConversationsApi = ReturnType<typeof useConversations>;

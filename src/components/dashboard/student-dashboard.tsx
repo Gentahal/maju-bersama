@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
 import { TicketHandlerInfo } from "@/components/counselors/ticket-handler-info";
 import { ReminderSettingsCard } from "@/components/reminders/reminder-settings-card";
+import { ConversationHistorySection } from "./conversation-history-section";
 import { findTodayCheckIn } from "@/lib/checkin/today";
 import type {
   CaseTicketRecord,
@@ -710,6 +711,9 @@ export function StudentDashboard() {
           </div>
         )}
       </section>
+
+      {/* Riwayat chat dengan Lira */}
+      <ConversationHistorySection />
     </div>
   );
 }

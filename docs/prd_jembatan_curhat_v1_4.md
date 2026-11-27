@@ -79,7 +79,7 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
     *   `vercel.json`: fungsi dipasang di region `sin1` (Singapura) agar dekat dengan database Neon (`ap-southeast-1`), dan cron pengingat WhatsApp harian tetap aktif (`CRON_SECRET` wajib).
     *   Produksi wajib `SESSION_SECRET` baru (≥ 32 karakter), `DATABASE_URL`, `APP_URL`, dan URL callback Google yang didaftarkan di Google Cloud Console.
 23. **Riwayat Cerita & Percakapan Baru (27 November 2026):**
-    *   Ruang cerita (`/cerita`) kini punya riwayat seperti Claude dan Gemini: sidebar di layar lebar (≥ 1280px) dan laci "Riwayat" di ponsel, dikelompokkan *Hari ini / Kemarin / 7 hari terakhir / 30 hari terakhir / Lebih lama*. Pengguna bisa membuka lagi dan melanjutkan percakapan lama, memulai **Cerita baru**, mengganti judul, dan menghapus satu percakapan.
+    *   Riwayat chat ditampilkan di **dasbor pengguna (`/dasbor`), tepat di bawah bagian "Cerita yang kamu kirim"**, bukan di halaman `/cerita` (halaman chat tetap bersih). Riwayat dikelompokkan *Hari ini / Kemarin / 7 hari terakhir / 30 hari terakhir / Lebih lama*. Pengguna bisa **Lanjutkan** percakapan lama (membuka `/cerita?riwayat=<id>`), mengganti judul, menghapus satu percakapan, dan memulai **Cerita baru** (`/cerita?baru=1`).
     *   Percakapan **disimpan otomatis di server** (tabel `Conversation`) sekitar 1 detik setelah Lira selesai membalas, dan baru dibuat setelah pengguna mengirim pesan pertama. Judul otomatis diambil dari pesan pertama pengguna.
     *   **Perubahan janji privasi:** sebelumnya isi percakapan tidak pernah disimpan di server. Kini judul dan isi percakapan disimpan, **dienkripsi AES-256-GCM di aplikasi** sebelum masuk database (kunci dari `CONVERSATION_ENC_KEY`, atau `SESSION_SECRET` bila kosong). Riwayat hanya bisa dibaca pemiliknya; psikolog dan admin tidak punya jalur baca. Dihapus bersama akun (*cascade*) dan lewat "Hapus semua data". Maksimal 200 percakapan per akun. Lampiran suara tetap hanya di memori tab. Teks halaman Tentang diperbarui.
     *   Penting: mengganti kunci enkripsi membuat riwayat lama tidak bisa dibuka. Isi `CONVERSATION_ENC_KEY` tersendiri agar rotasi `SESSION_SECRET` tidak merusak riwayat. Migrasi: tabel baru, aditif; jalankan `pnpm db:push`.
@@ -205,7 +205,7 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
     *   *Akun demo juri:* tombol **Coba akun demo** untuk peran **Pengguna**, **Psikolog / Konselor**, dan **Admin** (bisa dimatikan dengan `DEMO_LOGIN_ENABLED=false`).
 
 ### F2. Ruang Cerita Real-Time 2-Kolom & Percakapan Terpandu (P0)
-*   **Riwayat Cerita & Cerita Baru (§0 butir 23):** Sidebar riwayat (laci di ponsel) berisi percakapan tersimpan per akun, dikelompokkan menurut waktu, dengan tombol **Cerita baru**, buka-lanjutkan, ganti judul, dan hapus. Penyimpanan otomatis dan terenkripsi.
+*   **Simpan Otomatis (§0 butir 23):** Percakapan tersimpan otomatis dan terenkripsi di akun; daftar riwayatnya ada di dasbor (F7), bukan di halaman ini. Halaman ini membuka percakapan lama lewat `?riwayat=<id>` dan cerita kosong lewat `?baru=1`.
 *   **Tata Letak 2-Kolom:** Kolom kiri menampilkan panggung **Lira Live Stage** (maskot animasi reaktif, spektrum gelombang suara, status aktivitas, kontrol suara & jeda animasi); kolom kanan menampilkan ruang percakapan terpandu.
 *   **Sinkronisasi Mood Otomatis Pasca-Kirim:** Ekspresi dan aura warna Lira menyesuaikan otomatis mengikuti perasaan pengguna dari pesan yang sudah dikirim (*submitted*), tidak berubah prematur saat pengguna baru mengetik draf.
 *   **Alur Pertanyaan Terstruktur:** Lira menggali secara hangat (3–5 pertanyaan reflektif): situasi/pemicu, perasaan emosional/fisik, durasi, tingkat gangguan aktivitas harian (*bekerja, belajar, tidur, atau makan*, skala 1–5), dan hal yang sudah dicoba.
@@ -280,6 +280,7 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 *   Bekerja 100% statis di sisi klien sehingga tetap dapat diakses meski server atau API AI terputus.
 
 ### F7. Dasbor Pengguna (`/dasbor`) — Penjangkauan Proaktif & Pola Mingguan (P0 — Mode Terhubung)
+*   **Riwayat Chat dengan Lira (§0 butir 23):** Bagian di bawah "Cerita yang kamu kirim" berisi percakapan tersimpan (terenkripsi), dikelompokkan menurut waktu, dengan aksi Lanjutkan, Ubah judul, Hapus, dan tombol Cerita baru.
 *   **Check-in Harian 60 Detik:** Input cepat suasana hati (1–5), tingkat energi (1–5), tag pemicu umum (**Pekerjaan / Studi**, **Tidur**, **Keuangan**, **Relasi**, **Keluarga**), serta catatan opsional.
 *   **Pengingat Proaktif (`.ics`):** Pengguna memilih hari & jam mingguan lalu mengunduh file kalender standar RFC 5545.
 *   **Ringkasan Pola Mingguan (*Pattern Agent*):** Grafik tren 7 check-in terakhir dan narasi deskriptif non-klinis, serta pemantauan status tiket pengajuan ke Psikolog / Konselor.
