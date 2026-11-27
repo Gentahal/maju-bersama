@@ -38,7 +38,7 @@ const CHEVRON = (
 
 /**
  * Header navigasi LIRA dengan tampilan berbeda per kondisi akun:
- * - Tamu (landing): tautan section + Masuk + "Mulai bercerita".
+ * - Tamu (landing): tautan section + "Mulai bercerita".
  * - Pengguna / Psikolog / Admin: tautan sesuai peran + ikon profil
  *   (pilihan: ke dasbor atau keluar) sebagai ganti "Mulai bercerita".
  */
@@ -196,11 +196,6 @@ export function AppHeader() {
                 {item.label}
               </Link>
             ))}
-          {isGuest && (
-            <Link href="/masuk" className="nav-section-link shrink-0 whitespace-nowrap">
-              Masuk
-            </Link>
-          )}
           {roleNav &&
             roleNav.topbarLinks.map((item) => (
               <Link
@@ -345,14 +340,6 @@ export function AppHeader() {
 
             {isGuest && (
               <>
-                <Link
-                  href="/masuk"
-                  onClick={closeMobileMenu}
-                  className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
-                >
-                  <span>Masuk</span>
-                  {CHEVRON}
-                </Link>
                 <button
                   type="button"
                   onClick={handleStartStory}
