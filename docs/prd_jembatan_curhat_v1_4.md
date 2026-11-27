@@ -78,6 +78,11 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
     *   Endpoint lokal (`127.0.0.1`) tidak bisa dijangkau dari Vercel. Model AI di produksi memakai penyedia cloud yang kompatibel OpenAI (Groq, Google AI Studio, OpenRouter) lewat `HERMES_*` untuk model utama dan `LLM_PROVIDER_1..5_*` untuk cadangan bernomor. Endpoint lokal otomatis dilewati di Vercel selama ada endpoint cloud, dan fallback berurutan antar model tetap berlaku.
     *   `vercel.json`: fungsi dipasang di region `sin1` (Singapura) agar dekat dengan database Neon (`ap-southeast-1`), dan cron pengingat WhatsApp harian tetap aktif (`CRON_SECRET` wajib).
     *   Produksi wajib `SESSION_SECRET` baru (≥ 32 karakter), `DATABASE_URL`, `APP_URL`, dan URL callback Google yang didaftarkan di Google Cloud Console.
+23. **Riwayat Cerita & Percakapan Baru (27 November 2026):**
+    *   Ruang cerita (`/cerita`) kini punya riwayat seperti Claude dan Gemini: sidebar di layar lebar (≥ 1280px) dan laci "Riwayat" di ponsel, dikelompokkan *Hari ini / Kemarin / 7 hari terakhir / 30 hari terakhir / Lebih lama*. Pengguna bisa membuka lagi dan melanjutkan percakapan lama, memulai **Cerita baru**, mengganti judul, dan menghapus satu percakapan.
+    *   Percakapan **disimpan otomatis di server** (tabel `Conversation`) sekitar 1 detik setelah Lira selesai membalas, dan baru dibuat setelah pengguna mengirim pesan pertama. Judul otomatis diambil dari pesan pertama pengguna.
+    *   **Perubahan janji privasi:** sebelumnya isi percakapan tidak pernah disimpan di server. Kini judul dan isi percakapan disimpan, **dienkripsi AES-256-GCM di aplikasi** sebelum masuk database (kunci dari `CONVERSATION_ENC_KEY`, atau `SESSION_SECRET` bila kosong). Riwayat hanya bisa dibaca pemiliknya; psikolog dan admin tidak punya jalur baca. Dihapus bersama akun (*cascade*) dan lewat "Hapus semua data". Maksimal 200 percakapan per akun. Lampiran suara tetap hanya di memori tab. Teks halaman Tentang diperbarui.
+    *   Penting: mengganti kunci enkripsi membuat riwayat lama tidak bisa dibuka. Isi `CONVERSATION_ENC_KEY` tersendiri agar rotasi `SESSION_SECRET` tidak merusak riwayat. Migrasi: tabel baru, aditif; jalankan `pnpm db:push`.
 
 ### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
@@ -200,6 +205,7 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
     *   *Akun demo juri:* tombol **Coba akun demo** untuk peran **Pengguna**, **Psikolog / Konselor**, dan **Admin** (bisa dimatikan dengan `DEMO_LOGIN_ENABLED=false`).
 
 ### F2. Ruang Cerita Real-Time 2-Kolom & Percakapan Terpandu (P0)
+*   **Riwayat Cerita & Cerita Baru (§0 butir 23):** Sidebar riwayat (laci di ponsel) berisi percakapan tersimpan per akun, dikelompokkan menurut waktu, dengan tombol **Cerita baru**, buka-lanjutkan, ganti judul, dan hapus. Penyimpanan otomatis dan terenkripsi.
 *   **Tata Letak 2-Kolom:** Kolom kiri menampilkan panggung **Lira Live Stage** (maskot animasi reaktif, spektrum gelombang suara, status aktivitas, kontrol suara & jeda animasi); kolom kanan menampilkan ruang percakapan terpandu.
 *   **Sinkronisasi Mood Otomatis Pasca-Kirim:** Ekspresi dan aura warna Lira menyesuaikan otomatis mengikuti perasaan pengguna dari pesan yang sudah dikirim (*submitted*), tidak berubah prematur saat pengguna baru mengetik draf.
 *   **Alur Pertanyaan Terstruktur:** Lira menggali secara hangat (3–5 pertanyaan reflektif): situasi/pemicu, perasaan emosional/fisik, durasi, tingkat gangguan aktivitas harian (*bekerja, belajar, tidur, atau makan*, skala 1–5), dan hal yang sudah dicoba.
@@ -482,6 +488,18 @@ model PolicyConfig {
   selfCareLibrary Json     // Pustaka langkah mandiri terkurasi
   isActive        Boolean  @default(true)
 }
+
+// v1.6 (butir 23): riwayat cerita per akun; judul & isi dienkripsi AES-256-GCM di aplikasi
+model Conversation {
+  id           String   @id @default(cuid())
+  userId       String   // relasi ke User, onDelete: Cascade
+  titleEnc     String
+  payloadEnc   String   // JSON pesan, topik, kebutuhan (terenkripsi)
+  messageCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now())
+  @@index([userId, updatedAt])
+}
 ```
 
 ### 9.3 Endpoints Utama
@@ -495,6 +513,7 @@ model PolicyConfig {
 
 > **Catatan Migrasi v1.6:** Kolom baru `CaseTicket` bersifat *nullable* dan aditif. Jalankan `pnpm db:push`, lalu **restart dev server** (Prisma client di-cache di memori proses).
 *   `GET / PATCH /api/admin/insights` — Mengambil analitik agregat anonim serta mengelola `PolicyConfig` dan direktori layanan (`ADMIN` only).
+*   `GET / POST / DELETE /api/student/conversations` — Daftar riwayat cerita, simpan (id dibuat klien; upsert), dan hapus seluruh riwayat. `GET / PATCH / DELETE /api/student/conversations/[id]` — buka, ganti judul, dan hapus satu percakapan. Hanya peran Pengguna dan hanya milik sendiri (id milik akun lain dijawab 404/409).
 *   `POST /api/tts` — Sintesis suara khas Lira berbahasa Indonesia. Memakai cache disk dan rantai mesin gratis (§0 butir 21); wajib sesi.
 
 ---

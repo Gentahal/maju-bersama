@@ -47,6 +47,8 @@ import {
   type LiraEmotionState,
 } from "../mascot/lira-mascot";
 import { LiraLiveStage } from "./lira-live-stage";
+import { ConversationDrawer, ConversationSidebar } from "./conversation-sidebar";
+import { useConversations } from "@/lib/hooks/use-conversations";
 import { ChatModeSwitch, type ChatMode } from "./chat-mode-switch";
 import { useLiraVoice } from "@/lib/audio/lira-voice";
 import {
@@ -101,6 +103,8 @@ export function GuidedChat() {
     (s) => s.setManualFallbackNotice,
   );
   const resetSession = useSessionStore((s) => s.resetSession);
+  const restoreConversation = useSessionStore((s) => s.restoreConversation);
+  const conversationId = useSessionStore((s) => s.conversationId);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
 
   const [input, setInput] = useState("");
@@ -196,6 +200,111 @@ export function GuidedChat() {
   // Mode voice note (mobile): kolom ketik disembunyikan, kecuali suara belum terbaca dan perlu dilengkapi.
   const vnOnlyMobile =
     chatMode === "vn" && !voice.draft && !transcriptRequiredError;
+
+  // ── Riwayat cerita (seperti Claude/Gemini): simpan otomatis, buka lagi, buat baru ──
+  const history = useConversations(connectedUserForGate?.role === "STUDENT");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const lastSavedRef = useRef<string>("");
+  const { save: saveConversation, open: openConversationApi } = history;
+
+  const buildPayload = useCallback(
+    () => ({
+      messages: messages
+        .filter((m) => m.content.trim())
+        .map((m, idx) => ({
+          id: (m.id ?? `msg-${idx}`).slice(0, 64),
+          role: m.role,
+          content: m.content.slice(0, 3000),
+        }))
+        .slice(-200),
+      choiceBubbles: choiceBubbles.slice(-20),
+      selectedTopics,
+      supportNeed,
+    }),
+    [messages, choiceBubbles, selectedTopics, supportNeed],
+  );
+
+  // Simpan otomatis sebentar setelah Lira selesai membalas; percakapan baru baru disimpan setelah pengguna bercerita.
+  useEffect(() => {
+    if (connectedUserForGate?.role !== "STUDENT" || isStreaming || isAnalyzing) return;
+    if (!messages.some((m) => m.role === "user" && m.content.trim())) return;
+    const payload = buildPayload();
+    const signature = `${conversationId}|${JSON.stringify(payload)}`;
+    if (signature === lastSavedRef.current) return;
+    const timer = window.setTimeout(() => {
+      lastSavedRef.current = signature;
+      void saveConversation(conversationId, payload);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [
+    connectedUserForGate?.role,
+    isStreaming,
+    isAnalyzing,
+    messages,
+    conversationId,
+    buildPayload,
+    saveConversation,
+  ]);
+
+  const resetLocalChatUi = () => {
+    setEditingTopics(false);
+    setNeedPickerDismissed(false);
+    setSolutionOfferOpen(false);
+    setDismissedTopicSuggestion(null);
+    setInput("");
+    setErrorMessage(null);
+    setLastFailedInput(null);
+    setTranscriptRequiredError(false);
+  };
+
+  const handleNewConversation = () => {
+    if (isStreaming || isAnalyzing) return;
+    resetSession();
+    resetLocalChatUi();
+    setChatMode(null);
+    setHistoryOpen(false);
+  };
+
+  const handleOpenConversation = async (id: string) => {
+    if (isStreaming || isAnalyzing) return;
+    setHistoryOpen(false);
+    if (id === conversationId) return;
+    const detail = await openConversationApi(id);
+    if (!detail) {
+      setErrorMessage("Percakapan itu belum bisa dibuka. Coba lagi sebentar lagi.");
+      return;
+    }
+    // Isi yang baru dibuka dianggap sudah tersimpan, supaya tidak naik ke urutan teratas tanpa pesan baru.
+    lastSavedRef.current = `${id}|${JSON.stringify({
+      messages: detail.payload.messages,
+      choiceBubbles: detail.payload.choiceBubbles,
+      selectedTopics: detail.payload.selectedTopics,
+      supportNeed: detail.payload.supportNeed,
+    })}`;
+    restoreConversation(id, detail.payload);
+    resetLocalChatUi();
+    setChatMode("text");
+  };
+
+  const handleDeleteConversation = async (id: string) => {
+    const ok = await history.remove(id);
+    if (ok && id === conversationId) handleNewConversation();
+    return ok;
+  };
+
+  const historyProps = {
+    items: history.items,
+    asOf: history.asOf,
+    listState: history.listState,
+    saveState: history.saveState,
+    activeId: conversationId,
+    busy: isStreaming || isAnalyzing,
+    onNew: handleNewConversation,
+    onOpen: (id: string) => void handleOpenConversation(id),
+    onRename: history.rename,
+    onDelete: handleDeleteConversation,
+    onRetry: history.retry,
+  };
 
   // textarea tumbuh otomatis sampai 5 baris (DESIGN 9.3)
   useEffect(() => {
@@ -824,9 +933,11 @@ export function GuidedChat() {
   return (
     <div
       className={`stack-6 mx-auto w-full ${
-        stage === "review_cerita" || stage === "chat"
-          ? "max-w-[1140px]"
-          : "max-w-[680px]"
+        stage === "chat" && connectedUserForGate?.role === "STUDENT"
+          ? "max-w-[1140px] lira-chat-wide"
+          : stage === "review_cerita" || stage === "chat"
+            ? "max-w-[1140px]"
+            : "max-w-[680px]"
       }`}
     >
       {stage === "chat" && <DepthIndicator />}
@@ -856,7 +967,36 @@ export function GuidedChat() {
       {stage === "review_cerita" && <StoryReview />}
 
       {stage === "chat" && (
-        <section aria-labelledby="konten-utama" className="lira-chat-studio">
+        <>
+        {/* Layar sempit: tombol riwayat & cerita baru (di layar lebar sudah ada sidebar). */}
+        {connectedUserForGate?.role === "STUDENT" && (
+          <div className="flex items-center gap-2 xl:hidden">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm min-h-[40px] gap-2 rounded-full px-3.5 text-xs"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <span>Riwayat</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm min-h-[40px] gap-2 rounded-full px-3.5 text-xs"
+              onClick={handleNewConversation}
+              disabled={isStreaming || isAnalyzing}
+            >
+              <span aria-hidden="true">+</span>
+              <span>Cerita baru</span>
+            </button>
+          </div>
+        )}
+        <div className="flex items-start gap-6">
+        {connectedUserForGate?.role === "STUDENT" && <ConversationSidebar {...historyProps} />}
+        <section aria-labelledby="konten-utama" className="lira-chat-studio min-w-0 flex-1">
           {/* Kolom Kiri: Panggung Maskot Real-Time Lira */}
           <LiraLiveStage
             activeState={activeLiraState}
@@ -1448,6 +1588,16 @@ export function GuidedChat() {
             </div>
           </div>
         </section>
+        </div>
+        </>
+      )}
+
+      {connectedUserForGate?.role === "STUDENT" && (
+        <ConversationDrawer
+          {...historyProps}
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+        />
       )}
     </div>
   );

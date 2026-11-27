@@ -44,6 +44,7 @@ model User {
   handledCases CaseTicket[] @relation("CounselorTickets")
   reminderPref ReminderPreference?
   followUps    FollowUp[]
+  conversations Conversation[]
   createdAt    DateTime     @default(now())
 }
 
@@ -156,4 +157,19 @@ model FollowUp {
 
   @@index([dueAt, sentAt])
   @@index([userId])
+}
+
+/// Riwayat cerita ke Lira per akun (seperti riwayat chat). Judul dan isi percakapan
+/// dienkripsi AES-256-GCM di aplikasi sebelum disimpan; basis data hanya menyimpan teks acak.
+model Conversation {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleEnc     String   // Judul percakapan (terenkripsi)
+  payloadEnc   String   // JSON pesan, topik, dan kebutuhan (terenkripsi)
+  messageCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now())
+
+  @@index([userId, updatedAt])
 }

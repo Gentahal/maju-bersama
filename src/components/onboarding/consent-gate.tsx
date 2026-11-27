@@ -411,7 +411,7 @@ export function ConsentGate({
                 className="text-[0.8125rem] leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Bisa tanpa akun dan dihapus kapan saja.
+                Riwayat tersimpan terenkripsi dan bisa dihapus kapan saja.
               </p>
             </div>
           </div>

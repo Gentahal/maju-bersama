@@ -2976,3 +2976,199 @@ dialog.jc-sheet.modal-delete {
     color: CanvasText !important;
   }
 }
+
+/* ── Riwayat cerita (sidebar desktop + laci ponsel) ── */
+.lira-history-sidebar {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .lira-history-sidebar {
+    display: flex;
+    flex: 0 0 272px;
+    min-inline-size: 0;
+    max-inline-size: 272px;
+    flex-direction: column;
+    gap: 12px;
+    align-self: flex-start;
+    position: sticky;
+    top: 88px;
+    block-size: min(74dvh, 660px);
+    padding: 16px;
+    border-radius: var(--r-lg);
+    background-color: var(--bg-light);
+    border: 2px solid var(--border-dark);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.lira-history-heading {
+  font-family: var(--font-serif-editorial);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lira-history-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.lira-history-group {
+  padding: 2px 4px 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.lira-history-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--r-md);
+  border: 1.5px solid transparent;
+}
+
+.lira-history-row:hover,
+.lira-history-row:focus-within {
+  background-color: #eae3d5;
+}
+
+.lira-history-row--active {
+  background-color: var(--mustard);
+  border-color: var(--border-dark);
+}
+
+.lira-history-row--active:hover {
+  background-color: var(--mustard-hover);
+}
+
+.lira-history-row--editing,
+.lira-history-row--confirm {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  background-color: var(--surface);
+  border-color: var(--border-dark);
+}
+
+.lira-history-open {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding: 8px 10px;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.lira-history-open:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.lira-history-title {
+  display: block;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lira-history-actions {
+  display: none;
+  flex: 0 0 auto;
+  gap: 0;
+  padding-inline-end: 4px;
+}
+
+.lira-history-row:hover .lira-history-actions,
+.lira-history-row:focus-within .lira-history-actions,
+.lira-history-row--active .lira-history-actions {
+  display: inline-flex;
+}
+
+@media (hover: none) {
+  .lira-history-actions {
+    display: inline-flex;
+  }
+}
+
+.lira-history-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.lira-history-icon:hover:not(:disabled) {
+  background-color: var(--surface);
+}
+
+.lira-history-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.lira-history-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 34px;
+  padding: 4px 8px;
+  font-size: 0.875rem;
+  background-color: var(--surface);
+  border: 1.5px solid var(--border-dark);
+  border-radius: 10px;
+  color: var(--text-primary);
+}
+
+dialog.lira-history-drawer {
+  margin: 0;
+  margin-inline-end: auto;
+  inline-size: min(86vw, 340px);
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  padding: 0;
+  background-color: var(--bg-light);
+  color: var(--text-primary);
+  border: 0;
+  border-inline-end: 2px solid var(--border-dark);
+  box-shadow: var(--shadow-lg);
+}
+
+dialog.lira-history-drawer:not([open]) {
+  display: none;
+}
+
+dialog.lira-history-drawer::backdrop {
+  background: rgba(45, 42, 38, 0.45);
+}
+
+/* Ruang cerita dengan sidebar riwayat: lebih lebar dari kolom utama (1140px) di layar xl.
+   Tanpa transform, agar indikator kedalaman (position: fixed) tidak ikut bergeser. */
+@media (min-width: 1280px) {
+  .lira-chat-wide {
+    --wide: min(1400px, calc(100vw - 7rem));
+    width: var(--wide);
+    max-width: none;
+    margin-left: calc(50% - var(--wide) / 2);
+    margin-right: 0;
+  }
+}

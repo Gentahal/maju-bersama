@@ -143,8 +143,9 @@ export default function TentangPage() {
           >
             <strong className="mb-1 block text-[#2D2A26]">Akun</strong>
             Cukup nama panggilan (boleh samaran), email, dan kata sandi, atau
-            masuk dengan Google. Isi percakapan tidak disimpan di server; yang
-            tersimpan hanya check-in dan cerita yang kamu kirim ke psikolog.
+            masuk dengan Google. Riwayat ceritamu disimpan di akun dalam bentuk
+            terenkripsi agar bisa kamu buka lagi. Selain itu tersimpan check-in
+            dan cerita yang kamu kirim ke psikolog.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
@@ -154,8 +155,9 @@ export default function TentangPage() {
               Layanan pihak ketiga
             </strong>
             Pesanmu dikirim ke layanan AI agar Lira bisa membalas. Pesan suara
-            diubah jadi teks oleh browser (di Chrome, lewat server Google). LIRA
-            tidak menyimpan isi percakapanmu.
+            diubah jadi teks oleh browser (di Chrome, lewat server Google).
+            Riwayat di akunmu hanya bisa dibaca olehmu dan bisa kamu hapus
+            kapan saja.
           </li>
           <li
             className="card bg-[#FFFFFF] t-body text-[0.9375rem]"
@@ -173,7 +175,7 @@ export default function TentangPage() {
             <strong className="mb-1 block text-[#2D2A26]">
               Hapus kapan saja
             </strong>
-            Hapus percakapan dan akunmu kapan saja.
+            Hapus satu percakapan lewat Riwayat, atau hapus seluruh akunmu kapan saja.
           </li>
         </ul>
       </section>

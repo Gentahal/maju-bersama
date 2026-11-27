@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { SessionChatMessage } from "@/lib/schemas/chat";
+import type { ConversationPayload } from "@/lib/schemas/conversation";
 import {
   TriageResultSchema,
   type SupportNeed,
@@ -46,6 +47,8 @@ export interface ChoiceBubble {
 interface SessionState {
   // Ephemeral Guest Mode state — never persisted to localStorage/sessionStorage (PRD F7)
   sessionToken: string;
+  /** Id percakapan yang sedang dibuka; dibuat di klien agar simpan beruntun tidak menggandakan riwayat. */
+  conversationId: string;
   connectedUser: ClientConnectedUser | null;
   hasConsented: boolean;
   ageStatus: "unset" | "adult_18_plus" | "under_18";
@@ -105,6 +108,8 @@ interface SessionState {
   clearAllData: () => void;
   /** Mulai sesi cerita baru tanpa keluar dari akun. */
   resetSession: () => void;
+  /** Membuka kembali percakapan dari riwayat; pengguna bisa melanjutkan ceritanya. */
+  restoreConversation: (id: string, payload: ConversationPayload) => void;
 }
 
 function createEphemeralToken(): string {
@@ -112,6 +117,10 @@ function createEphemeralToken(): string {
     return crypto.randomUUID();
   }
   return `guest-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function createConversationId(): string {
+  return createEphemeralToken();
 }
 
 function revokeMessageVoiceNotes(messages: ReadonlyArray<SessionChatMessage>) {
@@ -158,6 +167,7 @@ const INITIAL_ASSISTANT_GREETING: SessionChatMessage = {
 
 export const useSessionStore = create<SessionState>()((set) => ({
   sessionToken: createEphemeralToken(),
+  conversationId: createConversationId(),
   connectedUser: null,
   hasConsented: false,
   ageStatus: "unset",
@@ -378,6 +388,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
       revokeMessageVoiceNotes(state.messages);
       return {
         sessionToken: createEphemeralToken(),
+        conversationId: createConversationId(),
         stage: "chat",
         messages: [INITIAL_ASSISTANT_GREETING],
         choiceBubbles: [],
@@ -403,6 +414,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
       revokeMessageVoiceNotes(state.messages);
       return {
         sessionToken: createEphemeralToken(),
+        conversationId: createConversationId(),
         connectedUser: null,
         hasConsented: false,
         ageStatus: "unset",
@@ -417,6 +429,32 @@ export const useSessionStore = create<SessionState>()((set) => ({
         triageResult: null,
         supportNeed: "belum_jelas",
         selectedTopics: [],
+        storySheet: { ...DEFAULT_STORY_SHEET },
+        storySelection: { ...DEFAULT_STORY_SELECTION },
+        manualFallbackNotice: false,
+        confidenceBefore: null,
+        confidenceAfter: null,
+        followUpIntent7Days: null,
+      };
+    }),
+
+  restoreConversation: (id, payload) =>
+    set((state) => {
+      revokeMessageVoiceNotes(state.messages);
+      return {
+        sessionToken: createEphemeralToken(),
+        conversationId: id,
+        stage: "chat",
+        messages: payload.messages.map((m) => ({ id: m.id, role: m.role, content: m.content })),
+        choiceBubbles: payload.choiceBubbles,
+        followUpActive: false,
+        needAutoSwitchedFrom: null,
+        depthStep: 1,
+        crisisSignal: "none",
+        emergencyDialogOpen: false,
+        triageResult: null,
+        supportNeed: payload.supportNeed,
+        selectedTopics: payload.selectedTopics,
         storySheet: { ...DEFAULT_STORY_SHEET },
         storySelection: { ...DEFAULT_STORY_SELECTION },
         manualFallbackNotice: false,
