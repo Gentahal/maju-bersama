@@ -1,13 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  useSessionStore,
-  type ClientConnectedUser,
-} from "@/store/session-store";
-import { LoadingSpinner } from "@/components/ui/loading-indicator";
+import { useSessionStore } from "@/store/session-store";
 import {
   LiraMascot,
   type LiraEmotionState,
@@ -32,59 +26,15 @@ export function ConsentGate({
 }) {
   void _providerLabel;
   void _isLocalAi;
-  const router = useRouter();
-  const acceptOnboarding = useSessionStore((s) => s.acceptOnboarding);
   const connectedUser = useSessionStore((s) => s.connectedUser);
-  const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
 
-  const [loadingRole, setLoadingRole] = useState<string | null>(null);
-  const [authError, setAuthError] = useState<string | null>(null);
   const liraVoice = useLiraVoice();
 
-  /** Login demo 1-klik untuk juri (akun demo dibuat lewat seed). */
-  const handleConnectedLogin = async (
-    role: "STUDENT" | "COUNSELOR" | "ADMIN",
-    targetRoute: string,
-  ) => {
-    setLoadingRole(role);
-    setAuthError(null);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { user: ClientConnectedUser };
-        setConnectedUser(data.user);
-        acceptOnboarding();
-        router.push(targetRoute);
-      } else {
-        const err = (await res.json().catch(() => null)) as {
-          message?: string;
-        } | null;
-        setAuthError(err?.message || "Akun demo belum bisa dibuka. Coba lagi.");
-      }
-    } finally {
-      setLoadingRole(null);
-    }
-  };
+  const onboardingLiraState: LiraEmotionState = connectedUser ? "safe" : "welcome";
 
-  const onboardingLiraState: LiraEmotionState = loadingRole
-    ? "thinking"
-    : authError
-      ? "sorry"
-      : connectedUser
-        ? "safe"
-        : "welcome";
-
-  const onboardingLiraCaption = loadingRole
-    ? "Menyiapkan ruangmu..."
-    : authError
-      ? "Ada yang belum berhasil. Coba lagi ya."
-      : connectedUser
-        ? "Siap lanjut kapan saja."
-        : "Halo, aku Lira. Daftar dulu, lalu kita ngobrol.";
+  const onboardingLiraCaption = connectedUser
+    ? "Siap lanjut kapan saja."
+    : "Halo, aku Lira. Daftar dulu, lalu kita ngobrol.";
 
   const consentCard = (
     <div
@@ -192,44 +142,6 @@ export function ConsentGate({
           <p className="t-meta text-center">
             Cuma butuh nama panggilan, email, dan kata sandi. Boleh pakai nama samaran.
           </p>
-        </div>
-      )}
-
-      {!connectedUser && (
-        <div
-          className="space-y-2.5 rounded-xl p-3.5"
-          style={{
-            backgroundColor: "var(--surface)",
-            border: "1px solid rgba(45, 42, 38, 0.25)",
-          }}
-        >
-          <p className="text-xs font-bold text-[#2D2A26]">
-            Coba akun demo (untuk juri)
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                ["STUDENT", "/cerita", "Pengguna"],
-                ["COUNSELOR", "/counselor", "Psikolog"],
-                ["ADMIN", "/admin", "Admin"],
-              ] as const
-            ).map(([role, target, label]) => (
-              <button
-                key={role}
-                type="button"
-                disabled={loadingRole !== null}
-                onClick={() => void handleConnectedLogin(role, target)}
-                className="btn btn-secondary btn-sm rounded-lg px-2 text-xs"
-              >
-                {loadingRole === role ? <LoadingSpinner size={14} /> : label}
-              </button>
-            ))}
-          </div>
-          {authError && (
-            <p role="alert" className="text-xs font-semibold text-[#7D2114]">
-              {authError}
-            </p>
-          )}
         </div>
       )}
 

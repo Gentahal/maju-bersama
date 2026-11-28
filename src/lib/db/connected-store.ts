@@ -590,9 +590,9 @@ export type AuthLoginResult =
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-/** Login demo 1-klik (PRD Bagian 19) aktif kecuali DEMO_LOGIN_ENABLED="false". */
+/** Login demo 1-klik (PRD Bagian 19): nonaktif secara bawaan, aktif hanya bila DEMO_LOGIN_ENABLED="true". */
 export function isDemoLoginEnabled(): boolean {
-  return process.env.DEMO_LOGIN_ENABLED?.trim().toLowerCase() !== "false";
+  return process.env.DEMO_LOGIN_ENABLED?.trim().toLowerCase() === "true";
 }
 
 function randomUserId(prefix: string): string {
@@ -700,6 +700,27 @@ export async function registerConnectedUser(params: {
   password: string;
   name: string;
 }): Promise<AuthLoginResult> {
+  return createAccountWithRole(params, "STUDENT", "Pengguna Umum");
+}
+
+/**
+ * Akun mitra psikolog/konselor dari formulir lamaran (bukan dari admin). Akunnya aktif sebagai
+ * COUNSELOR, tetapi dasbor dan API psikolog tetap terkunci sampai lamaran disetujui admin
+ * (lihat counselor-application-store dan requireRole).
+ */
+export async function registerCounselorUser(params: {
+  email: string;
+  password: string;
+  name: string;
+}): Promise<AuthLoginResult> {
+  return createAccountWithRole(params, "COUNSELOR", null);
+}
+
+async function createAccountWithRole(
+  params: { email: string; password: string; name: string },
+  role: "STUDENT" | "COUNSELOR",
+  faculty: string | null,
+): Promise<AuthLoginResult> {
   const email = params.email.trim().toLowerCase();
   const password = params.password;
   if (password.trim().length < MIN_PASSWORD_LENGTH) {
@@ -719,8 +740,8 @@ export async function registerConnectedUser(params: {
     id: randomUserId("usr"),
     email,
     name: params.name.trim() || "Pengguna",
-    role: "STUDENT" as const,
-    faculty: "Pengguna Umum",
+    role,
+    faculty,
     passwordHash: hashPassword(password),
   };
 
@@ -817,6 +838,69 @@ export async function findOrCreateGoogleUser(params: {
   store.users.push(created);
   persistStore(store);
   return { ok: true, user: toPublicUser(created), created: true };
+}
+
+/**
+ * Mencari akun yang sudah memakai identitas Google ini (lewat `sub`, atau email terverifikasi yang sama),
+ * TANPA menautkan atau membuat akun. Dipakai untuk menegakkan aturan satu peran per akun Google.
+ */
+export async function findGoogleAccount(params: {
+  sub: string;
+  email: string;
+}): Promise<ConnectedUser | null> {
+  const email = params.email.trim().toLowerCase();
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const found =
+      (await prisma.user.findUnique({ where: { googleSub: params.sub } })) ??
+      (await prisma.user.findUnique({ where: { email } }));
+    return found ? toPublicUser(found) : null;
+  }
+  const store = loadStore();
+  const found =
+    store.users.find((u) => u.googleSub === params.sub) ??
+    store.users.find((u) => u.email.toLowerCase() === email);
+  return found ? toPublicUser(found) : null;
+}
+
+/**
+ * Akun mitra psikolog/konselor yang dibuat dari identitas Google terverifikasi (tanpa kata sandi).
+ * Gagal bila email atau identitas Google itu sudah dipakai akun lain, apa pun perannya.
+ */
+export async function createGoogleCounselorUser(params: {
+  sub: string;
+  email: string;
+  name: string;
+}): Promise<{ ok: true; user: ConnectedUser } | { ok: false; existing: ConnectedUser }> {
+  const existing = await findGoogleAccount(params);
+  if (existing) return { ok: false, existing };
+
+  const email = params.email.trim().toLowerCase();
+  const now = new Date();
+  const record = {
+    id: randomUserId("usr"),
+    email,
+    name: params.name.trim() || "Psikolog",
+    role: "COUNSELOR" as const,
+    faculty: null,
+    passwordHash: null,
+    googleSub: params.sub,
+  };
+
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const created = await prisma.user.create({ data: { ...record, consentAt: now } });
+    return { ok: true, user: toPublicUser(created) };
+  }
+  const store = loadStore();
+  const created: StoredConnectedUser = {
+    ...record,
+    consentAt: now.toISOString(),
+    createdAt: now.toISOString(),
+  };
+  store.users.push(created);
+  persistStore(store);
+  return { ok: true, user: toPublicUser(created) };
 }
 
 export async function loginOrCreateConnectedUser(params: {

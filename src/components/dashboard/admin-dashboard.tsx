@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { CounselorApplicationsSection } from "./counselor-applications-section";
 import { useSessionStore } from "@/store/session-store";
 import type {
   ConnectedUser,
@@ -33,7 +35,6 @@ export function AdminDashboard() {
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
 
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [deniedRole, setDeniedRole] = useState<string | null>(null);
   const [adminUser, setAdminUser] = useState<ConnectedUser | null>(null);
   const [insights, setInsights] = useState<AdminInsightsPayload | null>(null);
@@ -126,22 +127,6 @@ export function AdminDashboard() {
   useEffect(() => {
     void loadAdminData();
   }, [loadAdminData]);
-
-  const handleDemoAdminLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "ADMIN" }),
-      });
-      if (res.ok) {
-        await loadAdminData();
-      }
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
 
   const handleSavePolicy = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -334,15 +319,9 @@ export function AdminDashboard() {
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
             Halaman ini hanya untuk akun admin.
           </p>
-          <button
-            type="button"
-            disabled={isLoggingIn}
-            onClick={() => void handleDemoAdminLogin()}
-            className="btn btn-primary w-full sm:w-auto"
-          >
-            {isLoggingIn && <LoadingSpinner size={18} />}
-            <span>Masuk Akun Demo Admin</span>
-          </button>
+          <Link href="/masuk?next=%2Fadmin" className="btn btn-primary w-full sm:w-auto">
+            Masuk dengan akun admin
+          </Link>
         </section>
       </div>
     );
@@ -392,6 +371,9 @@ export function AdminDashboard() {
           </span>
         )}
       </section>
+
+      {/* Verifikasi lamaran mitra psikolog & konselor */}
+      <CounselorApplicationsSection />
 
       {/* Ringkasan Analitik Agregat Anonim */}
       {insights && (

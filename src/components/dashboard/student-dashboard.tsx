@@ -52,7 +52,6 @@ export function StudentDashboard() {
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
 
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [accessDeniedRole, setAccessDeniedRole] = useState<string | null>(null);
   const [user, setUser] = useState<ConnectedUser | null>(null);
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
@@ -115,22 +114,6 @@ export function StudentDashboard() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
-
-  const handleDemoStudentLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "STUDENT" }),
-      });
-      if (res.ok) {
-        await loadDashboard();
-      }
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
 
   const toggleTrigger = (tag: string) => {
     setSelectedTriggers((prev) =>
@@ -223,20 +206,14 @@ export function StudentDashboard() {
             psikolog.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              disabled={isLoggingIn}
-              onClick={() => void handleDemoStudentLogin()}
-              className="btn btn-primary w-full sm:w-auto"
-            >
-              {isLoggingIn && <LoadingSpinner size={18} />}
-              <span>Masuk Akun Demo Pengguna</span>
-            </button>
             <Link
               href="/masuk?next=%2Fdasbor"
-              className="btn btn-secondary w-full sm:w-auto"
+              className="btn btn-primary w-full sm:w-auto"
             >
               Masuk dengan akunmu
+            </Link>
+            <Link href="/daftar?next=%2Fdasbor" className="btn btn-secondary w-full sm:w-auto">
+              Daftar gratis
             </Link>
           </div>
         </section>

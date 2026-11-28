@@ -21,6 +21,9 @@ export async function GET() {
       selfCareLibrary: policyConfig.selfCareLibrary,
       policyVersion: policyConfig.version,
     },
-    { headers: { "Cache-Control": "no-store" } },
+    {
+      // Daftar jarang berubah: cache bersama 1 menit di CDN, lalu sajikan versi lama sambil menyegarkan.
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    },
   );
 }

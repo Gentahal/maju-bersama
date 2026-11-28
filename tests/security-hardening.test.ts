@@ -30,7 +30,10 @@ function requestWith(headers: Record<string, string>): NextRequest {
 }
 
 describe("K1 — sesi bertanda tangan", () => {
-  beforeEach(() => resetConnectedStoreForTests());
+  beforeEach(() => {
+    process.env.DEMO_LOGIN_ENABLED = "true"; // dipakai tes yang membuat akun demo
+    resetConnectedStoreForTests();
+  });
 
   it("menerima token valid dan menolak token yang diubah atau kedaluwarsa", () => {
     const token = createSessionToken("usr-demo-student", "STUDENT");

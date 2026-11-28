@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSessionStore } from "@/store/session-store";
 import { detectCrisisSignals } from "@/lib/safety/crisis-detector";
 import { detectViolenceSignal } from "@/lib/ai/domain-knowledge";
@@ -26,9 +27,14 @@ import {
   type StorySheet,
 } from "@/lib/schemas/story";
 import { DepthIndicator } from "./depth-indicator";
-import { SelfCarePanel } from "./self-care-panel";
-import { ProfessionalResultPanel } from "./professional-result-panel";
-import { StoryReview } from "./story-review";
+// Layar hasil dan tinjauan cerita baru dibutuhkan di akhir sesi: dimuat terpisah agar /cerita cepat terbuka.
+const SelfCarePanel = dynamic(() =>
+  import("./self-care-panel").then((m) => m.SelfCarePanel),
+);
+const ProfessionalResultPanel = dynamic(() =>
+  import("./professional-result-panel").then((m) => m.ProfessionalResultPanel),
+);
+const StoryReview = dynamic(() => import("./story-review").then((m) => m.StoryReview));
 import {
   VoiceBubbleContent,
   VoiceDraftPreview,

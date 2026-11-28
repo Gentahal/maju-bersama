@@ -23,6 +23,15 @@ enum TriageLevel {
   KRISIS
 }
 
+enum ApplicationStatus {
+  DIAJUKAN
+  DITINJAU
+  PERLU_REVISI
+  DISETUJUI
+  DITOLAK
+  DITANGGUHKAN
+}
+
 enum TicketStatus {
   BARU
   DITINJAU
@@ -45,7 +54,10 @@ model User {
   reminderPref ReminderPreference?
   followUps    FollowUp[]
   conversations Conversation[]
+  counselorApplication CounselorApplication?
   createdAt    DateTime     @default(now())
+
+  @@index([role])
 }
 
 model CheckIn {
@@ -57,6 +69,8 @@ model CheckIn {
   triggers    String[] // ["Akademik", "Tidur", "Keuangan", "Relasi", "Keluarga"]
   shortNote   String?
   createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model CaseTicket {
@@ -81,6 +95,10 @@ model CaseTicket {
   meetingDetail      String?      // PRD v1.6: lokasi tatap muka / catatan sesi daring
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
+
+  @@index([studentId, createdAt])
+  @@index([status, finalTriageLevel])
+  @@index([counselorId])
 }
 
 model PolicyConfig {
@@ -172,4 +190,35 @@ model Conversation {
   updatedAt    DateTime @default(now())
 
   @@index([userId, updatedAt])
+}
+
+/// Lamaran psikolog/konselor untuk bergabung sebagai mitra. Akun mitra baru hanya bisa membuka
+/// dasbor setelah admin memverifikasi nomor STR dan SIPP serta menyetujui lamaran.
+model CounselorApplication {
+  id               String            @id @default(cuid())
+  userId           String            @unique
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status           ApplicationStatus @default(DIAJUKAN)
+  fullName         String            // Nama lengkap sesuai STR (tanpa gelar)
+  gelar            String
+  profesi          String            // "psikolog_klinis" | "psikolog" | "konselor"
+  strNumber        String            // STRPK / STR
+  sippNumber       String            // SIPPK / SIPP
+  sippExpiresAt    DateTime?
+  kota             String
+  mode             String[]          // "daring" | "luring"
+  keahlian         String[]          // id domain kehidupan
+  pendekatan       String?
+  whatsappPraktik  String?
+  ethicsConsentAt  DateTime
+  listingConsentAt DateTime?         // Persetujuan profil ditampilkan ke pengguna
+  checklist        Json?             // Daftar periksa admin: STR, SIPP, identitas
+  reviewerNote     String?
+  reviewedAt       DateTime?
+  reviewedById     String?
+  submittedAt      DateTime          @default(now())
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([status, submittedAt])
 }

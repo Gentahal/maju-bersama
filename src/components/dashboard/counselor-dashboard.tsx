@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
+import { ApplicationStatusPanel } from "@/components/counselors/application-status-panel";
+import type { ApplicationRecord } from "@/lib/schemas/counselor-application";
 import type {
   CaseTicketRecord,
   ConnectedUser,
@@ -57,9 +60,13 @@ export function CounselorDashboard() {
   const setConnectedUser = useSessionStore((s) => s.setConnectedUser);
 
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [deniedRole, setDeniedRole] = useState<string | null>(null);
   const [counselor, setCounselor] = useState<ConnectedUser | null>(null);
+  // Akun mitra baru: dasbor terkunci sampai lamaran disetujui admin dan izin praktik masih berlaku.
+  const [application, setApplication] = useState<ApplicationRecord | null>(null);
+  const [locked, setLocked] = useState(false);
+  // Waktu saat data dimuat (bukan saat render), untuk memeriksa izin praktik kedaluwarsa.
+  const [loadedAtMs, setLoadedAtMs] = useState(0);
   const [tickets, setTickets] = useState<CaseTicketRecord[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
 
@@ -104,7 +111,24 @@ export function CounselorDashboard() {
       setCounselor(sessionData.user);
       setConnectedUser(sessionData.user);
 
+      const appRes = await fetch("/api/counselor/application", { cache: "no-store" });
+      if (appRes.ok) {
+        const appData = (await appRes.json()) as { application: ApplicationRecord | null };
+        setApplication(appData.application);
+        setLoadedAtMs(Date.now());
+        if (appData.application && appData.application.status !== "DISETUJUI") {
+          setLocked(true);
+          return;
+        }
+      }
+
       const ticketRes = await fetch("/api/tickets", { cache: "no-store" });
+      if (ticketRes.status === 403) {
+        // Disetujui, tetapi izin praktik kedaluwarsa (server menolak).
+        setLocked(true);
+        return;
+      }
+      setLocked(false);
       if (ticketRes.ok) {
         const ticketData = (await ticketRes.json()) as {
           tickets: CaseTicketRecord[];
@@ -128,22 +152,6 @@ export function CounselorDashboard() {
   useEffect(() => {
     void loadCounselorDesk();
   }, [loadCounselorDesk]);
-
-  const handleDemoCounselorLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "COUNSELOR" }),
-      });
-      if (res.ok) {
-        await loadCounselorDesk();
-      }
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
 
   const patchTicket = async (payload: Record<string, unknown>) =>
     fetch(`/api/tickets/${selectedTicketId}/override`, {
@@ -253,6 +261,24 @@ export function CounselorDashboard() {
     );
   }
 
+  if (counselor && !deniedRole && locked && application) {
+    const expired =
+      application.status === "DISETUJUI" &&
+      Boolean(application.sippExpiresAt) &&
+      Date.parse(`${application.sippExpiresAt}T23:59:59`) < loadedAtMs;
+    return (
+      <ApplicationStatusPanel
+        key={`${application.status}-${application.updatedAt}`}
+        application={application}
+        expired={expired}
+        onResubmitted={() => {
+          setIsLoading(true);
+          void loadCounselorDesk();
+        }}
+      />
+    );
+  }
+
   if (!counselor || deniedRole) {
     return (
       <div className="mx-auto max-w-xl space-y-5 py-6">
@@ -266,15 +292,9 @@ export function CounselorDashboard() {
           <p className="t-body" style={{ color: "var(--text-secondary)" }}>
             Halaman ini hanya untuk akun psikolog atau konselor.
           </p>
-          <button
-            type="button"
-            disabled={isLoggingIn}
-            onClick={() => void handleDemoCounselorLogin()}
-            className="btn btn-primary w-full sm:w-auto"
-          >
-            {isLoggingIn && <LoadingSpinner size={18} />}
-            <span>Masuk Akun Demo Psikolog / Konselor</span>
-          </button>
+          <Link href="/masuk?next=%2Fcounselor" className="btn btn-primary w-full sm:w-auto">
+            Masuk dengan akun psikolog
+          </Link>
         </section>
       </div>
     );

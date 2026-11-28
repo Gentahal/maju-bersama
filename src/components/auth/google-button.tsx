@@ -6,18 +6,21 @@
  */
 export function GoogleButton({
   intent,
+  as = "user",
   consent = false,
   next,
   disabled = false,
   label = "Lanjut dengan Google",
 }: {
   intent: "login" | "register";
+  /** Konteks peran halaman asal. "counselor" = lamaran mitra psikolog. */
+  as?: "user" | "counselor";
   consent?: boolean;
   next?: string | null;
   disabled?: boolean;
   label?: string;
 }) {
-  const params = new URLSearchParams({ intent });
+  const params = new URLSearchParams({ intent, as });
   if (consent) params.set("consent", "1");
   if (next) params.set("next", next);
   const href = `/api/auth/google?${params.toString()}`;

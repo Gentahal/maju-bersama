@@ -65,9 +65,17 @@ export default function RootLayout({
     <html
       lang="id"
       data-depth="0"
+      suppressHydrationWarning
       className={`h-full ${newsreader.variable} ${playfairDisplay.variable} ${plusJakartaSans.variable}`}
     >
       <body className="flex min-h-full flex-col">
+        {/* Lewati splash di halaman selain beranda dan setelah dilihat sekali (sebelum cat pertama). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname!=='/'||sessionStorage.getItem('lira-splash-seen'))document.documentElement.setAttribute('data-no-splash','1')}catch(e){}",
+          }}
+        />
         <a
           href="#konten-utama"
           className="visually-hidden fixed top-3 left-3 z-50 rounded-[8px] px-4 py-3 text-[0.9375rem] font-semibold"

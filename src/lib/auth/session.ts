@@ -4,6 +4,7 @@ import {
   type ConnectedUser,
   type UserRole,
 } from "@/lib/db/connected-store";
+import { isCounselorApproved } from "@/lib/db/counselor-application-store";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/token";
 
 export {
@@ -28,9 +29,14 @@ export async function getSessionUserFromRequest(
   return getConnectedUserById(claims.userId);
 }
 
+/**
+ * Memeriksa peran. Akun psikolog/konselor baru dari formulir lamaran baru lolos setelah admin
+ * menyetujui lamarannya; jalur status lamaran memakai `allowUnverifiedCounselor`.
+ */
 export async function requireRole(
   req: NextRequest,
   allowedRoles: ReadonlyArray<UserRole>,
+  options?: { allowUnverifiedCounselor?: boolean },
 ): Promise<
   | { ok: true; user: ConnectedUser }
   | { ok: false; response: Response }
@@ -56,6 +62,23 @@ export async function requireRole(
         {
           errorCode: "FORBIDDEN_ROLE",
           message: "Akun ini tidak punya akses ke fitur tersebut.",
+        },
+        { status: 403 },
+      ),
+    };
+  }
+
+  if (
+    user.role === "COUNSELOR" &&
+    !options?.allowUnverifiedCounselor &&
+    !(await isCounselorApproved(user.id))
+  ) {
+    return {
+      ok: false,
+      response: Response.json(
+        {
+          errorCode: "COUNSELOR_NOT_APPROVED",
+          message: "Akun psikolog ini belum diverifikasi admin.",
         },
         { status: 403 },
       ),

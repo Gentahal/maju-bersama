@@ -196,6 +196,15 @@ export function AppHeader() {
                 {item.label}
               </Link>
             ))}
+          {isGuest && (
+            <Link
+              href="/untuk-psikolog"
+              aria-current={pathname.startsWith("/untuk-psikolog") ? "page" : undefined}
+              className="nav-section-link shrink-0 whitespace-nowrap"
+            >
+              Untuk psikolog
+            </Link>
+          )}
           {roleNav &&
             roleNav.topbarLinks.map((item) => (
               <Link
@@ -323,6 +332,16 @@ export function AppHeader() {
                   {CHEVRON}
                 </Link>
               ))}
+
+            {isGuest && (
+              <Link
+                href="/untuk-psikolog"
+                className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
+              >
+                <span>Untuk psikolog</span>
+                {CHEVRON}
+              </Link>
+            )}
 
             {roleNav &&
               roleNav.topbarLinks.map((item) => (

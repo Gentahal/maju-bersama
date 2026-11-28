@@ -3,13 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
 
-const SPLASH_DURATION_MS = 2800;
+const SPLASH_DURATION_MS = 2200;
+const SEEN_KEY = "lira-splash-seen";
 const EXIT_DURATION_MS = 550;
 
 /**
  * Splash screen layar penuh: Lira muncul perlahan, nama aplikasi terbuka
  * kata demi kata, lalu seluruh layar memudar ke beranda.
  * Ketuk di mana saja atau tekan Escape untuk melewati.
+ *
+ * Hanya tampil di beranda dan sekali per sesi tab: skrip kecil di layout menandai
+ * `html[data-no-splash]` sebelum cat pertama, sehingga halaman lain tidak tertutup splash.
  */
 export function SplashScreen() {
   const [visible, setVisible] = useState(true);
@@ -17,6 +21,11 @@ export function SplashScreen() {
   const timersRef = useRef<number[]>([]);
 
   const close = useCallback(() => {
+    try {
+      sessionStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      /* penyimpanan sesi tidak tersedia */
+    }
     setClosing(true);
     timersRef.current.push(
       window.setTimeout(() => setVisible(false), EXIT_DURATION_MS),

@@ -18,7 +18,7 @@ const PROTECTED: Array<{ prefix: string; roles: SessionRole[] }> = [
   { prefix: "/counselor", roles: ["COUNSELOR"] },
   { prefix: "/admin", roles: ["ADMIN"] },
 ];
-const AUTH_PAGES = ["/masuk", "/daftar"];
+const AUTH_PAGES = ["/masuk", "/daftar", "/untuk-psikolog/daftar"];
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -57,5 +57,6 @@ export const config = {
     "/admin/:path*",
     "/masuk",
     "/daftar",
+    "/untuk-psikolog/daftar",
   ],
 };

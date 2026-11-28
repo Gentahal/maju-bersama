@@ -87,3 +87,35 @@ export function sessionCookieOptions() {
     maxAge: SESSION_MAX_AGE_SECONDS,
   };
 }
+
+/**
+ * Data sementara bertanda tangan (mis. identitas Google yang belum menjadi akun).
+ * Format: `<base64url(json)>.<expiresAtEpochSec>.<hmac>`; kedaluwarsa dalam `ttlSeconds`.
+ */
+export function signTransient(data: Record<string, string>, ttlSeconds: number, nowMs: number = Date.now()): string {
+  const body = Buffer.from(JSON.stringify(data)).toString("base64url");
+  const expiresAt = Math.floor(nowMs / 1000) + ttlSeconds;
+  const payload = `t.${body}.${expiresAt}`;
+  return `${payload}.${sign(payload)}`;
+}
+
+export function verifyTransient<T extends Record<string, string>>(
+  token: string | undefined | null,
+  nowMs: number = Date.now(),
+): T | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 4 || parts[0] !== "t") return null;
+  const [, body, expiresRaw, signature] = parts;
+  const payload = `t.${body}.${expiresRaw}`;
+  const expected = sign(payload);
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  if (Number(expiresRaw) < Math.floor(nowMs / 1000)) return null;
+  try {
+    return JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as T;
+  } catch {
+    return null;
+  }
+}

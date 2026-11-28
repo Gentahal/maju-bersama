@@ -77,6 +77,8 @@ function CheckIcon() {
   );
 }
 
+const PAGE_SIZE = 6;
+
 function FilterGroup<T extends string>({
   id,
   label,
@@ -99,7 +101,11 @@ function FilterGroup<T extends string>({
       >
         {label}
       </p>
-      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+      <div
+        role="group"
+        aria-labelledby={id}
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
+      >
         {options.map((opt) => {
           const active = value === opt.value;
           return (
@@ -108,7 +114,7 @@ function FilterGroup<T extends string>({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(opt.value)}
-              className="chip-filter min-h-[40px] px-3.5 py-1.5 text-[0.8125rem]"
+              className="chip-filter min-h-[40px] shrink-0 px-3.5 py-1.5 text-[0.8125rem]"
               style={
                 active
                   ? {
@@ -187,7 +193,7 @@ export function ServiceDirectory() {
     let active = true;
     const syncServices = async () => {
       try {
-        const res = await fetch("/api/services", { cache: "no-store" });
+        const res = await fetch("/api/services");
         if (!res.ok) return;
         const data = (await res.json()) as { services?: ServiceEntry[] };
         if (active && Array.isArray(data.services) && data.services.length > 0) {
@@ -207,6 +213,13 @@ export function ServiceDirectory() {
     () => filterServices(allServices, { kebutuhan, biaya, mode }),
     [allServices, kebutuhan, biaya, mode],
   );
+
+  // Tampilkan bertahap agar halaman tidak panjang di ponsel; kembali ke awal saat filter berubah.
+  const filterKey = `${kebutuhan}|${biaya}|${mode}`;
+  const [paging, setPaging] = useState({ key: filterKey, count: PAGE_SIZE });
+  const visibleCount = paging.key === filterKey ? paging.count : PAGE_SIZE;
+  const visibleServices = filteredServices.slice(0, visibleCount);
+  const remaining = filteredServices.length - visibleServices.length;
 
   return (
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
@@ -339,7 +352,7 @@ export function ServiceDirectory() {
             className="grid grid-cols-1 gap-5 md:grid-cols-2"
             style={{ listStyle: "none", padding: 0, margin: 0 }}
           >
-            {filteredServices.map((item) => {
+            {visibleServices.map((item) => {
               const stale = today
                 ? isVerificationStale(item.tanggal_verifikasi, today)
                 : false;
@@ -349,7 +362,7 @@ export function ServiceDirectory() {
               return (
                 <li
                   key={item.id}
-                  className="flex flex-col justify-between gap-5 rounded-3xl p-5 sm:p-6"
+                  className="lira-cv flex flex-col justify-between gap-5 rounded-3xl p-5 sm:p-6"
                   style={{
                     backgroundColor: "var(--surface)",
                     border: "1.5px solid var(--border-dark)",
@@ -615,6 +628,20 @@ export function ServiceDirectory() {
               );
             })}
           </ul>
+        )}
+
+        {remaining > 0 && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              className="btn btn-secondary w-full sm:w-auto"
+              onClick={() =>
+                setPaging({ key: filterKey, count: visibleCount + PAGE_SIZE })
+              }
+            >
+              Tampilkan {Math.min(PAGE_SIZE, remaining)} layanan lagi ({remaining} tersisa)
+            </button>
+          </div>
         )}
       </section>
 

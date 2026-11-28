@@ -5,6 +5,7 @@ import {
   DEFAULT_DEMO_PASSWORD,
   DEMO_ACCOUNTS,
   deleteConnectedUserAccount,
+  isDemoLoginEnabled,
   updateConnectedUserProfile,
 } from "@/lib/db/connected-store";
 import { isPostgresConfigured } from "@/lib/db/prisma";
@@ -35,8 +36,10 @@ export async function GET(req: NextRequest) {
     {
       mode: user ? "CONNECTED" : "SIGNED_OUT",
       user,
-      demoAccounts: DEMO_ACCOUNTS,
-      defaultDemoPassword: DEFAULT_DEMO_PASSWORD,
+      // Akun demo dan kata sandinya hanya diumumkan bila login demo sengaja diaktifkan.
+      ...(isDemoLoginEnabled()
+        ? { demoAccounts: DEMO_ACCOUNTS, defaultDemoPassword: DEFAULT_DEMO_PASSWORD }
+        : {}),
       prismaConfigured: isPostgresConfigured(),
     },
     { headers: { "Cache-Control": "no-store" } },

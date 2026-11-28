@@ -83,6 +83,26 @@ Berdasarkan feedback mentor dan keputusan tim (23 November 2026):
     *   Percakapan **disimpan otomatis di server** (tabel `Conversation`) sekitar 1 detik setelah Lira selesai membalas, dan baru dibuat setelah pengguna mengirim pesan pertama. Judul otomatis diambil dari pesan pertama pengguna.
     *   **Perubahan janji privasi:** sebelumnya isi percakapan tidak pernah disimpan di server. Kini judul dan isi percakapan disimpan, **dienkripsi AES-256-GCM di aplikasi** sebelum masuk database (kunci dari `CONVERSATION_ENC_KEY`, atau `SESSION_SECRET` bila kosong). Riwayat hanya bisa dibaca pemiliknya; psikolog dan admin tidak punya jalur baca. Dihapus bersama akun (*cascade*) dan lewat "Hapus semua data". Maksimal 200 percakapan per akun. Lampiran suara tetap hanya di memori tab. Teks halaman Tentang diperbarui.
     *   Penting: mengganti kunci enkripsi membuat riwayat lama tidak bisa dibuka. Isi `CONVERSATION_ENC_KEY` tersendiri agar rotasi `SESSION_SECRET` tidak merusak riwayat. Migrasi: tabel baru, aditif; jalankan `pnpm db:push`.
+24. **Penyempurnaan UI/UX Lintas Halaman & Otomasi Performa (27 November 2026):**
+    *   **Splash screen** kini hanya tampil di beranda dan sekali per sesi tab (sebelumnya menutupi setiap halaman selama ±3 detik di tiap pemuatan).
+    *   **Halaman Layanan** lebih ringkas di ponsel: filter berupa baris chip yang bisa digeser, daftar tampil bertahap (6 per tahap, tombol "Tampilkan lebih banyak"), dan render item di luar layar ditunda (`content-visibility`). Tinggi halaman di ponsel turun dari ±8100px menjadi ±5100px.
+    *   Footer publik lebih ringkas di ponsel; bayangan, padding, dan area ketuk disesuaikan (minimal 44px di layar sentuh); panggung maskot di `/cerita` lebih rapat di ponsel.
+    *   Halaman `loading.tsx` (kerangka muat), `error.tsx`, dan `not-found.tsx` yang ramah dan konsisten.
+    *   **Frontend:** panel hasil, ringkasan, dan tinjauan cerita dimuat terpisah (`next/dynamic`) sehingga `/cerita` lebih cepat terbuka.
+    *   **Backend:** indeks basis data baru (`CheckIn(userId, createdAt)`, `CaseTicket(studentId, createdAt)`, `CaseTicket(status, finalTriageLevel)`, `CaseTicket(counselorId)`, `User(role)`); `/api/services` di-cache CDN 60 detik (+ *stale-while-revalidate*); migrasi aditif, jalankan `pnpm db:push`.
+    *   **Otomasi:** cron harian `/api/cron/maintenance` (dilindungi `CRON_SECRET`) membersihkan OTP kedaluwarsa, tindak lanjut terkirim > 30 hari, dan cache suara usang; tidak pernah menyentuh cerita, riwayat chat, check-in, atau tiket. CI GitHub Actions (typecheck, lint, tes, build) di setiap *push* dan *pull request*, serta Dependabot mingguan.
+25. **Pemisahan Alur Pengguna vs Psikolog & Verifikasi Mitra (28 November 2026):**
+    *   Riset platform (BetterHelp, Talkspace, Zocdoc, Halodoc): pasien langsung mulai, psikolog **melamar** lewat jalur terpisah, lalu lisensi diverifikasi sebelum profil aktif. LIRA mengikuti pola ini tanpa biaya dan komisi bagi psikolog.
+    *   **Masuk** tetap satu halaman untuk semua peran (diarahkan otomatis sesuai peran) dan kini memuat kartu jelas "Psikolog atau konselor? Bergabung sebagai mitra". **Daftar** (`/daftar`) khusus pengguna, dengan pemilih jalur *Saya pengguna / Saya psikolog*.
+    *   Halaman baru `/untuk-psikolog` (manfaat, syarat, alur, FAQ) dan `/untuk-psikolog/daftar` (akun + profil profesional: profesi, nomor STR/STRPK, nomor SIPP/SIPPK + masa berlaku, kota, mode, bidang, persetujuan kode etik, persetujuan profil tampil). Tautan "Untuk psikolog" di header.
+    *   Akun mitra berperan `COUNSELOR` tetapi **terkunci** (`COUNSELOR_NOT_APPROVED`) sampai lamaran `DISETUJUI` dan izin praktik belum kedaluwarsa; akun psikolog lama tanpa lamaran tetap dianggap terverifikasi. Status lamaran: Diajukan → Ditinjau → Disetujui / Perlu revisi / Ditolak → Ditangguhkan.
+    *   Dasbor admin mendapat antrean **Verifikasi psikolog & konselor**: admin wajib mencentang tiga pemeriksaan (STR di sumber resmi SATUSEHAT SDMK/HIMPSI, izin praktik valid, identitas sesuai) sebelum menyetujui; catatan wajib untuk revisi, tolak, atau tangguhkan. Dasbor psikolog menampilkan status, catatan admin, dan formulir perbaikan; izin yang kedaluwarsa mengunci dasbor sampai diperbarui dan diverifikasi ulang.
+    *   Tahap 2 (belum): unggah dokumen (e-STR, SIPP, identitas) ke penyimpanan privat terenkripsi, profil mitra yang disetujui ikut tampil di pemilihan psikolog, notifikasi status lewat email/WhatsApp, dan pengingat perpanjangan SIPP. Migrasi: tabel `CounselorApplication` (aditif); jalankan `pnpm db:push`.
+26. **Aturan Satu Peran per Akun Google (28 November 2026):**
+    *   Pasien dan psikolog adalah akun terpisah. Login Google kini membawa konteks peran halaman asal (`as=user|counselor`) dan server memeriksa akun yang sudah memakai identitas Google itu (lewat `sub` atau email terverifikasi) **sebelum** menautkan atau membuat akun apa pun.
+    *   **Lamaran psikolog dengan Google** (`/untuk-psikolog/daftar`): bila akun Google sudah dipakai sebagai **pasien**, ditolak dengan pesan "Akun Google ini sudah dipakai sebagai pengguna (pasien)…" (`google_is_patient`); akun admin ditolak (`google_role_conflict`); akun psikolog yang sudah ada langsung masuk; bila belum ada akun, identitas terverifikasi disimpan di cookie bertanda tangan 15 menit (`jc_google_pending`) dan psikolog melengkapi profil (tanpa email dan kata sandi), lalu akun mitra dibuat berstatus `DIAJUKAN`. Aturan yang sama diperiksa ulang di `POST /api/auth/register-counselor` (`viaGoogle`) agar tidak bisa dilewati.
+    *   **Daftar pengguna dengan Google** (`/daftar`): bila email Google sudah terdaftar sebagai psikolog/konselor ditolak (`google_is_counselor`), tidak lagi diam-diam menautkan ke akun psikolog. Halaman **Masuk** tetap netral peran: akun mana pun masuk ke perannya sendiri.
+    *   Endpoint baru: `GET / DELETE /api/auth/google/pending` (identitas Google yang menunggu dilengkapi lamaran).
 
 ### Catatan Perubahan dari v1.4 ke v1.5
 1. **Perluasan Sasaran ke Pengguna Umum Dewasa (18+):** LIRA tidak lagi dibatasi khusus bagi mahasiswa atau lingkungan kampus. Seluruh alur percakapan AI, *check-in* harian, pemicu stres (*Pekerjaan / Studi*, *Tidur*, *Keuangan*, *Relasi*, *Keluarga*), lembar cerita, panduan sesi pertama, dan direktori layanan kini melayani masyarakat umum dewasa usia 18 tahun ke atas di Indonesia.
@@ -201,8 +221,8 @@ Sistem melayani **tiga peran pengguna** dalam satu ekosistem terpadu:
 *   **Masuk & Daftar (v1.6, tanpa Mode Tamu):**
     *   *Daftar* (`/daftar`): nama panggilan (boleh samaran), email, kata sandi ≥ 8 karakter, centang persetujuan data. Bisa juga **Daftar dengan Google** setelah persetujuan dicentang.
     *   *Masuk* (`/masuk`): email + kata sandi atau **Masuk dengan Google**. Setelah masuk, pengguna diarahkan sesuai peran (`/cerita`, `/counselor`, `/admin`) atau ke halaman tujuan (`?next=`).
-    *   *Psikolog/konselor & admin:* akun dibuat oleh admin/seed, tidak ada pendaftaran mandiri.
-    *   *Akun demo juri:* tombol **Coba akun demo** untuk peran **Pengguna**, **Psikolog / Konselor**, dan **Admin** (bisa dimatikan dengan `DEMO_LOGIN_ENABLED=false`).
+    *   *Psikolog/konselor:* melamar lewat `/untuk-psikolog` lalu diverifikasi admin (§0 butir 25); akun admin dibuat lewat seed.
+    *   *Akun demo juri (dimatikan, 27 November 2026):* kartu **Coba akun demo** di beranda dan tombol "Masuk Akun Demo" di dasbor dihapus. Login demo 1-klik kini **nonaktif secara bawaan** di server (aktif hanya bila `DEMO_LOGIN_ENABLED=true`) dan API sesi tidak lagi menampilkan daftar akun demo maupun kata sandinya. Akun seed tetap bisa masuk lewat email + kata sandi.
 
 ### F2. Ruang Cerita Real-Time 2-Kolom & Percakapan Terpandu (P0)
 *   **Simpan Otomatis (§0 butir 23):** Percakapan tersimpan otomatis dan terenkripsi di akun; daftar riwayatnya ada di dasbor (F7), bukan di halaman ini. Halaman ini membuka percakapan lama lewat `?riwayat=<id>` dan cerita kosong lewat `?baru=1`.
@@ -490,6 +510,34 @@ model PolicyConfig {
   isActive        Boolean  @default(true)
 }
 
+// v1.6 (butir 25): lamaran mitra psikolog/konselor; akun terkunci sampai status DISETUJUI
+enum ApplicationStatus { DIAJUKAN DITINJAU PERLU_REVISI DISETUJUI DITOLAK DITANGGUHKAN }
+
+model CounselorApplication {
+  id               String            @id @default(cuid())
+  userId           String            @unique // relasi ke User, onDelete: Cascade
+  status           ApplicationStatus @default(DIAJUKAN)
+  fullName         String
+  gelar            String
+  profesi          String            // psikolog_klinis | psikolog | konselor
+  strNumber        String
+  sippNumber       String
+  sippExpiresAt    DateTime?
+  kota             String
+  mode             String[]
+  keahlian         String[]
+  pendekatan       String?
+  whatsappPraktik  String?
+  ethicsConsentAt  DateTime
+  listingConsentAt DateTime?
+  checklist        Json?             // pemeriksaan admin: STR, SIPP, identitas
+  reviewerNote     String?
+  reviewedAt       DateTime?
+  reviewedById     String?
+  submittedAt      DateTime          @default(now())
+  @@index([status, submittedAt])
+}
+
 // v1.6 (butir 23): riwayat cerita per akun; judul & isi dienkripsi AES-256-GCM di aplikasi
 model Conversation {
   id           String   @id @default(cuid())
@@ -504,10 +552,12 @@ model Conversation {
 ```
 
 ### 9.3 Endpoints Utama
+*   `POST /api/auth/register-counselor` — Pendaftaran mitra psikolog/konselor (akun + lamaran berstatus `DIAJUKAN`, dibatasi laju per IP). `GET / PUT /api/counselor/application` — status lamaran sendiri dan kirim ulang perbaikan (boleh sebelum disetujui). `GET /api/admin/counselor-applications` dan `PATCH /api/admin/counselor-applications/[id]` — antrean dan keputusan admin (tinjau, setujui, revisi, tolak, tangguhkan, aktifkan).
+*   `GET /api/cron/maintenance` — Pembersihan harian otomatis (Vercel Cron; wajib `CRON_SECRET`). Lihat §0 butir 24.
 *   `POST /api/agents/chat` — Menjalankan *Check-in Agent (Lira)* + *Safety Guard* (mendukung *streaming* NDJSON; wajib sesi Pengguna).
 *   `POST /api/auth/register` — Daftar akun Pengguna (nama, email, kata sandi ≥ 8, `consentGiven`). Pesan duplikat generik, dibatasi laju per IP.
 *   `POST / GET / DELETE /api/auth/session` — Masuk (email + kata sandi, atau `{role}` untuk akun demo), cek sesi, dan keluar.
-*   `GET /api/auth/google` & `GET /api/auth/google/callback` — Alur OAuth Google (PKCE + `state`). Butuh `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect URI `<origin>/api/auth/google/callback`.
+*   `GET /api/auth/google?intent=login|register&as=user|counselor` & `GET /api/auth/google/callback` — Alur OAuth Google (PKCE + `state`, aturan satu peran per akun, lihat butir 26). Butuh `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect URI `<origin>/api/auth/google/callback`.
 *   `POST /api/agents/evaluate` — Menjalankan *Safety & Triage Agent* + *Handover Agent* untuk klasifikasi level dan ekstraksi JSON *Lembar Cerita*.
 *   `POST /api/tickets` — Menyimpan *Lembar Cerita* ke psikolog pilihan atau antrean umum (`counselorProfileId`, `consultMode`). Hanya peran Pengguna; level akhir ditentukan server dan tidak pernah di bawah level AI atau sinyal krisis.
 *   `PATCH /api/tickets/[id]/override` — Endpoint khusus Psikolog/Konselor untuk *Human-in-the-Loop Override*, status, jadwal (`scheduledAt`, `meetingDetail`, `consultMode`), dan `releaseToPool`. Dibatasi ke tiket dalam cakupan psikolog tersebut.
@@ -521,7 +571,7 @@ model Conversation {
 
 ## 10. Privasi, Etika, dan Hukum
 *   **Kepatuhan UU PDP:** Data kesehatan mental termasuk data pribadi spesifik. Sistem mewajibkan persetujuan eksplisit pemrosesan data, meminta data akun seminimal mungkin (nama samaran diperbolehkan), dan mendukung **Hak untuk Dihapus (*Right to Erasure*)** melalui penghapusan akun beserta seluruh relasi data (`onDelete: Cascade`).
-*   **Autentikasi (v1.6):** Cookie sesi bertanda tangan HMAC (`SESSION_SECRET` wajib di produksi), kata sandi wajib untuk login email, registrasi mandiri selalu berperan Pengguna dengan `consentAt` tercatat, login Google memakai `googleSub` (kolom `User.googleSub`, `User.consentAt`), `proxy.ts` untuk pemeriksaan rute optimistis plus `requireRole` di setiap API, dan login demo 1-klik dapat dimatikan dengan `DEMO_LOGIN_ENABLED=false`.
+*   **Autentikasi (v1.6):** Cookie sesi bertanda tangan HMAC (`SESSION_SECRET` wajib di produksi), kata sandi wajib untuk login email, registrasi mandiri selalu berperan Pengguna dengan `consentAt` tercatat, login Google memakai `googleSub` (kolom `User.googleSub`, `User.consentAt`), `proxy.ts` untuk pemeriksaan rute optimistis plus `requireRole` di setiap API, dan login demo 1-klik nonaktif secara bawaan (aktif hanya dengan `DEMO_LOGIN_ENABLED=true`).
 *   **Transparansi Pemrosesan:** Persetujuan menyebut bahwa teks diproses layanan AI pihak ketiga. Halaman *Tentang* menjelaskan pengenalan suara browser (pada Chrome diproses di server penyedia browser) dan sintesis suara Lira.
 *   **Pemisahan Privasi di Dasbor Admin:** Admin layanan hanya melihat statistik agregat anonim (persentase pemicu dan distribusi triase) tanpa akses membaca *Lembar Cerita* maupun identitas pengguna individu.
 *   **Transparansi Penggunaan AI:** Dijelaskan secara terbuka di Beranda, Onboarding, Ruang Cerita, halaman *Tentang*, dan footer setiap *Lembar Cerita* PDF.

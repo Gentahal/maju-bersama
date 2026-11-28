@@ -5,6 +5,9 @@ import { createHash, randomBytes } from "node:crypto";
  * Identitas pengguna memakai claim `sub` dari endpoint userinfo OpenID Connect Google.
  */
 export const GOOGLE_STATE_COOKIE = "jc_google_oauth";
+/** Identitas Google terverifikasi yang menunggu dilengkapi lamaran psikolog (bertanda tangan, 15 menit). */
+export const GOOGLE_PENDING_COOKIE = "jc_google_pending";
+export const GOOGLE_PENDING_TTL_SECONDS = 15 * 60;
 const AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const USERINFO_ENDPOINT = "https://openidconnect.googleapis.com/v1/userinfo";
@@ -30,6 +33,8 @@ export interface GoogleOAuthState {
   verifier: string;
   /** "login" = halaman masuk; "register" = halaman daftar (persetujuan sudah dicentang). */
   intent: "login" | "register";
+  /** Konteks peran halaman asal: "user" (masuk/daftar pengguna) atau "counselor" (lamaran mitra). */
+  as: "user" | "counselor";
   consent: boolean;
   next: string | null;
 }
@@ -38,11 +43,13 @@ export function createOAuthState(
   intent: GoogleOAuthState["intent"],
   consent: boolean,
   next: string | null,
+  as: GoogleOAuthState["as"] = "user",
 ): GoogleOAuthState {
   return {
     state: randomBytes(24).toString("base64url"),
     verifier: randomBytes(48).toString("base64url"),
     intent,
+    as,
     consent,
     next,
   };

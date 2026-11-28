@@ -85,9 +85,9 @@ export function AppFooter() {
         backgroundColor: "var(--bg-light)",
       }}
     >
-      <div className="mx-auto w-full max-w-[1140px] px-4 py-12 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
+      <div className="mx-auto w-full max-w-[1140px] px-4 py-8 sm:px-6 sm:py-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-4 lg:gap-8">
+          <div className="col-span-2 space-y-3 lg:col-span-1">
             <Link
               href="/"
               className="inline-flex items-center gap-2.5 font-bold tracking-tight"
@@ -128,7 +128,7 @@ export function AppFooter() {
             >
               Jelajahi
             </h2>
-            <ul className="space-y-2.5 text-sm font-medium" role="list">
+            <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
               <li>
                 <Link href="/#cara-kerja" className="btn-text">
                   Cara kerja
@@ -154,7 +154,7 @@ export function AppFooter() {
             >
               Tentang
             </h2>
-            <ul className="space-y-2.5 text-sm font-medium" role="list">
+            <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
               <li>
                 <Link href="/#filosofi" className="btn-text">
                   Filosofi nama
@@ -180,7 +180,7 @@ export function AppFooter() {
             >
               Bantuan
             </h2>
-            <ul className="space-y-2.5 text-sm font-medium" role="list">
+            <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
               <li>
                 <Link href="/layanan" className="btn-text">
                   Layanan bantuan
@@ -200,7 +200,7 @@ export function AppFooter() {
         </div>
 
         <div
-          className="mt-10 space-y-2 pt-6 text-[0.8125rem] leading-relaxed"
+          className="mt-7 space-y-1.5 pt-5 text-[0.8125rem] leading-relaxed sm:mt-10 sm:space-y-2 sm:pt-6"
           style={{
             borderTop: "1.5px solid var(--line-soft)",
             color: "var(--text-secondary)",

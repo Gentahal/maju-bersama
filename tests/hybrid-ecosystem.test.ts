@@ -43,6 +43,8 @@ import {
 
 describe("PRD v1.4 Hybrid Ecosystem (Dual-Mode, Multi-Agent Insights, Service Desk & ICS)", () => {
   beforeEach(() => {
+    // Tes ini memakai akun demo; login demo nonaktif secara bawaan.
+    process.env.DEMO_LOGIN_ENABLED = "true";
     resetConnectedStoreForTests();
   });
 

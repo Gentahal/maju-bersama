@@ -10,19 +10,24 @@ import {
 import { safeNextPath } from "@/lib/auth/session";
 
 /**
- * GET /api/auth/google?intent=login|register&consent=1&next=/cerita
+ * GET /api/auth/google?intent=login|register&as=user|counselor&consent=1&next=/cerita
  * Memulai login Google: menyimpan state + PKCE verifier di cookie httpOnly berumur 10 menit.
  */
 export async function GET(req: NextRequest) {
   const config = getGoogleConfig();
-  const intent = req.nextUrl.searchParams.get("intent") === "register" ? "register" : "login";
-  const back = intent === "register" ? "/daftar" : "/masuk";
+  const as = req.nextUrl.searchParams.get("as") === "counselor" ? "counselor" : "user";
+  // Lamaran mitra selalu berupa pendaftaran; halaman asalnya berbeda dari pengguna.
+  const intent =
+    as === "counselor" || req.nextUrl.searchParams.get("intent") === "register"
+      ? "register"
+      : "login";
+  const back = as === "counselor" ? "/untuk-psikolog/daftar" : intent === "register" ? "/daftar" : "/masuk";
   if (!config) {
     return NextResponse.redirect(new URL(`${back}?error=google_unavailable`, req.url));
   }
   const consent = req.nextUrl.searchParams.get("consent") === "1";
   const next = safeNextPath(req.nextUrl.searchParams.get("next"));
-  const state = createOAuthState(intent, consent, next);
+  const state = createOAuthState(intent, consent, next, as);
 
   const res = NextResponse.redirect(
     buildGoogleAuthUrl(config, googleRedirectUri(req.nextUrl.origin), state),

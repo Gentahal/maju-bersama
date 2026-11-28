@@ -3,10 +3,14 @@ import {
   decodeOAuthState,
   exchangeCodeForProfile,
   getGoogleConfig,
+  GOOGLE_PENDING_COOKIE,
+  GOOGLE_PENDING_TTL_SECONDS,
   GOOGLE_STATE_COOKIE,
   googleRedirectUri,
 } from "@/lib/auth/google";
-import { findOrCreateGoogleUser } from "@/lib/db/connected-store";
+import { decideGoogleRole } from "@/lib/auth/google-role";
+import { signTransient } from "@/lib/auth/token";
+import { findGoogleAccount, findOrCreateGoogleUser } from "@/lib/db/connected-store";
 import {
   createSessionToken,
   homePathForRole,
@@ -24,7 +28,12 @@ function redirectWithError(req: NextRequest, path: string, error: string) {
 export async function GET(req: NextRequest) {
   const config = getGoogleConfig();
   const saved = decodeOAuthState(req.cookies.get(GOOGLE_STATE_COOKIE)?.value);
-  const back = saved?.intent === "register" ? "/daftar" : "/masuk";
+  const back =
+    saved?.as === "counselor"
+      ? "/untuk-psikolog/daftar"
+      : saved?.intent === "register"
+        ? "/daftar"
+        : "/masuk";
   if (!config) return redirectWithError(req, back, "google_unavailable");
 
   const params = req.nextUrl.searchParams;
@@ -42,6 +51,37 @@ export async function GET(req: NextRequest) {
     saved.verifier,
   ).catch(() => null);
   if (!profile) return redirectWithError(req, back, "google_failed");
+
+  if (!profile.emailVerified) return redirectWithError(req, back, "google_unverified");
+
+  // Aturan satu peran per akun Google: cek akun yang sudah ada sebelum menautkan atau membuat apa pun.
+  const existing = await findGoogleAccount(profile);
+  const decision = decideGoogleRole({
+    as: saved.as ?? "user",
+    intent: saved.intent,
+    existingRole: existing?.role ?? null,
+  });
+  if (decision.action === "block") return redirectWithError(req, back, decision.error);
+  if (decision.action === "start_counselor_signup") {
+    // Belum ada akun: simpan identitas terverifikasi, lalu minta psikolog melengkapi lamaran.
+    const res = NextResponse.redirect(new URL("/untuk-psikolog/daftar?google=1", req.url));
+    res.cookies.set(
+      GOOGLE_PENDING_COOKIE,
+      signTransient(
+        { sub: profile.sub, email: profile.email, name: profile.name },
+        GOOGLE_PENDING_TTL_SECONDS,
+      ),
+      {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/api/auth",
+        maxAge: GOOGLE_PENDING_TTL_SECONDS,
+      },
+    );
+    res.cookies.delete({ name: GOOGLE_STATE_COOKIE, path: "/api/auth/google" });
+    return res;
+  }
 
   const result = await findOrCreateGoogleUser({
     ...profile,

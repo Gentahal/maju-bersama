@@ -7,7 +7,9 @@ import { useSessionStore, type ClientConnectedUser } from "@/store/session-store
 import { LoadingSpinner } from "@/components/ui/loading-indicator";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
 import { GoogleButton } from "./google-button";
+import { AuthRoleSwitch } from "./auth-role-switch";
 import { homePathForRole, safeNextPath } from "@/lib/auth/paths";
+import { GOOGLE_ROLE_MESSAGES } from "@/lib/auth/google-role";
 
 const MIN_PASSWORD = 8;
 
@@ -19,12 +21,14 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_unverified: "Email Google-mu belum terverifikasi.",
   google_needs_consent:
     "Akun Google ini belum terdaftar. Centang persetujuan di bawah, lalu lanjut dengan Google.",
+  ...GOOGLE_ROLE_MESSAGES,
 };
 
 /**
  * Formulir Masuk / Daftar (PRD v1.6 — tanpa mode tamu).
- * Daftar hanya meminta data minimum: nama panggilan (boleh samaran), email, kata sandi,
- * serta persetujuan pemrosesan data. Akun psikolog dibuat oleh admin, bukan di sini.
+ * Masuk: satu pintu untuk semua peran, pengguna diarahkan otomatis sesuai perannya.
+ * Daftar: khusus pengguna, hanya data minimum. Psikolog/konselor melamar lewat
+ * /untuk-psikolog (ada verifikasi), dengan pemilih jalur di atas formulir.
  */
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -109,16 +113,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           boxShadow: "6px 6px 0px #2d2a26",
         }}
       >
+        {isRegister && <AuthRoleSwitch active="user" />}
+
         <div className="flex items-center gap-3">
           <LiraMascot state={isRegister ? "welcome" : "safe"} size={56} decorative />
           <div>
             <h1 id="konten-utama" tabIndex={-1} className="t-h2 font-bold">
-              {isRegister ? "Daftar ke LIRA" : "Masuk ke LIRA"}
+              {isRegister ? "Daftar sebagai pengguna" : "Masuk ke LIRA"}
             </h1>
             <p className="t-meta">
               {isRegister
-                ? "Cukup nama panggilan, email, dan kata sandi."
-                : "Lanjutkan ceritamu bersama Lira."}
+                ? "Gratis. Cukup nama panggilan, email, dan kata sandi."
+                : "Untuk pengguna, psikolog, dan admin. Kamu diarahkan otomatis."}
             </p>
           </div>
         </div>
@@ -260,9 +266,30 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           )}
         </p>
 
-        <p className="t-meta text-center">
-          Psikolog atau konselor? Akunmu dibuatkan oleh admin LIRA. Masuk dengan email terdaftar.
-        </p>
+        {isRegister ? (
+          <p className="t-meta text-center">
+            Psikolog atau konselor?{" "}
+            <Link href="/untuk-psikolog/daftar" className="btn-text">
+              Ajukan diri sebagai mitra
+            </Link>
+          </p>
+        ) : (
+          <div
+            className="space-y-1 rounded-2xl p-3.5 text-center"
+            style={{ backgroundColor: "var(--surface)", border: "1.5px solid var(--border-dark)" }}
+          >
+            <p className="text-sm font-bold">Psikolog atau konselor?</p>
+            <p className="t-meta">
+              Belum jadi mitra? Lamar dulu, kami verifikasi izin praktikmu.
+            </p>
+            <Link
+              href="/untuk-psikolog"
+              className="btn btn-secondary btn-sm mt-1.5 w-full justify-center"
+            >
+              Bergabung sebagai mitra
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );
