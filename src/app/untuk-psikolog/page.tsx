@@ -97,7 +97,7 @@ export default function UntukPsikologPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="syarat-heading" className="card-elevated space-y-3">
+      <section id="syarat" aria-labelledby="syarat-heading" className="card-elevated scroll-mt-24 space-y-3">
         <h2 id="syarat-heading" className="t-h2 font-bold">
           Syarat bergabung
         </h2>
@@ -115,7 +115,7 @@ export default function UntukPsikologPage() {
         </p>
       </section>
 
-      <section aria-labelledby="alur-heading" className="space-y-4">
+      <section id="alur" aria-labelledby="alur-heading" className="scroll-mt-24 space-y-4">
         <h2 id="alur-heading" className="t-h2 font-bold">
           Alurnya
         </h2>

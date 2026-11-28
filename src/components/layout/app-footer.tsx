@@ -86,7 +86,7 @@ export function AppFooter() {
       }}
     >
       <div className="mx-auto w-full max-w-[1140px] px-4 py-8 sm:px-6 sm:py-12">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-4 lg:gap-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-5 lg:gap-8">
           <div className="col-span-2 space-y-3 lg:col-span-1">
             <Link
               href="/"
@@ -190,10 +190,36 @@ export function AppFooter() {
                 <button
                   type="button"
                   onClick={() => setHelpOpen(true)}
-                  className="btn-text"
+                  className="btn-text justify-start text-left"
                 >
                   Bantuan segera (119)
                 </button>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h2
+              className="mb-3 text-xs font-bold tracking-[1.2px] uppercase"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Untuk profesional
+            </h2>
+            <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
+              <li>
+                <Link href="/untuk-psikolog" className="btn-text">
+                  Bergabung sebagai mitra
+                </Link>
+              </li>
+              <li>
+                <Link href="/untuk-psikolog#syarat" className="btn-text">
+                  Syarat &amp; alur
+                </Link>
+              </li>
+              <li>
+                <Link href="/masuk?next=%2Fcounselor" className="btn-text">
+                  Masuk mitra
+                </Link>
               </li>
             </ul>
           </div>

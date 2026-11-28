@@ -824,6 +824,22 @@ export function LiraLanding({
           </div>
         </div>
       </section>
+
+      {/* Pita kemitraan: tenang dan di luar alur pengguna, seperti jalur rekrutmen platform lain */}
+      <aside
+        aria-label="Untuk psikolog dan konselor"
+        className="mx-auto flex w-full max-w-[1140px] flex-col gap-3 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+      >
+        <div className="min-w-0">
+          <p className="text-[0.9375rem] font-bold">Kamu psikolog atau konselor?</p>
+          <p className="t-meta">
+            Gabung sebagai mitra LIRA tanpa biaya dan tanpa komisi. Izin praktikmu kami verifikasi.
+          </p>
+        </div>
+        <Link href="/untuk-psikolog" className="btn btn-secondary btn-sm w-full shrink-0 sm:w-auto">
+          Pelajari kemitraan
+        </Link>
+      </aside>
     </div>
   );
 }
