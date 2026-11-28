@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LiraMascot } from "@/components/mascot/lira-mascot";
 import { LoadingSpinner } from "@/components/ui/loading-indicator";
-import { safeNextPath } from "@/lib/auth/paths";
+import { homePathForRole, safeNextPath } from "@/lib/auth/paths";
+import { useSessionStore } from "@/store/session-store";
 
 type Step = "phone" | "code" | "done";
 
@@ -21,6 +22,14 @@ export function ReminderOnboarding() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next")) ?? "/cerita";
+  const connectedUser = useSessionStore((s) => s.connectedUser);
+  // Pengaman tambahan di samping proxy dan API: onboarding ini khusus pasien.
+  const notForThisRole = Boolean(connectedUser && connectedUser.role !== "STUDENT");
+  const homeForRole = connectedUser ? homePathForRole(connectedUser.role) : null;
+
+  useEffect(() => {
+    if (notForThisRole && homeForRole) router.replace(homeForRole);
+  }, [notForThisRole, homeForRole, router]);
 
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
@@ -87,6 +96,8 @@ export function ReminderOnboarding() {
     await call("/api/reminders/skip").catch(() => undefined);
     router.push(next);
   };
+
+  if (notForThisRole) return null;
 
   return (
     <div className="mx-auto w-full max-w-[480px]">

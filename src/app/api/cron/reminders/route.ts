@@ -51,6 +51,12 @@ export async function GET(req: NextRequest) {
       }
 
       const user = await getConnectedUserById(followUp.userId);
+      // Pengingat hanya untuk pasien. Tindak lanjut milik akun lain (psikolog/admin) tidak pernah dikirim.
+      if (user && user.role !== "STUDENT") {
+        await markFollowUpSent(followUp.id);
+        summary.skipped += 1;
+        continue;
+      }
       // ID tindak lanjut = token tautan; hanya pemilik akun yang bisa membuka konteksnya.
       const link = `${baseUrl}/cerita?lanjut=${encodeURIComponent(followUp.id)}`;
       const sent = await sendWhatsAppMessage({

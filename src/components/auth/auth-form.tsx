@@ -10,6 +10,7 @@ import { GoogleButton } from "./google-button";
 import { AuthRoleSwitch } from "./auth-role-switch";
 import { homePathForRole, safeNextPath } from "@/lib/auth/paths";
 import { GOOGLE_ROLE_MESSAGES } from "@/lib/auth/google-role";
+import { shouldOfferReminderOnboarding } from "@/lib/reminders/onboarding";
 
 const MIN_PASSWORD = 8;
 
@@ -90,7 +91,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         const pref = await fetch("/api/reminders/preference", { cache: "no-store" })
           .then((r) => (r.ok ? (r.json() as Promise<{ decided?: boolean }>) : null))
           .catch(() => null);
-        if (pref && pref.decided === false) {
+        if (pref && shouldOfferReminderOnboarding({ role: data.user.role, decided: pref.decided })) {
           router.push(`/notifikasi?next=${encodeURIComponent(target)}`);
           return;
         }
