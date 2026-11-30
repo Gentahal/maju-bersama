@@ -117,6 +117,8 @@ export function GuidedChat() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const liraVoice = useLiraVoice();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Umpan balik saat "Selesai" ditekan sebelum bercerita; hilang sendiri begitu pesan pertama terkirim.
+  const [emptyStoryHint, setEmptyStoryHint] = useState(false);
   const [transcriptRequiredError, setTranscriptRequiredError] = useState(false);
   const [lastFailedInput, setLastFailedInput] = useState<string | null>(null);
   const [viewportLogHeight, setViewportLogHeight] = useState<number | null>(null);
@@ -172,6 +174,7 @@ export function GuidedChat() {
   });
 
   const userTurnCount = messages.filter((m) => m.role === "user").length;
+  const showEmptyStoryHint = emptyStoryHint && userTurnCount === 0;
   const [needPickerDismissed, setNeedPickerDismissed] = useState(false);
   const [editingTopics, setEditingTopics] = useState(false);
   // Sinyal samar bahwa pengguna mulai mencari jalan keluar: tawarkan bantuan, jangan langsung memberi saran.
@@ -248,6 +251,7 @@ export function GuidedChat() {
   ]);
 
   const resetLocalChatUi = () => {
+    setEmptyStoryHint(false);
     setEditingTopics(false);
     setNeedPickerDismissed(false);
     setSolutionOfferOpen(false);
@@ -594,10 +598,10 @@ export function GuidedChat() {
       voice.cancelRecording();
     }
 
+    // Belum ada cerita: jangan buka ringkasan kosong. Jelaskan dengan ramah dan arahkan langkah berikutnya.
     if (userTurnCount === 0) {
-      setManualFallbackNotice(false);
-      setStorySheet({ ...DEFAULT_STORY_SHEET });
-      setStage("review_cerita");
+      setEmptyStoryHint(true);
+      if (selectedTopics.length > 0 && !editingTopics) inputRef.current?.focus();
       return;
     }
 
@@ -1037,9 +1041,15 @@ export function GuidedChat() {
               <button
                 type="button"
                 disabled={isStreaming || isAnalyzing}
+                aria-disabled={userTurnCount === 0}
+                aria-describedby={showEmptyStoryHint ? "belum-cerita-hint" : undefined}
                 onClick={handleFinishSession}
                 className="btn btn-secondary btn-sm min-h-[40px] shrink-0 rounded-full px-3.5 text-xs"
-                style={{ backgroundColor: "var(--bg-light)" }}
+                style={{
+                  backgroundColor: "var(--bg-light)",
+                  ...(userTurnCount === 0 ? { opacity: 0.55 } : {}),
+                }}
+                title={userTurnCount === 0 ? "Ceritakan dulu sedikit, baru Lira bisa merangkum" : undefined}
               >
                 {isAnalyzing && <LoadingSpinner size={14} />}
                 <span>
@@ -1047,6 +1057,48 @@ export function GuidedChat() {
                 </span>
               </button>
             </div>
+
+            {showEmptyStoryHint && (
+              <div
+                id="belum-cerita-hint"
+                role="status"
+                className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                style={{
+                  backgroundColor: "var(--warning-bg)",
+                  borderBottom: "1.5px solid var(--border-dark)",
+                }}
+              >
+                <div className="min-w-0 text-sm">
+                  <p className="font-bold">Kamu belum bercerita apa-apa.</p>
+                  <p style={{ color: "var(--text-secondary)" }}>
+                    {showTopicPicker
+                      ? "Pilih topik dulu, lalu ceritakan apa yang kamu rasakan. Setelah itu Lira bisa membuatkan ringkasannya."
+                      : "Tulis atau rekam sedikit ceritamu dulu. Setelah itu Lira bisa membuatkan ringkasannya."}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  {!showTopicPicker && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm min-h-[40px] rounded-full px-3.5 text-xs"
+                      onClick={() => {
+                        setChatMode((m) => m ?? "text");
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      Mulai bercerita
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm min-h-[40px] rounded-full px-3 text-xs"
+                    onClick={() => setEmptyStoryHint(false)}
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Area Pesan Chat */}
             <div
