@@ -6,7 +6,7 @@ import {
   StorySheetSchema,
   type StorySheet,
 } from "@/lib/schemas/story";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 import { STORY_EXTRACTION_PROMPT } from "@/lib/ai/prompts";
 import { generateValidatedJson } from "@/lib/ai/hermes";
 
@@ -52,9 +52,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { messages, sessionToken } = parsed.data;
-  const rateCheck = checkEphemeralRateLimit(
-    `extract:${sessionToken || req.headers.get("x-forwarded-for") || "guest"}`,
+  const { messages } = parsed.data;
+  const rateCheck = await consumeRateLimit(
+    `extract:${auth.user.id}`,
+    LIMITS.aiSummary.limit,
+    LIMITS.aiSummary.windowMs,
   );
   if (!rateCheck.allowed) {
     return Response.json(

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { requireRole } from "@/lib/auth/session";
 import { ChatHistoryRequestSchema } from "@/lib/schemas/chat";
 import { scanConversationForCrisis } from "@/lib/safety/crisis-detector";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 import { runTriageEvaluation } from "@/lib/triage/run-evaluation";
 import {
   buildImmediateCrisisResult,
@@ -36,9 +36,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { messages, sessionToken, kebutuhan, topik } = parsed.data;
-  const rateCheck = checkEphemeralRateLimit(
-    `classify:${sessionToken || req.headers.get("x-forwarded-for") || "guest"}`,
+  const { messages, kebutuhan, topik } = parsed.data;
+  const authUserId = auth.user.id;
+  const rateCheck = await consumeRateLimit(
+    `classify:${authUserId}`,
+    LIMITS.aiSummary.limit,
+    LIMITS.aiSummary.windowMs,
   );
   if (!rateCheck.allowed) {
     return Response.json(

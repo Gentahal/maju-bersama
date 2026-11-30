@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sendVerificationEmailSafely } from "@/lib/email/verification";
 import { GOOGLE_PENDING_COOKIE } from "@/lib/auth/google";
 import { GOOGLE_ROLE_MESSAGES } from "@/lib/auth/google-role";
 import { createSessionToken, sessionCookieOptions, SESSION_COOKIE_NAME } from "@/lib/auth/session";
@@ -14,7 +15,7 @@ import {
   type ConnectedUser,
 } from "@/lib/db/connected-store";
 import { CounselorRegisterSchema } from "@/lib/schemas/counselor-application";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { clientIp, consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 
 /**
  * POST /api/auth/register-counselor — pendaftaran mitra psikolog/konselor.
@@ -22,8 +23,8 @@ import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
  * dasbor sampai admin memverifikasi nomor STR/SIPP dan menyetujui lamaran.
  */
 export async function POST(req: NextRequest) {
-  const clientKey = req.headers.get("x-forwarded-for") || "guest";
-  if (!checkEphemeralRateLimit(`register-counselor:${clientKey}`).allowed) {
+  const rl = await consumeRateLimit(`register-counselor:${clientIp(req)}`, LIMITS.register.limit, LIMITS.register.windowMs);
+  if (!rl.allowed) {
     return NextResponse.json(
       { errorCode: "RATE_LIMITED", message: "Terlalu banyak percobaan. Tunggu beberapa menit." },
       { status: 429 },
@@ -114,6 +115,9 @@ export async function POST(req: NextRequest) {
       { status: 500 },
     );
   }
+
+  // Akun Google sudah terverifikasi oleh Google; akun email dikirimi email verifikasi.
+  if (!viaGoogle) await sendVerificationEmailSafely(account.user, req.nextUrl.origin);
 
   let token: string;
   try {

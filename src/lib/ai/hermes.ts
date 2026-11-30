@@ -1,3 +1,4 @@
+import { looksLikeProviderError } from "@/lib/ai/reply-guard";
 import "server-only";
 import { z, type ZodType } from "zod";
 import type { ChatMessage } from "@/lib/schemas/chat";
@@ -302,6 +303,10 @@ async function streamFromTarget(
  * Balasan chat dengan fallback: model dicoba berurutan sampai ada yang menghasilkan
  * kata pertama dalam FIRST_TOKEN_TIMEOUT_MS. Setelah teks mulai mengalir, model tidak diganti.
  */
+/** Awal balasan yang ditahan untuk diperiksa sebelum dikirim ke pengguna. */
+const HEAD_HOLD_CHARS = 240;
+const HEAD_HOLD_MAX_MS = 2_500;
+
 export async function streamGuidedChatReply(params: {
   messages: ReadonlyArray<ChatMessage>;
   systemInstruction: string;
@@ -330,10 +335,31 @@ export async function streamGuidedChatReply(params: {
       if (first.done || !first.value) {
         throw new AiServiceError("UPSTREAM_ERROR", "Model tidak menghasilkan teks.");
       }
+
+      // Tahan awal balasan sebentar untuk memastikan itu ucapan Lira, bukan galat penyedia yang
+      // dikirim sebagai isi chat. Bila ternyata galat, anggap target gagal dan coba target berikutnya.
+      const held: string[] = [first.value];
+      let head = first.value;
+      let streamEnded = false;
+      const holdDeadline = Date.now() + HEAD_HOLD_MAX_MS;
+      while (head.length < HEAD_HOLD_CHARS && Date.now() < holdDeadline) {
+        const next = await generator.next();
+        if (next.done) {
+          streamEnded = true;
+          break;
+        }
+        held.push(next.value);
+        head += next.value;
+      }
+      if (looksLikeProviderError(head)) {
+        controller.abort();
+        throw new AiServiceError("UPSTREAM_ERROR", "Balasan model berupa pesan galat.");
+      }
+
       markTargetSuccess(target);
       return (async function* () {
-        yield first.value;
-        yield* generator;
+        for (const part of held) yield part;
+        if (!streamEnded) yield* generator;
       })();
     } catch (error) {
       clearTimeout(firstTokenTimer);

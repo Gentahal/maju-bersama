@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { getSessionUserFromRequest } from "@/lib/auth/session";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { clientIp, consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 import { clampPublicEmotion, isPublicVoicePhrase } from "@/lib/audio/public-phrases";
 import fs from "node:fs";
 import os from "node:os";
@@ -386,8 +386,12 @@ export async function POST(req: NextRequest) {
   const sessionUser = await getSessionUserFromRequest(req);
   const isGuest = !sessionUser;
   if (isGuest) {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "guest";
-    if (!checkEphemeralRateLimit(`tts-public:${ip}`).allowed) {
+    const rl = await consumeRateLimit(
+      `tts-public:${clientIp(req)}`,
+      LIMITS.publicVoice.limit,
+      LIMITS.publicVoice.windowMs,
+    );
+    if (!rl.allowed) {
       return NextResponse.json(
         { errorCode: "RATE_LIMITED", message: "Terlalu banyak permintaan suara. Coba lagi sebentar." },
         { status: 429 },

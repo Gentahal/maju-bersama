@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DOMAIN_LABELS } from "@/lib/ai/domain-knowledge";
-import { getConnectedUserById } from "@/lib/db/connected-store";
+import { getConnectedUserById, isEmailVerified } from "@/lib/db/connected-store";
 import { getPrismaClient } from "@/lib/db/prisma";
 import type {
   ApplicationProfile,
@@ -150,7 +150,7 @@ export async function listApplications(filter?: {
   if (prisma) {
     const rows = await prisma.counselorApplication.findMany({
       where: filter?.statuses?.length ? { status: { in: [...filter.statuses] } } : undefined,
-      include: { user: { select: { name: true, email: true } } },
+      include: { user: { select: { name: true, email: true, googleSub: true, emailVerifiedAt: true } } },
       orderBy: { submittedAt: "asc" },
       take: 300,
     });
@@ -158,6 +158,7 @@ export async function listApplications(filter?: {
       ...fromPrisma(r),
       accountName: r.user.name,
       accountEmail: r.user.email,
+      accountEmailVerified: isEmailVerified(r.user),
     }));
   }
 
@@ -167,7 +168,12 @@ export async function listApplications(filter?: {
   return Promise.all(
     rows.map(async (a) => {
       const user = await getConnectedUserById(a.userId);
-      return { ...a, accountName: user?.name ?? "-", accountEmail: user?.email ?? "-" };
+      return {
+        ...a,
+        accountName: user?.name ?? "-",
+        accountEmail: user?.email ?? "-",
+        accountEmailVerified: user?.emailVerified ?? false,
+      };
     }),
   );
 }

@@ -42,6 +42,8 @@ export interface ConnectedUser {
   role: UserRole;
   faculty: string | null;
   hasPassword?: boolean;
+  /** Email sudah dibuktikan (verifikasi email, reset sandi, atau login Google). */
+  emailVerified?: boolean;
   createdAt: string;
 }
 
@@ -50,6 +52,7 @@ interface StoredConnectedUser extends ConnectedUser {
   passwordHash: string | null;
   googleSub?: string | null;
   consentAt?: string | null;
+  emailVerifiedAt?: string | null;
 }
 
 export interface CheckInRecord {
@@ -134,6 +137,19 @@ export function verifyPassword(
   return timingSafeEqual(actualBuf, expectedBuf);
 }
 
+/** Email dianggap terverifikasi: sudah diverifikasi/reset, login Google, atau akun uji bawaan (@lira.test). */
+export function isEmailVerified(user: {
+  email: string;
+  googleSub?: string | null;
+  emailVerifiedAt?: Date | string | null;
+}): boolean {
+  return (
+    Boolean(user.emailVerifiedAt) ||
+    Boolean(user.googleSub) ||
+    user.email.toLowerCase().endsWith("@lira.test")
+  );
+}
+
 function toPublicUser(user: {
   id: string;
   email: string;
@@ -141,6 +157,8 @@ function toPublicUser(user: {
   role: UserRole;
   faculty: string | null;
   passwordHash?: string | null;
+  googleSub?: string | null;
+  emailVerifiedAt?: Date | string | null;
   createdAt: Date | string;
 }): ConnectedUser {
   return {
@@ -150,6 +168,8 @@ function toPublicUser(user: {
     role: user.role,
     faculty: user.faculty,
     hasPassword: Boolean(user.passwordHash),
+    // Akun Google sudah terverifikasi oleh Google; akun uji bawaan (@lira.test) dianggap terverifikasi.
+    emailVerified: isEmailVerified(user),
     createdAt:
       user.createdAt instanceof Date
         ? user.createdAt.toISOString()
@@ -901,6 +921,54 @@ export async function createGoogleCounselorUser(params: {
   store.users.push(created);
   persistStore(store);
   return { ok: true, user: toPublicUser(created) };
+}
+
+/** Mencari akun lewat email (tanpa membuka detail kata sandi). */
+export async function findUserByEmail(emailRaw: string): Promise<ConnectedUser | null> {
+  const email = emailRaw.trim().toLowerCase();
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const found = await prisma.user.findUnique({ where: { email } });
+    return found ? toPublicUser(found) : null;
+  }
+  const found = loadStore().users.find((u) => u.email.toLowerCase() === email);
+  return found ? toPublicUser(found) : null;
+}
+
+/** Mengganti kata sandi (dipakai alur reset). Mengembalikan false bila akun tidak ada atau sandi terlalu pendek. */
+export async function setUserPassword(userId: string, newPassword: string): Promise<boolean> {
+  if (newPassword.trim().length < MIN_PASSWORD_LENGTH) return false;
+  const passwordHash = hashPassword(newPassword);
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const res = await prisma.user.updateMany({ where: { id: userId }, data: { passwordHash } });
+    return res.count > 0;
+  }
+  const store = loadStore();
+  const user = store.users.find((u) => u.id === userId);
+  if (!user) return false;
+  user.passwordHash = passwordHash;
+  persistStore(store);
+  return true;
+}
+
+/** Menandai email akun sudah terbukti dimiliki penggunanya. */
+export async function markEmailVerified(userId: string): Promise<boolean> {
+  const now = new Date();
+  const prisma = getActivePrisma();
+  if (prisma) {
+    const res = await prisma.user.updateMany({
+      where: { id: userId },
+      data: { emailVerifiedAt: now },
+    });
+    return res.count > 0;
+  }
+  const store = loadStore();
+  const user = store.users.find((u) => u.id === userId);
+  if (!user) return false;
+  user.emailVerifiedAt = now.toISOString();
+  persistStore(store);
+  return true;
 }
 
 export async function loginOrCreateConnectedUser(params: {

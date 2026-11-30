@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { registerConnectedUser, MIN_PASSWORD_LENGTH } from "@/lib/db/connected-store";
+import { sendVerificationEmailSafely } from "@/lib/email/verification";
 import { createSessionToken, sessionCookieOptions, SESSION_COOKIE_NAME } from "@/lib/auth/session";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { clientIp, consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 
 const RegisterSchema = z.object({
   name: z.string().trim().min(1, "Isi nama panggilan.").max(60),
@@ -19,8 +20,8 @@ const RegisterSchema = z.object({
  * Peran selalu STUDENT; akun psikolog/konselor dibuat lewat seed/admin.
  */
 export async function POST(req: NextRequest) {
-  const clientKey = req.headers.get("x-forwarded-for") || "guest";
-  if (!checkEphemeralRateLimit(`register:${clientKey}`).allowed) {
+  const rl = await consumeRateLimit(`register:${clientIp(req)}`, LIMITS.register.limit, LIMITS.register.windowMs);
+  if (!rl.allowed) {
     return NextResponse.json(
       { errorCode: "RATE_LIMITED", message: "Terlalu banyak percobaan. Tunggu beberapa menit." },
       { status: 429 },
@@ -55,6 +56,9 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+
+  // Email verifikasi dikirim di latar; tidak menghambat pendaftaran.
+  await sendVerificationEmailSafely(result.user, req.nextUrl.origin);
 
   let token: string;
   try {

@@ -1,3 +1,4 @@
+import { FRIENDLY_AI_UNAVAILABLE, looksLikeProviderError } from "@/lib/ai/reply-guard";
 import { NextRequest } from "next/server";
 import { requireRole } from "@/lib/auth/session";
 import { ChatHistoryRequestSchema } from "@/lib/schemas/chat";
@@ -7,7 +8,7 @@ import {
   scanConversationForCrisis,
 } from "@/lib/safety/crisis-detector";
 import { getActivePolicyConfig } from "@/lib/db/connected-store";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { consumeDailyMessage, consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 import {
   AMBIGUOUS_CRISIS_ADDENDUM,
   GUIDED_CHAT_SYSTEM_PROMPT,
@@ -60,20 +61,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { messages, sessionToken, kebutuhan, topik } = parsed.data;
-  const rateLimitId =
-    sessionToken || req.headers.get("x-forwarded-for") || "guest";
-  const rateCheck = checkEphemeralRateLimit(rateLimitId);
-  if (!rateCheck.allowed) {
-    return Response.json(
-      {
-        errorCode: "RATE_LIMITED",
-        message:
-          "Permintaan terlalu cepat. Tunggu sebentar lalu coba kirim lagi.",
-      },
-      { status: 429 },
-    );
-  }
+  const { messages, kebutuhan, topik } = parsed.data;
 
   // Deterministic crisis check BEFORE calling AI (PRD 7.1 #1 & #2)
   // Memuat PolicyConfig aktif dari Neon PostgreSQL agar kata kunci yang diperbarui Admin langsung tersinkronisasi
@@ -98,6 +86,34 @@ export async function POST(req: NextRequest) {
         "Cache-Control": "no-store",
       },
     });
+  }
+
+  // Batas laju dan kuota harian dicek SETELAH pemeriksaan krisis: pesan krisis tidak pernah diblokir.
+  // Identitas memakai id akun dari sesi (bukan token dari klien yang bisa diganti-ganti).
+  const burst = await consumeRateLimit(
+    `triage:${auth.user.id}`,
+    LIMITS.aiBurst.limit,
+    LIMITS.aiBurst.windowMs,
+  );
+  if (!burst.allowed) {
+    return Response.json(
+      {
+        errorCode: "RATE_LIMITED",
+        message: "Permintaan terlalu cepat. Tunggu sebentar lalu coba kirim lagi.",
+      },
+      { status: 429, headers: { "Retry-After": String(burst.retryAfterSec) } },
+    );
+  }
+  const daily = await consumeDailyMessage(auth.user.id);
+  if (!daily.allowed) {
+    return Response.json(
+      {
+        errorCode: "DAILY_LIMIT",
+        message:
+          "Batas cerita harianmu ke Lira sudah tercapai. Istirahat dulu ya. Besok kita lanjut. Kalau butuh bantuan sekarang, tombol Bantuan segera selalu bisa dibuka.",
+      },
+      { status: 429, headers: { "Retry-After": String(daily.retryAfterSec) } },
+    );
   }
 
   // Deterministic prompt-injection & anti-diagnosis guard (PRD v1.4 Bagian 13.1)
@@ -176,6 +192,13 @@ export async function POST(req: NextRequest) {
                 type: "delta",
                 text: chunk,
               }),
+            );
+          }
+
+          // Jaring pengaman terakhir: balasan yang ternyata galat penyedia diganti pesan ramah.
+          if (looksLikeProviderError(fullReply)) {
+            controller.enqueue(
+              encodeNdjsonLine({ type: "replace", text: FRIENDLY_AI_UNAVAILABLE }),
             );
           }
 

@@ -55,6 +55,8 @@ model User {
   followUps    FollowUp[]
   conversations Conversation[]
   counselorApplication CounselorApplication?
+  emailVerifiedAt DateTime?
+  emailTokens  EmailToken[]
   createdAt    DateTime     @default(now())
 
   @@index([role])
@@ -221,4 +223,27 @@ model CounselorApplication {
   updatedAt        DateTime          @updatedAt
 
   @@index([status, submittedAt])
+}
+
+/// Penghitung batas laju yang dibagi antar instance serverless (login, daftar, chat AI, kuota harian).
+model RateLimitBucket {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+/// Token sekali pakai untuk reset kata sandi dan verifikasi email. Hanya hash-nya yang disimpan.
+model EmailToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String    // "RESET" | "VERIFY"
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose])
 }

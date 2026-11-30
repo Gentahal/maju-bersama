@@ -15,7 +15,7 @@ import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
 } from "@/lib/auth/session";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { clientIp, consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 
 const LoginRequestSchema = z.object({
   role: z.enum(["STUDENT", "COUNSELOR", "ADMIN"]).optional(),
@@ -65,8 +65,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const clientKey = req.headers.get("x-forwarded-for") || "guest";
-  if (!checkEphemeralRateLimit(`auth:${clientKey}`).allowed) {
+  // Batas per IP dan per email (anti tebak sandi, termasuk dari banyak IP), dibagi antar instance.
+  const ipCheck = await consumeRateLimit(`auth:${clientIp(req)}`, LIMITS.login.limit, LIMITS.login.windowMs);
+  const emailCheck = parsed.data.email
+    ? await consumeRateLimit(
+        `auth-email:${parsed.data.email.trim().toLowerCase()}`,
+        LIMITS.loginPerEmail.limit,
+        LIMITS.loginPerEmail.windowMs,
+      )
+    : { allowed: true };
+  if (!ipCheck.allowed || !emailCheck.allowed) {
     return NextResponse.json(
       {
         errorCode: "RATE_LIMITED",

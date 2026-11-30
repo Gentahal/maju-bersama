@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSessionStore } from "@/store/session-store";
+import { EmailVerificationBanner } from "@/components/auth/email-verification-banner";
 import { ApplicationStatusPanel } from "@/components/counselors/application-status-panel";
 import type { ApplicationRecord } from "@/lib/schemas/counselor-application";
 import type {
@@ -315,6 +316,8 @@ export function CounselorDashboard() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
+      <EmailVerificationBanner />
+
       {/* Header Service Desk */}
       <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="flex items-center gap-4">

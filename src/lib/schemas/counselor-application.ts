@@ -129,4 +129,5 @@ export interface ApplicationRecord extends ApplicationProfile {
 export interface ApplicationWithAccount extends ApplicationRecord {
   accountName: string;
   accountEmail: string;
+  accountEmailVerified: boolean;
 }

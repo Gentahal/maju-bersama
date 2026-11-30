@@ -79,7 +79,13 @@ function ApplicationCard({
             {item.fullName}, {item.gelar}
           </p>
           <p className="t-meta truncate">
-            {profesi?.label} · {item.kota} · {item.accountEmail}
+            {profesi?.label} · {item.kota} · {item.accountEmail}{" "}
+            <span
+              className="chip px-1.5 py-0 text-[0.6875rem] font-bold"
+              style={{ backgroundColor: item.accountEmailVerified ? "var(--mint)" : "var(--mustard)" }}
+            >
+              {item.accountEmailVerified ? "Email terverifikasi" : "Email belum diverifikasi"}
+            </span>
           </p>
         </div>
         <span

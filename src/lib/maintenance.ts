@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { getPrismaClient } from "@/lib/db/prisma";
+import { purgeExpiredBuckets } from "@/lib/safety/shared-rate-limit";
 
 /**
  * Pembersihan otomatis harian agar basis data dan penyimpanan sementara tetap ringan.
@@ -50,10 +51,11 @@ export interface MaintenanceSummary {
   expiredOtp: number;
   oldFollowUps: number;
   staleTtsFiles: number;
+  expiredRateBuckets: number;
 }
 
 export async function runMaintenance(now: number = Date.now()): Promise<MaintenanceSummary> {
-  const summary: MaintenanceSummary = { expiredOtp: 0, oldFollowUps: 0, staleTtsFiles: 0 };
+  const summary: MaintenanceSummary = { expiredOtp: 0, oldFollowUps: 0, staleTtsFiles: 0, expiredRateBuckets: 0 };
 
   const prisma = getPrismaClient();
   if (prisma) {
@@ -66,6 +68,7 @@ export async function runMaintenance(now: number = Date.now()): Promise<Maintena
       where: { sentAt: { not: null, lt: new Date(now - FOLLOW_UP_RETENTION_MS) } },
     });
     summary.oldFollowUps = followUps.count;
+    summary.expiredRateBuckets = await purgeExpiredBuckets();
   }
 
   summary.staleTtsFiles = pruneStaleFiles(ttsCacheDir(), TTS_CACHE_MAX_AGE_MS, now);

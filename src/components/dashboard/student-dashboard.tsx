@@ -6,6 +6,7 @@ import { useSessionStore } from "@/store/session-store";
 import { TicketHandlerInfo } from "@/components/counselors/ticket-handler-info";
 import { ReminderSettingsCard } from "@/components/reminders/reminder-settings-card";
 import { ConversationHistorySection } from "./conversation-history-section";
+import { EmailVerificationBanner } from "@/components/auth/email-verification-banner";
 import { findTodayCheckIn } from "@/lib/checkin/today";
 import type {
   CaseTicketRecord,
@@ -225,6 +226,8 @@ export function StudentDashboard() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-8">
+      <EmailVerificationBanner />
+
       {/* Header Dasbor Pengguna */}
       <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>

@@ -8,7 +8,7 @@ import {
   type StorySheet,
 } from "@/lib/schemas/story";
 import { scanConversationForCrisis } from "@/lib/safety/crisis-detector";
-import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 import { runTriageEvaluation } from "@/lib/triage/run-evaluation";
 import {
   buildImmediateCrisisResult,
@@ -67,9 +67,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { messages, sessionToken, kebutuhan, topik } = parsed.data;
-  const rateCheck = checkEphemeralRateLimit(
-    `evaluate:${sessionToken || req.headers.get("x-forwarded-for") || "guest"}`,
+  const { messages, kebutuhan, topik } = parsed.data;
+  const authUserId = auth.user.id;
+  const rateCheck = await consumeRateLimit(
+    `evaluate:${authUserId}`,
+    LIMITS.aiSummary.limit,
+    LIMITS.aiSummary.windowMs,
   );
   if (!rateCheck.allowed) {
     return Response.json(

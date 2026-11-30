@@ -169,9 +169,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             />
           </div>
           <div>
-            <label htmlFor="auth-password" className="field-label text-sm">
-              Kata sandi
-            </label>
+            <div className="flex items-baseline justify-between gap-2">
+              <label htmlFor="auth-password" className="field-label text-sm">
+                Kata sandi
+              </label>
+              {!isRegister && (
+                <Link href="/lupa-sandi" className="btn-text text-xs">
+                  Lupa kata sandi?
+                </Link>
+              )}
+            </div>
             <div className="flex gap-2">
               <input
                 id="auth-password"

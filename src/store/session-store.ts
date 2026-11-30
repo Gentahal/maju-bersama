@@ -30,6 +30,8 @@ export interface ClientConnectedUser {
   name: string;
   role: "STUDENT" | "COUNSELOR" | "ADMIN";
   faculty: string | null;
+  /** false = email belum diverifikasi (tampilkan ajakan verifikasi). */
+  emailVerified?: boolean;
 }
 
 /**
