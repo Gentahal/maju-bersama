@@ -7,6 +7,7 @@ import {
   type LiraEmotionState,
 } from "@/components/mascot/lira-mascot";
 import { useLiraVoice } from "@/lib/audio/lira-voice";
+import { ONBOARDING_CAPTION_GUEST, ONBOARDING_CAPTION_SIGNED_IN } from "@/lib/audio/public-phrases";
 import { GoogleButton } from "@/components/auth/google-button";
 import { homePathForRole } from "@/lib/auth/paths";
 
@@ -33,8 +34,8 @@ export function ConsentGate({
   const onboardingLiraState: LiraEmotionState = connectedUser ? "safe" : "welcome";
 
   const onboardingLiraCaption = connectedUser
-    ? "Siap lanjut kapan saja."
-    : "Halo, aku Lira. Daftar dulu, lalu kita ngobrol.";
+    ? ONBOARDING_CAPTION_SIGNED_IN
+    : ONBOARDING_CAPTION_GUEST;
 
   const consentCard = (
     <div

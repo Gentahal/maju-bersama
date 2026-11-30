@@ -9,6 +9,7 @@ import {
 } from "@/components/mascot/lira-mascot";
 import { ConsentGate } from "@/components/onboarding/consent-gate";
 import { useLiraVoice } from "@/lib/audio/lira-voice";
+import { LANDING_GREETING } from "@/lib/audio/public-phrases";
 import { useSessionStore } from "@/store/session-store";
 
 interface SummarySectionPreview {
@@ -266,10 +267,7 @@ export function LiraLanding({
                         if (liraVoice.isSpeaking || liraVoice.isPreparingVoice) {
                           liraVoice.stop();
                         } else {
-                          liraVoice.speak(
-                            "Halo, aku Lira! Kamu tidak harus memahami semuanya sekaligus. Yuk cerita pelan-pelan bareng aku.",
-                            "welcome",
-                          );
+                          liraVoice.speak(LANDING_GREETING, "welcome");
                         }
                       }}
                       alt="Lira menyambut hangat — klik untuk mendengar suara Lira"

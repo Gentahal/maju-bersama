@@ -1,5 +1,7 @@
 import { execFile } from "node:child_process";
-import { requireRole } from "@/lib/auth/session";
+import { getSessionUserFromRequest } from "@/lib/auth/session";
+import { checkEphemeralRateLimit } from "@/lib/safety/rate-limit";
+import { clampPublicEmotion, isPublicVoicePhrase } from "@/lib/audio/public-phrases";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -378,9 +380,20 @@ function audioResponse(audio: CachedAudio): NextResponse {
 }
 
 export async function POST(req: NextRequest) {
-  // Fitur AI hanya untuk pengguna yang sudah masuk (tidak ada lagi mode tamu).
-  const auth = await requireRole(req, ["STUDENT", "COUNSELOR", "ADMIN"]);
-  if (!auth.ok) return auth.response;
+  // Teks bebas hanya untuk pengguna yang sudah masuk. Pengunjung (beranda/onboarding) hanya boleh
+  // memutar frasa sapaan tetap, dengan batas laju per IP, supaya kuota gratis Azure aman.
+  // Peran apa pun yang sudah masuk boleh, termasuk psikolog yang lamarannya belum disetujui.
+  const sessionUser = await getSessionUserFromRequest(req);
+  const isGuest = !sessionUser;
+  if (isGuest) {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "guest";
+    if (!checkEphemeralRateLimit(`tts-public:${ip}`).allowed) {
+      return NextResponse.json(
+        { errorCode: "RATE_LIMITED", message: "Terlalu banyak permintaan suara. Coba lagi sebentar." },
+        { status: 429 },
+      );
+    }
+  }
 
   let body: unknown;
   try {
@@ -408,7 +421,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const emotion = parsed.data.emotion ?? "listening";
+  if (isGuest && !isPublicVoicePhrase(parsed.data.text)) {
+    return NextResponse.json(
+      { errorCode: "UNAUTHENTICATED", message: "Silakan masuk terlebih dahulu." },
+      { status: 401 },
+    );
+  }
+
+  const emotion = isGuest ? clampPublicEmotion(parsed.data.emotion) : (parsed.data.emotion ?? "listening");
   const cacheKey = `${emotion}::${cleanedText}`;
   const cached = audioMemoryCache.get(cacheKey);
   if (cached) return audioResponse(cached);
