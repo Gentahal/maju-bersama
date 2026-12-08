@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { consumeAmount, getSharedFlagUntil, setSharedFlag } from "@/lib/safety/shared-rate-limit";
 
 /**
  * Pendukung suara Lira yang stabil & hemat biaya:
@@ -30,17 +31,20 @@ export function isNeuralEngine(engine: string): engine is NeuralEngine {
   return NEURAL_ENGINES.has(engine);
 }
 
-/** Urutan mesin dari env TTS_ENGINE_ORDER (default: gratis dulu, ElevenLabs sebagai premium). */
+/**
+ * Urutan mesin dari env TTS_ENGINE_ORDER.
+ * Bawaan: ElevenLabs dulu (paling ekspresif; kreditnya reset tiap bulan), lalu Azure saat kreditnya habis.
+ */
 export function getEngineOrder(): VoiceEngine[] {
   const raw =
     process.env.TTS_ENGINE_ORDER?.trim() ||
-    "azure,google,elevenlabs,openai,system";
+    "elevenlabs,azure,google,openai,system";
   const valid = new Set(["azure", "google", "elevenlabs", "openai", "system"]);
   const order = raw
     .split(",")
     .map((x) => x.trim().toLowerCase())
     .filter((x): x is VoiceEngine => valid.has(x));
-  return order.length ? order : ["azure", "google", "elevenlabs", "openai", "system"];
+  return order.length ? order : ["elevenlabs", "azure", "google", "openai", "system"];
 }
 
 /* ------------------------------------------------------------------ */
@@ -136,6 +140,23 @@ export function blockEngine(engine: string, ms: number, reason: string): void {
   );
 }
 
+/** Seperti isEngineBlocked, tetapi juga memeriksa penanda bersama antar instance (Vercel). */
+export async function isEngineBlockedShared(engine: string): Promise<boolean> {
+  if (isEngineBlocked(engine)) return true;
+  const until = await getSharedFlagUntil(`tts-block:${engine}`);
+  if (until) {
+    blocked().set(engine, until); // ingat di instance ini sampai penanda berakhir
+    return true;
+  }
+  return false;
+}
+
+/** Seperti blockEngine, tetapi dibagikan ke semua instance. */
+export async function blockEngineShared(engine: string, ms: number, reason: string): Promise<void> {
+  blockEngine(engine, ms, reason);
+  await setSharedFlag(`tts-block:${engine}`, Date.now() + ms);
+}
+
 export function logEngineFailure(
   engine: string,
   status: number | string,
@@ -181,7 +202,17 @@ export function reserveChars(
   return true;
 }
 
-function limitFromEnv(name: string, fallback: number): number {
+/** Anggaran karakter bulanan yang dibagi antar instance (menggantikan berkas usage.json per instance di Vercel). */
+export async function reserveCharsShared(
+  engine: string,
+  count: number,
+  monthlyLimit: number,
+): Promise<boolean> {
+  const month = new Date().toISOString().slice(0, 7);
+  return consumeAmount(`tts-chars:${engine}:${month}`, count, monthlyLimit, 35 * 24 * 60 * 60_000);
+}
+
+export function limitFromEnv(name: string, fallback: number): number {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
@@ -204,10 +235,10 @@ export async function synthesizeWithAzure(
 ): Promise<Buffer | null> {
   const key = process.env.AZURE_SPEECH_KEY?.trim();
   const region = process.env.AZURE_SPEECH_REGION?.trim();
-  if (!key || !region || isEngineBlocked("azure")) return null;
+  if (!key || !region || (await isEngineBlockedShared("azure"))) return null;
 
   const limit = limitFromEnv("AZURE_TTS_MONTHLY_CHAR_LIMIT", 450_000);
-  if (!reserveChars("azure", text.length, limit)) {
+  if (!(await reserveCharsShared("azure", text.length, limit))) {
     logEngineFailure("azure", "anggaran", "jatah karakter bulan ini habis");
     return null;
   }
@@ -237,7 +268,7 @@ export async function synthesizeWithAzure(
     if (!res.ok) {
       logEngineFailure("azure", res.status, await res.text().catch(() => ""));
       if (res.status === 401 || res.status === 403 || res.status === 429) {
-        blockEngine("azure", 30 * 60_000, `HTTP ${res.status}`);
+        await blockEngineShared("azure", 30 * 60_000, `HTTP ${res.status}`);
       }
       return null;
     }
@@ -257,10 +288,10 @@ export async function synthesizeWithGoogleTts(
   tuning: SpeechTuning,
 ): Promise<Buffer | null> {
   const key = process.env.GOOGLE_TTS_API_KEY?.trim();
-  if (!key || isEngineBlocked("google")) return null;
+  if (!key || (await isEngineBlockedShared("google"))) return null;
 
   const limit = limitFromEnv("GOOGLE_TTS_MONTHLY_CHAR_LIMIT", 3_500_000);
-  if (!reserveChars("google", text.length, limit)) {
+  if (!(await reserveCharsShared("google", text.length, limit))) {
     logEngineFailure("google", "anggaran", "jatah karakter bulan ini habis");
     return null;
   }
@@ -290,7 +321,7 @@ export async function synthesizeWithGoogleTts(
     if (!res.ok) {
       logEngineFailure("google", res.status, await res.text().catch(() => ""));
       if (res.status === 401 || res.status === 403 || res.status === 429) {
-        blockEngine("google", 30 * 60_000, `HTTP ${res.status}`);
+        await blockEngineShared("google", 30 * 60_000, `HTTP ${res.status}`);
       }
       return null;
     }

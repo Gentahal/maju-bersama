@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { getSessionUserFromRequest } from "@/lib/auth/session";
 import { clientIp, consumeRateLimit, LIMITS } from "@/lib/safety/shared-rate-limit";
 import { clampPublicEmotion, isPublicVoicePhrase } from "@/lib/audio/public-phrases";
+import { blockMsUntilReset, classifyElevenLabsFailure } from "@/lib/audio/elevenlabs-quota";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,11 +11,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prepareTextForSpeech } from "@/lib/audio/speech-text";
 import {
-  blockEngine,
+  blockEngineShared,
   cacheKeyFor,
   getEngineOrder,
-  isEngineBlocked,
+  isEngineBlockedShared,
+  limitFromEnv,
   logEngineFailure,
+  reserveCharsShared,
   readDiskCache,
   synthesizeWithAzure,
   synthesizeWithGoogleTts,
@@ -139,13 +142,45 @@ function splitSentences(text: string): string[] {
 /* ------------------------------------------------------------------ */
 /* 1. ElevenLabs (neural, sangat ekspresif) — opsional via env         */
 /* ------------------------------------------------------------------ */
+/** ElevenLabs diberi waktu lebih pendek dari batas tunggu klien (15 dtk) agar Azure sempat menolong. */
+const ELEVENLABS_TIMEOUT_MS = 8_000;
+
+function elevenLabsConfigured(): boolean {
+  return Boolean(process.env.ELEVENLABS_API_KEY?.trim() && process.env.ELEVENLABS_VOICE_ID?.trim());
+}
+
+/** Tanggal reset kredit dari akun ElevenLabs (butuh izin user_read pada kunci); null bila tidak terbaca. */
+async function fetchElevenLabsResetUnix(apiKey: string): Promise<number | null> {
+  try {
+    const res = await fetch("https://api.elevenlabs.io/v1/user/subscription", {
+      headers: { "xi-api-key": apiKey },
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { next_character_count_reset_unix?: number };
+    return typeof data.next_character_count_reset_unix === "number"
+      ? data.next_character_count_reset_unix
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function synthesizeWithElevenLabs(
   text: string,
   style: LiraVoiceStyle,
 ): Promise<Buffer | null> {
   const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
   const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim();
-  if (!apiKey || !voiceId || isEngineBlocked("elevenlabs")) return null;
+  if (!apiKey || !voiceId || (await isEngineBlockedShared("elevenlabs"))) return null;
+
+  // Anggaran sendiri bersifat opsional (ELEVENLABS_MONTHLY_CHAR_LIMIT); tanpa itu, galat kuota dari
+  // ElevenLabs sendiri yang menjadi penentu kapan pindah ke Azure.
+  const ownLimit = limitFromEnv("ELEVENLABS_MONTHLY_CHAR_LIMIT", 0);
+  if (ownLimit > 0 && !(await reserveCharsShared("elevenlabs", text.length, ownLimit))) {
+    await blockEngineShared("elevenlabs", 24 * 60 * 60_000, "anggaran karakter sendiri habis");
+    return null;
+  }
 
   const model =
     process.env.ELEVENLABS_MODEL?.trim() || "eleven_turbo_v2_5";
@@ -179,15 +214,23 @@ async function synthesizeWithElevenLabs(
             speed: style.speed,
           },
         }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(ELEVENLABS_TIMEOUT_MS),
       },
     );
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
       logEngineFailure("elevenlabs", res.status, detail);
-      // Kuota habis / kunci ditolak: lewati ElevenLabs agar tidak membuang waktu tiap permintaan.
-      if (res.status === 401 || res.status === 402 || res.status === 429) {
-        blockEngine("elevenlabs", 6 * 60 * 60_000, `HTTP ${res.status}`);
+      const failure = classifyElevenLabsFailure(res.status, detail);
+      if (failure.kind === "quota") {
+        // Kredit habis: lewati ElevenLabs sampai tanggal reset bulanan, lalu otomatis kembali.
+        const resetUnix = await fetchElevenLabsResetUnix(apiKey);
+        await blockEngineShared(
+          "elevenlabs",
+          blockMsUntilReset(resetUnix, failure.blockMs),
+          "kredit habis",
+        );
+      } else if (failure.blockMs > 0) {
+        await blockEngineShared("elevenlabs", failure.blockMs, `HTTP ${res.status} (${failure.kind})`);
       }
       return null;
     }
@@ -197,6 +240,18 @@ async function synthesizeWithElevenLabs(
     logEngineFailure("elevenlabs", "jaringan", String(error));
     return null;
   }
+}
+
+/**
+ * Frasa yang dulu dibuat Azure (saat kredit ElevenLabs habis) dibuat ulang dengan ElevenLabs begitu
+ * kreditnya pulih dan ElevenLabs berada di urutan teratas, supaya suara Lira kembali konsisten.
+ * Setiap frasa hanya "naik kelas" sekali, karena hasilnya lalu tersimpan sebagai audio ElevenLabs.
+ */
+async function shouldUpgradeCached(cachedEngine: LiraVoiceEngine): Promise<boolean> {
+  const top = getEngineOrder()[0];
+  if (top !== "elevenlabs" || cachedEngine === "elevenlabs") return false;
+  if (!elevenLabsConfigured()) return false;
+  return !(await isEngineBlockedShared("elevenlabs"));
 }
 
 const loggedTtsFailures = new Set<string>();
@@ -435,12 +490,12 @@ export async function POST(req: NextRequest) {
   const emotion = isGuest ? clampPublicEmotion(parsed.data.emotion) : (parsed.data.emotion ?? "listening");
   const cacheKey = `${emotion}::${cleanedText}`;
   const cached = audioMemoryCache.get(cacheKey);
-  if (cached) return audioResponse(cached);
+  if (cached && !(await shouldUpgradeCached(cached.engine))) return audioResponse(cached);
 
   // Cache permanen di disk: kalimat yang pernah dibuat tidak memakai kuota lagi.
   const diskKey = cacheKeyFor(emotion, cleanedText);
   const onDisk = readDiskCache(diskKey);
-  if (onDisk) {
+  if (onDisk && !(await shouldUpgradeCached(onDisk.engine))) {
     const hit: CachedAudio = {
       buffer: onDisk.buffer,
       mimeType: "audio/mpeg",

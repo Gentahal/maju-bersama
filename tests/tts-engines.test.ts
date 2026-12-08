@@ -20,13 +20,13 @@ describe("Suara Lira yang stabil & gratis", () => {
     process.env = { ...saved };
   });
 
-  it("urutan mesin default mendahulukan yang gratis dan mengabaikan nama tidak dikenal", () => {
+  it("urutan mesin default mendahulukan ElevenLabs, lalu Azure, dan mengabaikan nama tidak dikenal", () => {
     delete process.env.TTS_ENGINE_ORDER;
-    expect(getEngineOrder()).toEqual(["azure", "google", "elevenlabs", "openai", "system"]);
-    process.env.TTS_ENGINE_ORDER = "elevenlabs, azure ,ngawur";
-    expect(getEngineOrder()).toEqual(["elevenlabs", "azure"]);
+    expect(getEngineOrder()).toEqual(["elevenlabs", "azure", "google", "openai", "system"]);
+    process.env.TTS_ENGINE_ORDER = "azure, elevenlabs ,ngawur";
+    expect(getEngineOrder()).toEqual(["azure", "elevenlabs"]);
     process.env.TTS_ENGINE_ORDER = "ngawur";
-    expect(getEngineOrder()[0]).toBe("azure");
+    expect(getEngineOrder()[0]).toBe("elevenlabs");
   });
 
   it("anggaran karakter bulanan menolak pemakaian melewati batas gratis", () => {
