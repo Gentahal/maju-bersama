@@ -34,7 +34,9 @@ const ALL_PROFILES = counselorsData.profiles as CounselorProfile[];
  */
 export function isListable(p: CounselorProfile): boolean {
   if (!p.aktif) return false;
-  if (p.isSimulasi) return true;
+  // Peluncuran sungguhan: NEXT_PUBLIC_HIDE_SIMULATED_COUNSELORS=true menyembunyikan profil contoh,
+  // supaya cerita pengguna nyata tidak pernah terkirim ke profil yang tidak dibaca siapa pun.
+  if (p.isSimulasi) return process.env.NEXT_PUBLIC_HIDE_SIMULATED_COUNSELORS !== "true";
   return Boolean(p.persetujuanTampil?.disetujui && p.sipp);
 }
 

@@ -10,7 +10,6 @@ import { GoogleButton } from "./google-button";
 import { AuthRoleSwitch } from "./auth-role-switch";
 import { homePathForRole, safeNextPath } from "@/lib/auth/paths";
 import { GOOGLE_ROLE_MESSAGES } from "@/lib/auth/google-role";
-import { shouldOfferReminderOnboarding } from "@/lib/reminders/onboarding";
 
 const MIN_PASSWORD = 8;
 
@@ -85,17 +84,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       acceptOnboarding();
       const target =
         data.user.role === "STUDENT" && next ? next : homePathForRole(data.user.role);
-      // Pengguna yang belum pernah memilih soal pengingat WhatsApp diarahkan ke onboarding sekali.
-      // Bila fitur belum aktif di server (503) atau gagal dicek, langsung lanjut seperti biasa.
-      if (data.user.role === "STUDENT") {
-        const pref = await fetch("/api/reminders/preference", { cache: "no-store" })
-          .then((r) => (r.ok ? (r.json() as Promise<{ decided?: boolean }>) : null))
-          .catch(() => null);
-        if (pref && shouldOfferReminderOnboarding({ role: data.user.role, decided: pref.decided })) {
-          router.push(`/notifikasi?next=${encodeURIComponent(target)}`);
-          return;
-        }
-      }
+      // Pengingat WhatsApp ditawarkan setelah pengguna merasakan manfaat (selesai bercerita), bukan di sini.
       router.push(target);
     } catch {
       setError("Koneksi terputus. Coba lagi.");
