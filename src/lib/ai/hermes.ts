@@ -43,7 +43,7 @@ const DEFAULT_HERMES_BASE_URL = "http://127.0.0.1:8642/v1";
 const DEFAULT_HERMES_MODEL = "hermes-agent";
 const REQUEST_TIMEOUT_MS = 28_000;
 /** Batas tunggu kata pertama balasan chat sebelum pindah ke model cadangan. */
-const FIRST_TOKEN_TIMEOUT_MS = Number(process.env.LLM_FIRST_TOKEN_TIMEOUT_MS) || 12_000;
+const FIRST_TOKEN_TIMEOUT_MS = Number(process.env.LLM_FIRST_TOKEN_TIMEOUT_MS) || 8_000;
 /** Batas waktu satu percobaan JSON (ringkasan/klasifikasi) sebelum pindah model. */
 const JSON_ATTEMPT_TIMEOUT_MS = Number(process.env.LLM_JSON_TIMEOUT_MS) || 14_000;
 /** Anggaran total agar tetap di bawah maxDuration route (30 dtk). */

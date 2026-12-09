@@ -481,8 +481,8 @@ function createInitialState(): ConnectedDatabaseState {
     ],
     policyConfig: {
       id: "pol-v1-4",
-      version: "v1.5-reviewed",
-      reviewerName: "Tim Psikolog Klinis & Konselor Profesional LIRA",
+      version: "v1.5-draf",
+      reviewerName: "Belum ditinjau psikolog (draf internal)",
       reviewedAt: "2026-11-18",
       explicitCrisis: [...crisisKeywordsData.explicit],
       ambiguousCrisis: [...crisisKeywordsData.ambiguous],
@@ -1801,8 +1801,7 @@ export async function updateActivePolicyConfig(params: {
         id: current.id || "pol-v1-4",
         version: params.version.trim() || "v1.4-reviewed",
         reviewerName:
-          params.reviewerName.trim() ||
-          "Tim Psikolog Klinis & Konselor Profesional LIRA",
+          params.reviewerName.trim() || "Belum ditinjau psikolog (draf internal)",
         reviewedAt: validDate,
         explicitCrisis,
         ambiguousCrisis,

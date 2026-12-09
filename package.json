@@ -13,8 +13,9 @@
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:seed": "node --env-file=.env --experimental-strip-types prisma/seed.ts",
-    "voice:check": "node scripts/check-elevenlabs.mjs"
+    "voice:check": "node scripts/check-elevenlabs.mjs",
+    "judge:link": "node --env-file=.env scripts/judge-link.mjs",
+    "db:seed": "node --env-file=.env --experimental-strip-types prisma/seed.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

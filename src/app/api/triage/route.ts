@@ -241,10 +241,36 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    const status =
-      error instanceof AiServiceError && error.code === "MISSING_API_KEY"
-        ? 503
-        : 502;
+    // Semua penyedia AI gagal: tetap beri balasan pendengar sederhana (tanpa AI) agar pengguna
+    // tidak menemui jalan buntu. Pengguna diarahkan ke ringkasan dan langkah mandiri yang statis.
+    if (!(error instanceof AiServiceError && error.code === "MISSING_API_KEY")) {
+      const fallback =
+        "Terima kasih sudah menceritakannya. Saat ini aku sedang kesulitan merangkai balasan yang pas, " +
+        "tapi ceritamu sudah kuterima. Kamu bisa lanjut menulis, atau tekan \"Selesai & lihat ringkasan\" " +
+        "supaya ceritamu dirapikan untuk psikolog.";
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encodeNdjsonLine({ type: "delta", text: fallback }));
+          controller.enqueue(
+            encodeNdjsonLine({
+              type: "done",
+              signal: preScan.signal,
+              violence: violenceDetected,
+              domains: detectedDomains,
+              degraded: true,
+            }),
+          );
+          controller.close();
+        },
+      });
+      return new Response(body, {
+        headers: {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+    const status = 503;
     return Response.json(
       {
         errorCode:

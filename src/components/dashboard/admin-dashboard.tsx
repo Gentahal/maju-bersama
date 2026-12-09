@@ -366,8 +366,13 @@ export function AdminDashboard() {
         </div>
 
         {policy && (
-          <span className="chip chip-success px-3.5 py-1.5 text-[0.8125rem] font-bold">
+          <span
+            className={`chip px-3.5 py-1.5 text-[0.8125rem] font-bold ${
+              policy.reviewerName.startsWith("Belum") ? "chip-warning" : "chip-success"
+            }`}
+          >
             Versi Kebijakan: {policy.version}
+            {policy.reviewerName.startsWith("Belum") ? " · belum ditinjau psikolog" : ""}
           </span>
         )}
       </section>

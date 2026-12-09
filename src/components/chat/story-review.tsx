@@ -163,22 +163,36 @@ export function StoryReview() {
           selectedTopics,
         ).domains;
   // Rekomendasi teratas dipilih otomatis; pengguna bisa mengganti atau memilih antrean umum.
-  const [selectedCounselorId, setSelectedCounselorId] = useState<string | null>(
-    () => matchCounselors({ domains: storyDomains, mode: "daring", limit: 1 })[0]?.profile.id ?? null,
+  // Pengguna sungguhan tidak diarahkan otomatis ke profil contoh (simulasi): bawaannya Antrean umum.
+  const pickDefaultCounselor = (mode: ConsultMode): string | null => {
+    const judge = Boolean(connectedUser?.email.startsWith("juri-"));
+    const top = matchCounselors({ domains: storyDomains, mode })
+      .map((m) => m.profile)
+      .find((p) => judge || !p.isSimulasi);
+    return top?.id ?? null;
+  };
+  const [selectedCounselorId, setSelectedCounselorId] = useState<string | null>(() =>
+    pickDefaultCounselor("daring"),
   );
   const handleModeChange = (mode: ConsultMode) => {
     setConsultMode(mode);
     const current = getCounselorProfile(selectedCounselorId);
     if (current && !current.mode.includes(mode)) {
-      setSelectedCounselorId(
-        matchCounselors({ domains: storyDomains, mode, limit: 1 })[0]?.profile.id ?? null,
-      );
+      setSelectedCounselorId(pickDefaultCounselor(mode));
     }
   };
   const selectedCounselor = getCounselorProfile(selectedCounselorId);
+  // Profil simulasi hanya contoh demo: pengguna harus sadar ceritanya tidak dibaca psikolog sungguhan.
+  const isJudgeAccount = Boolean(connectedUser?.email.startsWith("juri-"));
+  const needsDemoAck = Boolean(selectedCounselor?.isSimulasi) && !isJudgeAccount;
+  const [demoAck, setDemoAck] = useState(false);
 
   const handleSendToCounselor = async () => {
     if (isSendingTicket) return;
+    if (needsDemoAck && !demoAck) {
+      setTicketError("Centang dulu bahwa kamu paham ini profil contoh untuk demo, atau pilih Antrean umum.");
+      return;
+    }
     setIsSendingTicket(true);
     setTicketError(null);
     try {
@@ -606,6 +620,24 @@ export function StoryReview() {
                 onSelect={setSelectedCounselorId}
               />
 
+              {needsDemoAck && (
+                <label
+                  className="flex cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2.5 text-xs text-[#2D2A26]"
+                  style={{ backgroundColor: "var(--warning-bg)", border: "1.5px solid var(--border-dark)" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={demoAck}
+                    onChange={(e) => setDemoAck(e.target.checked)}
+                    className="check-input mt-0.5 shrink-0"
+                  />
+                  <span>
+                    <strong>Ini profil contoh untuk demo.</strong> Ceritamu tidak akan dibaca psikolog
+                    sungguhan. Centang untuk melanjutkan sebagai demo, atau pilih <em>Antrean umum</em>.
+                  </span>
+                </label>
+              )}
+
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <input
                   type="text"
@@ -617,7 +649,7 @@ export function StoryReview() {
                 />
                 <button
                   type="button"
-                  disabled={isSendingTicket}
+                  disabled={isSendingTicket || (needsDemoAck && !demoAck)}
                   onClick={() => void handleSendToCounselor()}
                   className="btn btn-secondary min-h-[44px] shrink-0 rounded-xl bg-[#A2D2DF]"
                 >
@@ -664,6 +696,13 @@ export function StoryReview() {
                     {consultMode === "daring"
                       ? "Setelah sesi dijadwalkan, tombol WhatsApp ke psikolog muncul di dasbor."
                       : "Setelah dijadwalkan, waktu dan lokasi muncul di dasbor."}
+                  </p>
+                  <p className="text-xs">
+                    Mau Lira menanyakan kabarmu besok?{" "}
+                    <Link href="/notifikasi?next=/dasbor" className="font-bold underline">
+                      Atur pengingat WhatsApp
+                    </Link>{" "}
+                    (opsional).
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Link
