@@ -9,6 +9,7 @@ import {
   MAX_TITLE_LENGTH,
   type ConversationDetail,
   type ConversationPayload,
+  deriveConversationStatus,
   type ConversationSummary,
 } from "@/lib/schemas/conversation";
 
@@ -61,13 +62,35 @@ function saveLocal(rows: StoredConversation[]): void {
 /* ------------------------------------------------------------------ */
 /* Pemetaan                                                            */
 /* ------------------------------------------------------------------ */
+/** Membaca status & tiket dari isi terenkripsi tanpa memvalidasi seluruh pesan (cukup cepat untuk daftar). */
+function readStatusFields(payloadEnc: string): {
+  endedAt: string | null;
+  forwardedTicketId: string | null;
+} {
+  const raw = decryptText(payloadEnc);
+  if (!raw) return { endedAt: null, forwardedTicketId: null };
+  try {
+    const parsed = JSON.parse(raw) as { endedAt?: unknown; forwardedTicketId?: unknown };
+    return {
+      endedAt: typeof parsed.endedAt === "string" ? parsed.endedAt : null,
+      forwardedTicketId:
+        typeof parsed.forwardedTicketId === "string" ? parsed.forwardedTicketId : null,
+    };
+  } catch {
+    return { endedAt: null, forwardedTicketId: null };
+  }
+}
+
 function toSummary(row: StoredConversation): ConversationSummary {
+  const fields = readStatusFields(row.payloadEnc);
   return {
     id: row.id,
     title: decryptText(row.titleEnc) ?? "Percakapan tidak bisa dibuka",
     messageCount: row.messageCount,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    status: deriveConversationStatus(fields),
+    ticketId: fields.forwardedTicketId,
   };
 }
 

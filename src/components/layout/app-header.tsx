@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { homePathForRole } from "@/lib/auth/paths";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -112,12 +111,6 @@ export function AppHeader() {
     }
   };
 
-  const handleStartStory = () => {
-    closeMobileMenu();
-    // Tanpa mode tamu: /cerita dilindungi proxy (belum masuk → /masuk, psikolog/admin → dasbornya).
-    router.push(connectedUser ? homePathForRole(connectedUser.role) : "/daftar");
-  };
-
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
@@ -196,6 +189,15 @@ export function AppHeader() {
                 {item.label}
               </Link>
             ))}
+          {isGuest && (
+            <Link
+              href="/layanan"
+              aria-current={pathname === "/layanan" ? "page" : undefined}
+              className="nav-section-link shrink-0 whitespace-nowrap"
+            >
+              Layanan
+            </Link>
+          )}
           {roleNav &&
             roleNav.topbarLinks.map((item) => (
               <Link
@@ -209,7 +211,7 @@ export function AppHeader() {
             ))}
         </nav>
 
-        {/* Kanan: Bantuan segera + (Mulai bercerita | ikon profil) + hamburger mobile */}
+        {/* Kanan: Bantuan segera + ikon profil (bila masuk) + hamburger mobile */}
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
           <button
             type="button"
@@ -225,16 +227,6 @@ export function AppHeader() {
             </span>
             <span className="min-[440px]:hidden">Bantuan segera</span>
           </button>
-
-          {isGuest && (
-            <button
-              type="button"
-              onClick={handleStartStory}
-              className="btn btn-primary hidden min-h-[48px] shrink-0 whitespace-nowrap rounded-2xl px-5 py-2.5 text-[0.9375rem] font-semibold sm:inline-flex sm:px-6 sm:text-base"
-            >
-              Mulai bercerita
-            </button>
-          )}
 
           {connectedUser && (
             <ProfileMenu user={connectedUser} onLogout={handleLogout} />
@@ -324,6 +316,18 @@ export function AppHeader() {
                 </Link>
               ))}
 
+            {isGuest && (
+              <Link
+                href="/layanan"
+                onClick={closeMobileMenu}
+                aria-current={pathname === "/layanan" ? "page" : undefined}
+                className="nav-link w-full justify-between px-3.5 py-2.5 text-[0.9375rem]"
+              >
+                <span>Layanan</span>
+                {CHEVRON}
+              </Link>
+            )}
+
             {roleNav &&
               roleNav.topbarLinks.map((item) => (
                 <Link
@@ -340,24 +344,10 @@ export function AppHeader() {
 
             {isGuest && (
               <>
-                <button
-                  type="button"
-                  onClick={handleStartStory}
-                  className="btn btn-primary mt-1.5 min-h-[46px] w-full rounded-xl text-[0.9375rem] font-semibold sm:hidden"
-                >
-                  Mulai bercerita
-                </button>
                 <div
                   className="mt-2 flex flex-wrap gap-2 pt-2.5"
                   style={{ borderTop: "1px solid var(--line-soft)" }}
                 >
-                  <Link
-                    href="/layanan"
-                    onClick={closeMobileMenu}
-                    className="btn btn-secondary btn-sm flex-1 justify-center text-xs"
-                  >
-                    Layanan
-                  </Link>
                   <Link
                     href="/tentang"
                     onClick={closeMobileMenu}

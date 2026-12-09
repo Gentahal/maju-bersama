@@ -20,6 +20,10 @@ export const ConversationPayloadSchema = z.object({
   supportNeed: z
     .enum(["didengar", "seimbang", "solusi", "belum_jelas"])
     .default("belum_jelas"),
+  /** Waktu sesi diakhiri ("Selesai & lihat ringkasan"). Dihapus lagi bila pengguna melanjutkan ngobrol. */
+  endedAt: z.string().max(40).nullable().default(null),
+  /** Id tiket bila ceritanya diteruskan ke psikolog/konselor; percakapan itu tidak dilanjutkan lagi. */
+  forwardedTicketId: z.string().max(64).nullable().default(null),
 });
 
 export type ConversationPayload = z.infer<typeof ConversationPayloadSchema>;
@@ -33,12 +37,32 @@ export const RenameConversationSchema = z.object({
   title: z.string().trim().min(1, "Judul tidak boleh kosong.").max(80),
 });
 
+/**
+ * Status percakapan di riwayat:
+ * - active: masih berlangsung, bisa dilanjutkan
+ * - ended: sudah diakhiri tetapi tidak diteruskan ke psikolog, tetap bisa dilanjutkan dengan konteks sama
+ * - forwarded: ceritanya sudah dikirim ke psikolog/konselor, hanya bisa dilihat (tidak dilanjutkan)
+ */
+export type ConversationStatus = "active" | "ended" | "forwarded";
+
+export function deriveConversationStatus(payload: {
+  endedAt?: string | null;
+  forwardedTicketId?: string | null;
+}): ConversationStatus {
+  if (payload.forwardedTicketId) return "forwarded";
+  if (payload.endedAt) return "ended";
+  return "active";
+}
+
 export interface ConversationSummary {
   id: string;
   title: string;
   messageCount: number;
   createdAt: string;
   updatedAt: string;
+  status: ConversationStatus;
+  /** Tiket psikolog yang terkait (hanya bila status "forwarded"). */
+  ticketId: string | null;
 }
 
 export interface ConversationDetail extends ConversationSummary {

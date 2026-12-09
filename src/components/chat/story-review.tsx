@@ -122,6 +122,7 @@ export function StoryReview() {
   const manualFallbackNotice = useSessionStore((s) => s.manualFallbackNotice);
   const updateStoryField = useSessionStore((s) => s.updateStoryField);
   const toggleStorySection = useSessionStore((s) => s.toggleStorySection);
+  const markConversationForwarded = useSessionStore((s) => s.markConversationForwarded);
   const confidenceBefore = useSessionStore((s) => s.confidenceBefore);
   const confidenceAfter = useSessionStore((s) => s.confidenceAfter);
   const followUpIntent7Days = useSessionStore((s) => s.followUpIntent7Days);
@@ -246,6 +247,8 @@ export function StoryReview() {
       if (res.ok) {
         const data = (await res.json()) as { ticket: { id: string } };
         setSubmittedTicketId(data.ticket.id);
+        // Percakapan ini sudah diteruskan ke psikolog: di riwayat hanya bisa dilihat, tidak dilanjutkan.
+        markConversationForwarded(data.ticket.id);
       } else {
         setTicketError(
           "Cerita belum terkirim. Coba lagi.",

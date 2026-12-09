@@ -51,6 +51,10 @@ interface SessionState {
   sessionToken: string;
   /** Id percakapan yang sedang dibuka; dibuat di klien agar simpan beruntun tidak menggandakan riwayat. */
   conversationId: string;
+  /** Waktu sesi diakhiri; null bila masih berlangsung. */
+  conversationEndedAt: string | null;
+  /** Tiket psikolog bila ceritanya sudah diteruskan. */
+  forwardedTicketId: string | null;
   connectedUser: ClientConnectedUser | null;
   hasConsented: boolean;
   ageStatus: "unset" | "adult_18_plus" | "under_18";
@@ -112,6 +116,10 @@ interface SessionState {
   resetSession: () => void;
   /** Membuka kembali percakapan dari riwayat; pengguna bisa melanjutkan ceritanya. */
   restoreConversation: (id: string, payload: ConversationPayload) => void;
+  /** Menandai sesi sudah diakhiri (mis. melihat ringkasan). */
+  markConversationEnded: () => void;
+  /** Menandai ceritanya sudah dikirim ke psikolog/konselor. */
+  markConversationForwarded: (ticketId: string) => void;
 }
 
 function createEphemeralToken(): string {
@@ -170,6 +178,8 @@ const INITIAL_ASSISTANT_GREETING: SessionChatMessage = {
 export const useSessionStore = create<SessionState>()((set) => ({
   sessionToken: createEphemeralToken(),
   conversationId: createConversationId(),
+  conversationEndedAt: null,
+  forwardedTicketId: null,
   connectedUser: null,
   hasConsented: false,
   ageStatus: "unset",
@@ -238,6 +248,9 @@ export const useSessionStore = create<SessionState>()((set) => ({
       const note = contextNote.trim();
       return {
         sessionToken: createEphemeralToken(),
+        conversationId: createConversationId(),
+        conversationEndedAt: null,
+        forwardedTicketId: null,
         stage: "chat",
         messages: [
           {
@@ -324,6 +337,9 @@ export const useSessionStore = create<SessionState>()((set) => ({
       return {
         messages: nextMessages,
         depthStep: nextDepth,
+        // Pengguna melanjutkan ngobrol: sesi tidak lagi dianggap selesai.
+        conversationEndedAt:
+          message.role === "user" ? null : state.conversationEndedAt,
       };
     }),
 
@@ -391,6 +407,8 @@ export const useSessionStore = create<SessionState>()((set) => ({
       return {
         sessionToken: createEphemeralToken(),
         conversationId: createConversationId(),
+        conversationEndedAt: null,
+        forwardedTicketId: null,
         stage: "chat",
         messages: [INITIAL_ASSISTANT_GREETING],
         choiceBubbles: [],
@@ -417,6 +435,8 @@ export const useSessionStore = create<SessionState>()((set) => ({
       return {
         sessionToken: createEphemeralToken(),
         conversationId: createConversationId(),
+        conversationEndedAt: null,
+        forwardedTicketId: null,
         connectedUser: null,
         hasConsented: false,
         ageStatus: "unset",
@@ -440,12 +460,24 @@ export const useSessionStore = create<SessionState>()((set) => ({
       };
     }),
 
+  markConversationEnded: () =>
+    set((state) =>
+      state.conversationEndedAt
+        ? {}
+        : { conversationEndedAt: new Date().toISOString() },
+    ),
+
+  markConversationForwarded: (ticketId) =>
+    set({ forwardedTicketId: ticketId, conversationEndedAt: new Date().toISOString() }),
+
   restoreConversation: (id, payload) =>
     set((state) => {
       revokeMessageVoiceNotes(state.messages);
       return {
         sessionToken: createEphemeralToken(),
         conversationId: id,
+        conversationEndedAt: payload.endedAt,
+        forwardedTicketId: payload.forwardedTicketId,
         stage: "chat",
         messages: payload.messages.map((m) => ({ id: m.id, role: m.role, content: m.content })),
         choiceBubbles: payload.choiceBubbles,

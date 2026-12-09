@@ -2434,6 +2434,13 @@ dialog.jc-sheet.modal-delete {
   line-height: 1.62;
 }
 
+/* Chip pada kartu hanyalah label: dibuat transparan dan putus-putus agar tidak terbaca sebagai tombol. */
+.lira-lp-nx .lira-lp-map-dots .lira-lp-chip {
+  background-color: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+
 .lira-lp-nx--mint {
   background-color: var(--mint);
 }
@@ -2575,28 +2582,30 @@ dialog.jc-sheet.modal-delete {
   margin-inline: auto;
   padding-inline: 8px;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-  gap: 40px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
   align-items: center;
 }
 
+/* Persamaan "lirih + arah = LIRA": tumpukan vertikal dengan operator di tengah, tidak pernah terputus antar baris. */
 .lira-lp-eq {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin: 8px 0 28px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: min(100%, 460px);
+  margin: 12px 0 28px;
   font-family: var(--font-serif-editorial);
   font-weight: 600;
 }
 
 .lira-lp-eq-w {
-  padding: 10px 22px;
+  padding: 12px 24px;
   background-color: var(--bg-light);
   border: 1.5px solid var(--border-dark);
   border-radius: var(--r-lg);
   box-shadow: var(--lp-sh4);
-  font-size: clamp(2rem, 4vw, 2.85rem);
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
   line-height: 1.15;
 }
 
@@ -2611,7 +2620,22 @@ dialog.jc-sheet.modal-delete {
 }
 
 .lira-lp-eq-op {
-  font-size: 2.25rem;
+  align-self: center;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+/* Maskot filosofi: besar, dengan lingkaran penyorot agar jadi pusat perhatian band. */
+.lira-lp-band-mascot {
+  display: grid;
+  place-items: center;
+  width: min(100%, 400px);
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-full);
+  background:
+    radial-gradient(circle at 50% 42%, #fffaf0 0%, #fbeab0 62%, #f6dc86 100%);
+  border: 2px solid var(--border-dark);
+  box-shadow: 8px 8px 0 var(--border-dark);
 }
 
 .lira-lp-eq-w--res {
@@ -3046,4 +3070,33 @@ body {
   .lira-stage-card {
     padding: 14px;
   }
+}
+
+/* Tautan teks tenang (footer, aksi kecil di chat): tanpa garis bawah, warna tinta tautan, semi-tebal (bukan bold). */
+.link-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding: 8px 4px;
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  color: var(--link-ink);
+  font-family: var(--font-sans-body);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.link-quiet:hover {
+  color: var(--link-ink-hover);
+  text-decoration: none;
+}
+
+.link-quiet:focus-visible {
+  outline: 2px solid var(--link-ink);
+  outline-offset: 2px;
 }

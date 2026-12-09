@@ -48,7 +48,7 @@ export function AppFooter() {
             >
               {nav.footerLinks.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="btn-text">
+                  <Link href={link.href} className="link-quiet">
                     {link.label}
                   </Link>
                 </li>
@@ -58,7 +58,7 @@ export function AppFooter() {
                   <button
                     type="button"
                     onClick={() => setHelpOpen(true)}
-                    className="btn-text"
+                    className="link-quiet"
                   >
                     Bantuan segera (119)
                   </button>
@@ -130,17 +130,17 @@ export function AppFooter() {
             </h2>
             <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
               <li>
-                <Link href="/#cara-kerja" className="btn-text">
+                <Link href="/#cara-kerja" className="link-quiet">
                   Cara kerja
                 </Link>
               </li>
               <li>
-                <Link href="/#mengenal" className="btn-text">
+                <Link href="/#mengenal" className="link-quiet">
                   Mengenal LIRA
                 </Link>
               </li>
               <li>
-                <Link href="/#ekspresi" className="btn-text">
+                <Link href="/#ekspresi" className="link-quiet">
                   Ekspresi
                 </Link>
               </li>
@@ -156,17 +156,17 @@ export function AppFooter() {
             </h2>
             <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
               <li>
-                <Link href="/#filosofi" className="btn-text">
+                <Link href="/#filosofi" className="link-quiet">
                   Filosofi nama
                 </Link>
               </li>
               <li>
-                <Link href="/tentang" className="btn-text">
+                <Link href="/tentang" className="link-quiet">
                   Tentang &amp; privasi
                 </Link>
               </li>
               <li>
-                <Link href="/cerita" className="btn-text">
+                <Link href="/cerita" className="link-quiet">
                   Ruang cerita
                 </Link>
               </li>
@@ -182,7 +182,7 @@ export function AppFooter() {
             </h2>
             <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
               <li>
-                <Link href="/layanan" className="btn-text">
+                <Link href="/layanan" className="link-quiet">
                   Layanan bantuan
                 </Link>
               </li>
@@ -190,7 +190,7 @@ export function AppFooter() {
                 <button
                   type="button"
                   onClick={() => setHelpOpen(true)}
-                  className="btn-text justify-start text-left"
+                  className="link-quiet justify-start text-left"
                 >
                   Bantuan segera (119)
                 </button>
@@ -207,17 +207,17 @@ export function AppFooter() {
             </h2>
             <ul className="space-y-2 text-sm font-medium sm:space-y-2.5" role="list">
               <li>
-                <Link href="/untuk-psikolog" className="btn-text">
+                <Link href="/untuk-psikolog" className="link-quiet">
                   Bergabung sebagai mitra
                 </Link>
               </li>
               <li>
-                <Link href="/untuk-psikolog#syarat" className="btn-text">
+                <Link href="/untuk-psikolog#syarat" className="link-quiet">
                   Syarat &amp; alur
                 </Link>
               </li>
               <li>
-                <Link href="/masuk?next=%2Fcounselor" className="btn-text">
+                <Link href="/masuk?next=%2Fcounselor" className="link-quiet">
                   Masuk mitra
                 </Link>
               </li>

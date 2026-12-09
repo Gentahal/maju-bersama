@@ -110,6 +110,9 @@ export function GuidedChat() {
   const resetSession = useSessionStore((s) => s.resetSession);
   const restoreConversation = useSessionStore((s) => s.restoreConversation);
   const conversationId = useSessionStore((s) => s.conversationId);
+  const conversationEndedAt = useSessionStore((s) => s.conversationEndedAt);
+  const forwardedTicketId = useSessionStore((s) => s.forwardedTicketId);
+  const markConversationEnded = useSessionStore((s) => s.markConversationEnded);
   const setHelpOpen = useSessionStore((s) => s.setEmergencyDialogOpen);
 
   const [input, setInput] = useState("");
@@ -225,9 +228,25 @@ export function GuidedChat() {
       choiceBubbles: choiceBubbles.slice(-20),
       selectedTopics,
       supportNeed,
+      endedAt: conversationEndedAt,
+      forwardedTicketId,
     }),
-    [messages, choiceBubbles, selectedTopics, supportNeed],
+    [
+      messages,
+      choiceBubbles,
+      selectedTopics,
+      supportNeed,
+      conversationEndedAt,
+      forwardedTicketId,
+    ],
   );
+
+  // Melihat ringkasan / meninjau lembar cerita = sesi diakhiri. Riwayat jadi tahu mana yang sudah selesai.
+  useEffect(() => {
+    if (stage === "result_ringan" || stage === "result_profesional" || stage === "review_cerita") {
+      markConversationEnded();
+    }
+  }, [stage, markConversationEnded]);
 
   // Simpan otomatis sebentar setelah Lira selesai membalas; percakapan baru baru disimpan setelah pengguna bercerita.
   useEffect(() => {
@@ -262,6 +281,25 @@ export function GuidedChat() {
     setTranscriptRequiredError(false);
   };
 
+  /**
+   * Menjalankan aksi yang menambah balasan Lira (pembuka topik, tanggapan atas pilihan kebutuhan)
+   * lalu mengucapkannya otomatis, sama seperti balasan chat biasa. Teks tetap tampil di chat.
+   */
+  const announceAndSpeak = (action: () => void, emotion: LiraEmotionState) => {
+    const before = useSessionStore.getState().messages.length;
+    action();
+    const after = useSessionStore.getState().messages;
+    const newest = after.at(-1);
+    if (
+      after.length > before &&
+      newest?.role === "assistant" &&
+      newest.content.trim() &&
+      liraVoice.autoSpeakEnabled
+    ) {
+      liraVoice.speak(newest.content, emotion, newest.id ?? null);
+    }
+  };
+
   // Tautan dari dasbor: ?riwayat=<id> membuka percakapan lama, ?baru=1 memulai cerita baru.
   const historyLinkHandledRef = useRef(false);
   useEffect(() => {
@@ -292,6 +330,8 @@ export function GuidedChat() {
         choiceBubbles: detail.payload.choiceBubbles,
         selectedTopics: detail.payload.selectedTopics,
         supportNeed: detail.payload.supportNeed,
+        endedAt: detail.payload.endedAt,
+        forwardedTicketId: detail.payload.forwardedTicketId,
       })}`;
       restoreConversation(detail.id, detail.payload);
       resetLocalChatUi();
@@ -299,6 +339,14 @@ export function GuidedChat() {
     });
     // resetLocalChatUi hanya memanggil setter state yang stabil.
   }, [connectedUserForGate?.role, resetSession, restoreConversation]);
+
+  // Halaman bisa dipasang ulang tanpa memuat ulang (navigasi klien). Bebaskan penanda agar tautan
+  // ?baru=1 / ?riwayat= berikutnya tidak diabaikan dan chat lama tidak terbawa.
+  useEffect(() => {
+    return () => {
+      historyLinkHandledRef.current = false;
+    };
+  }, []);
 
   // textarea tumbuh otomatis sampai 5 baris (DESIGN 9.3)
   useEffect(() => {
@@ -536,11 +584,11 @@ export function GuidedChat() {
         <LoadingStatusCard title="Menyiapkan ruang ceritamu..." description="Sebentar ya." />
         <p className="t-meta">
           Belum masuk?{" "}
-          <Link href="/masuk?next=/cerita" className="btn-text">
+          <Link href="/masuk?next=/cerita" className="link-quiet">
             Masuk
           </Link>{" "}
           atau{" "}
-          <Link href="/daftar?next=/cerita" className="btn-text">
+          <Link href="/daftar?next=/cerita" className="link-quiet">
             daftar gratis
           </Link>
           .
@@ -881,7 +929,7 @@ export function GuidedChat() {
             type="button"
             disabled={isAnalyzing}
             onClick={() => void extractAndOpenReview()}
-            className="btn-text inline-flex items-center gap-2"
+            className="link-quiet inline-flex items-center gap-2"
           >
             {isAnalyzing && <LoadingSpinner size={16} />}
             <span>
@@ -1014,7 +1062,7 @@ export function GuidedChat() {
                     {" · "}
                     <button
                       type="button"
-                      className="btn-text text-xs"
+                      className="link-quiet text-xs"
                       disabled={isStreaming || isAnalyzing}
                       onClick={() => setEditingTopics(true)}
                     >
@@ -1306,7 +1354,7 @@ export function GuidedChat() {
                     <button
                       type="button"
                       onClick={() => setSolutionOfferOpen(false)}
-                      className="btn-text text-sm"
+                      className="link-quiet text-sm"
                     >
                       Dengerin aja dulu
                     </button>
@@ -1350,9 +1398,11 @@ export function GuidedChat() {
                 supportNeed === "belum_jelas" &&
                 !needPickerDismissed && (
                 <SupportNeedPicker
-                  onSelect={announceSupportNeed}
+                  onSelect={(need) =>
+                    announceAndSpeak(() => announceSupportNeed(need), "listening")
+                  }
                   onDismiss={() => {
-                    announceSupportNeed("belum_jelas");
+                    announceAndSpeak(() => announceSupportNeed("belum_jelas"), "listening");
                     setNeedPickerDismissed(true);
                   }}
                   disabled={isStreaming || isAnalyzing}
@@ -1403,7 +1453,7 @@ export function GuidedChat() {
                   initialSelected={selectedTopics}
                   confirmLabel={selectedTopics.length === 0 ? "Mulai cerita" : "Simpan topik"}
                   onConfirm={(topics) => {
-                    setSelectedTopics(topics);
+                    announceAndSpeak(() => setSelectedTopics(topics), "curious");
                     setEditingTopics(false);
                   }}
                   onCancel={selectedTopics.length > 0 ? () => setEditingTopics(false) : undefined}

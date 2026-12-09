@@ -10,7 +10,10 @@ import {
   saveConversation,
 } from "@/lib/db/conversation-store";
 import { groupConversations } from "@/lib/conversations/group";
+import { useSessionStore } from "@/store/session-store";
 import {
+  ConversationPayloadSchema,
+  deriveConversationStatus,
   deriveConversationTitle,
   SaveConversationSchema,
   type ConversationPayload,
@@ -29,6 +32,8 @@ function payload(text: string): ConversationPayload {
     choiceBubbles: [],
     selectedTopics: ["kuliah"],
     supportNeed: "didengar",
+    endedAt: null,
+    forwardedTicketId: null,
   };
 }
 
@@ -125,6 +130,63 @@ describe("Penyimpanan riwayat", () => {
   });
 });
 
+describe("Status riwayat: berlangsung, selesai, diteruskan", () => {
+  it("memberi status sesuai isi percakapan dan membawa tiket yang terkait", async () => {
+    const base = payload("Aku capek");
+    await saveConversation({ userId: USER_A, id: "conv-stat-0001", payload: base });
+    await saveConversation({
+      userId: USER_A,
+      id: "conv-stat-0002",
+      payload: { ...base, endedAt: "2026-12-09T10:00:00.000Z" },
+    });
+    await saveConversation({
+      userId: USER_A,
+      id: "conv-stat-0003",
+      payload: { ...base, endedAt: "2026-12-09T10:00:00.000Z", forwardedTicketId: "TCK-42" },
+    });
+    const byId = new Map((await listConversations(USER_A)).map((c) => [c.id, c]));
+    expect(byId.get("conv-stat-0001")).toMatchObject({ status: "active", ticketId: null });
+    expect(byId.get("conv-stat-0002")).toMatchObject({ status: "ended", ticketId: null });
+    expect(byId.get("conv-stat-0003")).toMatchObject({ status: "forwarded", ticketId: "TCK-42" });
+    await deleteAllConversations(USER_A);
+  });
+
+  it("payload lama tanpa status tetap valid dan dianggap berlangsung", () => {
+    const parsed = ConversationPayloadSchema.parse({
+      messages: [{ id: "u1", role: "user", content: "halo" }],
+    });
+    expect(deriveConversationStatus(parsed)).toBe("active");
+  });
+
+  it("melanjutkan ngobrol menghapus tanda selesai, tetapi tanda diteruskan tetap", () => {
+    const store = useSessionStore.getState();
+    store.clearAllData();
+    useSessionStore.getState().markConversationEnded();
+    expect(useSessionStore.getState().conversationEndedAt).not.toBeNull();
+    useSessionStore.getState().addMessage({ id: "u-x", role: "user", content: "aku mau lanjut" });
+    expect(useSessionStore.getState().conversationEndedAt).toBeNull();
+
+    useSessionStore.getState().markConversationForwarded("TCK-7");
+    useSessionStore.getState().addMessage({ id: "u-y", role: "user", content: "tambahan" });
+    expect(useSessionStore.getState().forwardedTicketId).toBe("TCK-7");
+  });
+
+  it("memulihkan status dari percakapan yang dibuka dari riwayat", () => {
+    useSessionStore.getState().restoreConversation("conv-stat-0009", {
+      ...payload("halo"),
+      endedAt: "2026-12-09T10:00:00.000Z",
+      forwardedTicketId: "TCK-9",
+    });
+    const s = useSessionStore.getState();
+    expect(s.conversationEndedAt).toBe("2026-12-09T10:00:00.000Z");
+    expect(s.forwardedTicketId).toBe("TCK-9");
+    // Cerita baru tidak mewarisi status percakapan sebelumnya.
+    s.resetSession();
+    expect(useSessionStore.getState().forwardedTicketId).toBeNull();
+    expect(useSessionStore.getState().conversationEndedAt).toBeNull();
+  });
+});
+
 describe("Validasi, judul, dan pengelompokan", () => {
   it("judul otomatis dari pesan pertama pengguna dan dipotong rapi", () => {
     expect(deriveConversationTitle([{ role: "assistant", content: "Hai" }])).toBe("Cerita baru");
@@ -155,6 +217,8 @@ describe("Validasi, judul, dan pengelompokan", () => {
         messageCount: 1,
         createdAt: d.toISOString(),
         updatedAt: d.toISOString(),
+        status: "active",
+        ticketId: null,
       };
     };
     const groups = groupConversations([at(0), at(1), at(4), at(20), at(90)], now);

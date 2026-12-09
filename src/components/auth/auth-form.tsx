@@ -93,8 +93,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     }
   };
 
+  // Lebar sama dengan formulir pendaftaran psikolog (640px) agar kartu tidak berganti ukuran saat pindah tab.
   return (
-    <div className="mx-auto w-full max-w-[460px]">
+    <div className="mx-auto w-full max-w-[640px]">
       <div
         className="space-y-5 rounded-3xl p-5 sm:p-7"
         style={{

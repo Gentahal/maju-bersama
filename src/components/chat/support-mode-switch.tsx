@@ -68,7 +68,7 @@ export function SupportModeSwitch({
           {value === "didengar"
             ? "Oke, Lira kembali mendengarkan."
             : "Lira sekarang juga membantu mencari jalan keluar."}{" "}
-          <button type="button" onClick={onUndo} className="btn-text text-xs">
+          <button type="button" onClick={onUndo} className="link-quiet text-xs">
             {value === "didengar" ? "Bantu cari solusi lagi" : "Kembali dengerin aja"}
           </button>
         </p>

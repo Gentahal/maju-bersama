@@ -253,7 +253,11 @@ export function StudentDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/cerita" className="btn btn-primary w-full sm:w-auto">
+          <Link
+            href="/cerita?baru=1"
+            onClick={() => useSessionStore.getState().resetSession()}
+            className="btn btn-primary w-full sm:w-auto"
+          >
             Mulai bercerita
           </Link>
           <Link href="/layanan" className="btn btn-secondary w-full sm:w-auto">
@@ -263,11 +267,16 @@ export function StudentDashboard() {
       </section>
 
       {/* Grid Utama: Check-in 60 Detik (Kiri) + Pola Mingguan (Kanan) */}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        {/* Kolom Kiri (6 Kolom): Check-in Harian 60 Detik Bersama Lira Reaktif */}
+      <div
+        className={`grid grid-cols-1 gap-8 lg:grid-cols-12 ${
+          todayCheckIn ? "lg:items-stretch" : "items-start"
+        }`}
+      >
+        {/* Kolom Kiri (6 Kolom): Check-in Harian; setelah check-in, riwayat chat naik ke bawahnya */}
+        <div className="flex min-w-0 flex-col gap-8 lg:col-span-6">
         <section
           aria-labelledby="checkin-heading"
-          className="card-elevated space-y-5 lg:col-span-6"
+          className="card-elevated space-y-5"
         >
           {(() => {
             const reactiveCheckInLira = inferLiraEmotionFromCheckIn(
@@ -461,6 +470,11 @@ export function StudentDashboard() {
           )}
         </section>
 
+        {todayCheckIn && (
+          <ConversationHistorySection variant="panel" tickets={tickets} className="flex-1" />
+        )}
+        </div>
+
         {/* Kolom Kanan (6 Kolom): Ringkasan Pola Mingguan */}
         <div className="space-y-6 lg:col-span-6">
           <section
@@ -617,7 +631,12 @@ export function StudentDashboard() {
               Status dan jadwal sesimu dengan psikolog muncul di sini.
             </p>
           </div>
-          <Link href="/cerita" className="btn btn-secondary btn-sm">
+          {/* Sesi kosong: bersihkan state sesi lama agar tidak melanjutkan riwayat yang terakhir dibuka. */}
+          <Link
+            href="/cerita?baru=1"
+            onClick={() => useSessionStore.getState().resetSession()}
+            className="btn btn-secondary btn-sm"
+          >
             Kirim cerita baru
           </Link>
         </div>
@@ -635,7 +654,8 @@ export function StudentDashboard() {
               return (
                 <article
                   key={tck.id}
-                  className="card space-y-3 bg-[#FFFFFF]"
+                  id={`tiket-${tck.id}`}
+                  className="card scroll-mt-24 space-y-3 bg-[#FFFFFF]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs font-bold text-[#5C564E]">
@@ -692,8 +712,8 @@ export function StudentDashboard() {
         )}
       </section>
 
-      {/* Riwayat chat dengan Lira */}
-      <ConversationHistorySection />
+      {/* Riwayat chat dengan Lira: di bawah hanya bila check-in hari ini belum diisi (selain itu sudah naik ke atas). */}
+      {!todayCheckIn && <ConversationHistorySection variant="section" tickets={tickets} />}
     </div>
   );
 }
