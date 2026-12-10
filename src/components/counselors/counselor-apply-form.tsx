@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { GoogleButton } from "@/components/auth/google-button";
 import { GOOGLE_ROLE_MESSAGES } from "@/lib/auth/google-role";
 import { AuthRoleSwitch } from "@/components/auth/auth-role-switch";
+import { LiraMascot } from "@/components/mascot/lira-mascot";
 import { LoadingSpinner } from "@/components/ui/loading-indicator";
 import { useSessionStore, type ClientConnectedUser } from "@/store/session-store";
 import {
@@ -106,34 +107,42 @@ export function CounselorApplyForm() {
     }
   };
 
+  // Ukuran kartu disamakan dengan pendaftaran pengguna (640px x 780px di >=640px)
+  // dengan isi formulir yang bisa digulir di dalam kartu agar ukuran kartu konsisten saat pindah tab.
   return (
     <div className="mx-auto w-full max-w-[640px]">
       <div
-        className="space-y-5 rounded-3xl p-5 sm:p-7"
+        className="flex flex-col space-y-5 rounded-3xl p-5 sm:h-[780px] sm:p-7"
         style={{
           backgroundColor: "var(--bg-light)",
           border: "1.5px solid var(--border-dark)",
           boxShadow: "6px 6px 0px #2d2a26",
         }}
       >
-        <AuthRoleSwitch active="counselor" />
-
-        <div>
-          <h1 id="konten-utama" tabIndex={-1} className="t-h2 font-bold">
-            Ajukan diri sebagai mitra
-          </h1>
-          <p className="t-meta">
-            Izin praktikmu kami verifikasi sebelum akun aktif. Statusnya bisa kamu pantau di dasbor.
-          </p>
+        <div className="shrink-0">
+          <AuthRoleSwitch active="counselor" />
         </div>
 
-        {error && (
-          <p role="alert" className="status-note status-note--danger text-sm">
-            {error}
-          </p>
-        )}
+        <div className="flex shrink-0 items-center gap-3">
+          <LiraMascot state="supported" size={56} decorative />
+          <div>
+            <h1 id="konten-utama" tabIndex={-1} className="t-h2 font-bold">
+              Ajukan diri sebagai mitra
+            </h1>
+            <p className="t-meta">
+              Izin praktikmu kami verifikasi sebelum akun aktif. Statusnya bisa kamu pantau di dasbor.
+            </p>
+          </div>
+        </div>
 
-        <form onSubmit={onSubmit} className="space-y-6" noValidate>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
+          {error && (
+            <p role="alert" className="status-note status-note--danger text-sm">
+              {error}
+            </p>
+          )}
+
+          <form onSubmit={onSubmit} className="space-y-6" noValidate>
           <section aria-labelledby="bagian-akun" className="space-y-3.5">
             <h2 id="bagian-akun" className="text-base font-bold">
               1. Akun
@@ -270,16 +279,17 @@ export function CounselorApplyForm() {
           </button>
         </form>
 
-        <p className="text-center text-sm">
-          Sudah punya akun?{" "}
-          <Link href="/masuk?next=%2Fcounselor" className="btn-text">
-            Masuk
-          </Link>
-          {" · "}
-          <Link href="/untuk-psikolog" className="btn-text">
-            Pelajari syaratnya
-          </Link>
-        </p>
+          <p className="text-center text-sm">
+            Sudah punya akun?{" "}
+            <Link href="/masuk?next=%2Fcounselor" className="btn-text">
+              Masuk
+            </Link>
+            {" · "}
+            <Link href="/untuk-psikolog" className="btn-text">
+              Pelajari syaratnya
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );
