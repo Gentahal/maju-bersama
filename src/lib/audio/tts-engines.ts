@@ -30,17 +30,17 @@ export function isNeuralEngine(engine: string): engine is NeuralEngine {
   return NEURAL_ENGINES.has(engine);
 }
 
-/** Urutan mesin dari env TTS_ENGINE_ORDER (default: gratis dulu, ElevenLabs sebagai premium). */
+/** Urutan mesin dari env TTS_ENGINE_ORDER (default: ElevenLabs dulu; bila kuotanya habis otomatis turun ke Azure). */
 export function getEngineOrder(): VoiceEngine[] {
   const raw =
     process.env.TTS_ENGINE_ORDER?.trim() ||
-    "azure,google,elevenlabs,openai,system";
+    "elevenlabs,azure,google,openai,system";
   const valid = new Set(["azure", "google", "elevenlabs", "openai", "system"]);
   const order = raw
     .split(",")
     .map((x) => x.trim().toLowerCase())
     .filter((x): x is VoiceEngine => valid.has(x));
-  return order.length ? order : ["azure", "google", "elevenlabs", "openai", "system"];
+  return order.length ? order : ["elevenlabs", "azure", "google", "openai", "system"];
 }
 
 /* ------------------------------------------------------------------ */

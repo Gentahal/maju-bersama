@@ -179,7 +179,7 @@ async function synthesizeWithElevenLabs(
             speed: style.speed,
           },
         }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(8000),
       },
     );
     if (!res.ok) {
@@ -187,7 +187,7 @@ async function synthesizeWithElevenLabs(
       logEngineFailure("elevenlabs", res.status, detail);
       // Kuota habis / kunci ditolak: lewati ElevenLabs agar tidak membuang waktu tiap permintaan.
       if (res.status === 401 || res.status === 402 || res.status === 429) {
-        blockEngine("elevenlabs", 6 * 60 * 60_000, `HTTP ${res.status}`);
+        blockEngine("elevenlabs", 30 * 60_000, `HTTP ${res.status}`);
       }
       return null;
     }
@@ -434,27 +434,41 @@ export async function POST(req: NextRequest) {
 
   const emotion = isGuest ? clampPublicEmotion(parsed.data.emotion) : (parsed.data.emotion ?? "listening");
   const cacheKey = `${emotion}::${cleanedText}`;
+  // Bila ElevenLabs diutamakan dan sedang bisa dipakai, audio lama dari Azure/lainnya dibuat ulang
+  // dengan ElevenLabs (audio lama tetap jadi cadangan kalau ElevenLabs gagal).
+  const upgradeToEleven =
+    getEngineOrder()[0] === "elevenlabs" &&
+    Boolean(process.env.ELEVENLABS_API_KEY?.trim() && process.env.ELEVENLABS_VOICE_ID?.trim()) &&
+    !isEngineBlocked("elevenlabs");
+  const needsUpgrade = (engine: string) => upgradeToEleven && engine !== "elevenlabs";
+  let fallbackCached: CachedAudio | null = null;
   const cached = audioMemoryCache.get(cacheKey);
-  if (cached) return audioResponse(cached);
+  if (cached) {
+    if (!needsUpgrade(cached.engine)) return audioResponse(cached);
+    fallbackCached = cached;
+  }
 
   // Cache permanen di disk: kalimat yang pernah dibuat tidak memakai kuota lagi.
   const diskKey = cacheKeyFor(emotion, cleanedText);
-  const onDisk = readDiskCache(diskKey);
+  const onDisk = fallbackCached ? null : readDiskCache(diskKey);
   if (onDisk) {
     const hit: CachedAudio = {
       buffer: onDisk.buffer,
       mimeType: "audio/mpeg",
       engine: onDisk.engine,
     };
-    audioMemoryCache.set(cacheKey, hit);
-    return audioResponse(hit);
+    if (!needsUpgrade(hit.engine)) {
+      audioMemoryCache.set(cacheKey, hit);
+      return audioResponse(hit);
+    }
+    fallbackCached = hit;
   }
 
   const style = getLiraVoiceStyle(emotion);
 
   let result: CachedAudio | null = null;
 
-  // Urutan dari TTS_ENGINE_ORDER (default: Azure -> Google -> ElevenLabs -> OpenAI -> sistem).
+  // Urutan dari TTS_ENGINE_ORDER (default: ElevenLabs -> Azure -> Google -> OpenAI -> sistem).
   for (const engine of getEngineOrder()) {
     let audio: Buffer | null = null;
     let mimeType = "audio/mpeg";
@@ -475,6 +489,8 @@ export async function POST(req: NextRequest) {
       break;
     }
   }
+
+  if (!result && fallbackCached) return audioResponse(fallbackCached);
 
   if (result) {
     if (audioMemoryCache.size > 40) {
